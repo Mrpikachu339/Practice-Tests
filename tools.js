@@ -59,17 +59,24 @@ var REF_ACTIONS={
 };
 function detectRefSubject(){
   try{
-    var url=(window.location.pathname||'').split('/').pop().toLowerCase();
+    var path=(window.location.pathname||'').toLowerCase();
+    var url=path.split('/').pop();
+    var title=(document.title||'').toLowerCase();
     var found=(window.PT_TESTS||[]).filter(function(x){return x&&x.url&&x.url.toLowerCase()===url})[0];
-    var sig=(((found&&found.subject)||'')+' '+((found&&found.motif)||'')+' '+url).toLowerCase();
-    if(/chem/.test(sig))return 'chem';
+    var sig=[((found&&found.subject)||''),((found&&found.motif)||''),url,path,title].join(' ').toLowerCase();
+    if(/(^|\/)index\.html$/.test(path)||/ap-calculus|calculus/.test(sig))return null;
+    if(/chem|cp12/.test(sig))return 'chem';
     if(/phys/.test(sig))return 'phys';
     if(/bio/.test(sig))return 'bio';
   }catch(e){}
   return null;
 }
-var REF_ACTIVE=detectRefSubject();
-REF_OPEN={chem:REF_ACTIVE==='chem',phys:REF_ACTIVE==='phys',bio:REF_ACTIVE==='bio'};
+var REF_ACTIVE=null;
+function syncRefSubject(){
+  REF_ACTIVE=detectRefSubject();
+  REF_OPEN={chem:REF_ACTIVE==='chem',phys:REF_ACTIVE==='phys',bio:REF_ACTIVE==='bio'};
+}
+syncRefSubject();
 function refFeedback(){try{if(window.PTSound&&PTSound.pop)PTSound.pop();if(window.PTHaptics&&PTHaptics.tap)PTHaptics.tap()}catch(e){}}
 function refActionHTML(k){
   return (REF_ACTIONS[k]||[]).map(function(a){
@@ -100,7 +107,11 @@ function renderFormulas(){
 }
 function wireFormulas(){
   TP.querySelectorAll('[data-ref-toggle]').forEach(function(b){
-   b.onclick=function(){var k=b.dataset.refToggle;REF_OPEN[k]=!REF_OPEN[k];refFeedback();tools()};
+   b.onclick=function(){
+    var k=b.dataset.refToggle,opening=!REF_OPEN[k];
+    REF_SUBJECTS.forEach(function(s){REF_OPEN[s.key]=opening&&s.key===k});
+    refFeedback();tools();
+   };
   });
   TP.querySelectorAll('[data-ref-open]').forEach(function(b){
    b.onclick=function(){refFeedback();openRefSheet(b.dataset.refOpen)};
@@ -245,7 +256,11 @@ function initDraw(){
   resize();sync();updatePalette();
 }
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-TB.onclick=()=>{TP.classList.toggle('on');if(TP.classList.contains('on'))tools()};
+TB.onclick=()=>{
+  var opening=!TP.classList.contains('on');
+  TP.classList.toggle('on',opening);
+  if(opening){syncRefSubject();tools()}
+};
 const fm=v=>{if(!isFinite(v))throw 0;if(Math.abs(v)<1e-12)v=0;return String(parseFloat(v.toPrecision(10)))};
 function evalx(s){
  s=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s+/g,'').toLowerCase();
@@ -300,7 +315,7 @@ ${[['blank','Blank'],['dots','Dot Grid'],['grid','Graph'],['lined','Lined']].map
 </div><canvas id='cv'></canvas></div>`}
  TP.innerHTML=h;if(tab==='calc'){const cm=document.getElementById('casio-mount');if(cm){if(window.renderCasioCalc)window.renderCasioCalc(cm,{hist,hsave,fracStr,fm,initialExpr:expr,initialRes:res,onUpdate:(e,r)=>{expr=e;res=r}});else cm.innerHTML='<p class="hint">Loading Casio fx-300ES PLUS...</p>';}}
   if(tab==='fs')wireFormulas();
- TP.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;tools()});
+ TP.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==='fs')syncRefSubject();tools()});
  const d=document.getElementById('dsp');
  if(d){d.value=expr;d.oninput=()=>{expr=d.value};d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();press('eq')}};TP.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>press(b.dataset.a))}
  TP.style.width=(tab==='dr'||tab==='fs')?'min(520px,calc(100vw - 28px))':'';if(tab==='dr')initDraw();if(tab==='hi')wireHist()}

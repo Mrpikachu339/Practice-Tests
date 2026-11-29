@@ -186,8 +186,7 @@ function missedIds(scope){return Q.filter(q=>inScope(q,scope)&&gradeOf(q)==='inc
 function wireStats(root){root.querySelectorAll('button[data-scope]').forEach(b=>b.onclick=()=>startRetry(b.dataset.scope))}
 function raw(s){return String(s==null?'':s)}
 function esc(s){return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-const SETTINGS_TIP_HTML='<p class="pt-settings-tip">Tip: Your progress auto-saves to the cloud. You can reset any test anytime in Settings (⚙️).</p>';
-function introRow(){const n=Object.keys(flags).length;return '<div class="pt-intro-row">'+SETTINGS_TIP_HTML+(n?'<button type="button" class="pt-review-flag-btn" data-flag-review>⚑ Review Flagged ('+n+')</button>':'')+'<button type="button" class="pt-score-link" data-score>Score Summary</button></div>'}
+function introRow(){const n=Object.keys(flags).length;return '<div class="pt-intro-row">'+(n?'<button type="button" class="pt-review-flag-btn" data-flag-review>⚑ Review Flagged ('+n+')</button>':'')+'<button type="button" class="pt-score-link" data-score>Score Summary</button></div>'}
 function wireScore(root){
   root.querySelectorAll('[data-score]').forEach(function(b){b.onclick=function(){PTProgress.openStatsModal(PT.stats(),startRetry,'Chemistry 12 — Unit IV: Acids, Bases & Salts — Score Summary',{flagCount:Object.keys(flags).length,onFlagged:startFlaggedReview})}});
   root.querySelectorAll('[data-flag-review]').forEach(function(b){b.onclick=startFlaggedReview});

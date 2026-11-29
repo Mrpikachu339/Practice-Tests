@@ -89,37 +89,42 @@ var THEME_CATEGORIES=[
   {label:'Game Inspired',ids:['amongus','persona5','gta6','vicecity','minecraft','zelda']},
   {label:'Anime & Fun',ids:['spiderverse','edgerunner','demonslayer','naruto','sith','sakura','synthwave','forest','bigpoop','goldenhour']}
 ];
+var CUSTOM_THEME_CAT='MY CUSTOM THEMES';
 /* Ultra-low-opacity, pure-CSS background textures. Every built-in theme gets a
    unique background-image value (alpha 0.035–0.06) layered above the ambient
    glows; the Background Patterns toggle simply removes this first layer. */
+function ptThemePattern(id,size,body){
+  var svg='<svg xmlns=\'http://www.w3.org/2000/svg\' width=\''+size+'\' height=\''+size+'\' viewBox=\'0 0 '+size+' '+size+'\'><g fill=\'none\' stroke-linejoin=\'round\' opacity=\'.055\'>'+body+'</g></svg>';
+  return 'url(\"data:image/svg+xml,'+svg.replace(/#/g,'%23').replace(/"/g,'%22').replace(/</g,'%3C').replace(/>/g,'%3E')+'\")';
+}
 var THEME_PATTERNS={
-  ember:'repeating-linear-gradient(45deg,rgba(239,68,68,.045) 0 1px,transparent 1px 16px),repeating-linear-gradient(-45deg,rgba(249,115,22,.04) 0 1px,transparent 1px 16px)',
-  midnight:'radial-gradient(circle,rgba(129,140,248,.05) 1px,transparent 1.5px),radial-gradient(circle,rgba(56,189,248,.04) 1px,transparent 1.6px)',
-  light:'linear-gradient(rgba(37,99,235,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(37,99,235,.045) 1px,transparent 1px)',
-  minimal:'radial-gradient(circle,rgba(250,250,250,.05) .6px,transparent .9px)',
-  nordic:'repeating-linear-gradient(0deg,rgba(56,189,248,.04) 0 1px,transparent 1px 19px),repeating-linear-gradient(60deg,rgba(165,243,252,.035) 0 1px,transparent 1px 19px),repeating-linear-gradient(-60deg,rgba(45,212,191,.035) 0 1px,transparent 1px 19px)',
-  'shades-red':'repeating-linear-gradient(90deg,rgba(239,68,68,.05) 0 1px,transparent 1px 12px)',
-  'shades-blue':'linear-gradient(rgba(59,130,246,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.045) 1px,transparent 1px),linear-gradient(rgba(96,165,250,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(96,165,250,.035) 1px,transparent 1px)',
-  'shades-green':'repeating-linear-gradient(0deg,rgba(34,197,94,.05) 0 7px,transparent 7px 14px),linear-gradient(90deg,rgba(74,222,128,.04) 1px,transparent 1px)',
-  'shades-purple':'repeating-radial-gradient(ellipse at 0 0,transparent 0 10px,rgba(168,85,247,.045) 11px 12px,transparent 13px 25px)',
-  'shades-orange':'repeating-linear-gradient(45deg,rgba(249,115,22,.045) 0 1px,transparent 1px 13px),repeating-linear-gradient(-45deg,rgba(251,146,60,.04) 0 1px,transparent 1px 13px)',
-  'shades-pink':'radial-gradient(circle,rgba(236,72,153,.05) 1px,transparent 1.6px),linear-gradient(rgba(244,114,182,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(244,114,182,.035) 1px,transparent 1px)',
-  amongus:'radial-gradient(circle,rgba(56,189,248,.05) 1px,transparent 1.8px),radial-gradient(circle,rgba(239,68,68,.04) 1px,transparent 1.8px),repeating-linear-gradient(45deg,rgba(148,163,184,.035) 0 1px,transparent 1px 28px)',
-  persona5:'repeating-linear-gradient(135deg,rgba(225,29,72,.05) 0 1px,transparent 1px 9px),radial-gradient(circle,rgba(251,191,36,.04) 1px,transparent 1.6px)',
-  gta6:'repeating-linear-gradient(0deg,rgba(251,146,60,.05) 0 2px,transparent 2px 14px),linear-gradient(180deg,rgba(244,63,94,.035),transparent 60%)',
-  vicecity:'repeating-linear-gradient(90deg,rgba(236,72,153,.045) 0 1px,transparent 1px 30px),repeating-linear-gradient(0deg,rgba(6,182,212,.04) 0 1px,transparent 1px 22px)',
-  minecraft:'linear-gradient(rgba(34,197,94,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(34,197,94,.04) 1px,transparent 1px),linear-gradient(rgba(56,189,248,.035) 2px,transparent 2px),linear-gradient(90deg,rgba(56,189,248,.035) 2px,transparent 2px)',
-  zelda:'repeating-radial-gradient(circle at 50% 45%,rgba(45,212,191,.045) 0 1px,transparent 1px 34px),repeating-linear-gradient(45deg,rgba(234,179,8,.035) 0 1px,transparent 1px 34px)',
-  spiderverse:'radial-gradient(circle,rgba(244,63,94,.05) 2px,transparent 3px),radial-gradient(circle,rgba(6,182,212,.04) 2px,transparent 3px)',
-  edgerunner:'repeating-linear-gradient(0deg,rgba(234,179,8,.045) 0 1px,transparent 1px 6px),repeating-linear-gradient(90deg,rgba(20,184,166,.035) 0 1px,transparent 1px 48px)',
-  demonslayer:'repeating-conic-gradient(from 90deg,rgba(16,185,129,.04) 0 25%,transparent 0 50%)',
-  naruto:'repeating-radial-gradient(circle at 28% 28%,transparent 0 6px,rgba(249,115,22,.045) 7px 8px,transparent 9px 18px),repeating-radial-gradient(circle at 72% 72%,transparent 0 6px,rgba(56,189,248,.04) 7px 8px,transparent 9px 18px)',
-  sith:'repeating-linear-gradient(0deg,rgba(220,38,38,.04) 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,rgba(220,38,38,.04) 0 1px,transparent 1px 40px),radial-gradient(circle,rgba(147,51,234,.035) 0 8%,transparent 9%)',
-  sakura:'radial-gradient(ellipse at 30% 30%,rgba(219,39,119,.05) 0 3px,transparent 4px),radial-gradient(ellipse at 70% 70%,rgba(244,63,94,.04) 0 3px,transparent 4px)',
-  goldenhour:'repeating-conic-gradient(from 0deg at 50% -10%,rgba(245,158,11,.04) 0 4deg,transparent 4deg 18deg)',
-  synthwave:'repeating-linear-gradient(45deg,rgba(236,72,153,.045) 0 1px,transparent 1px 15px),repeating-linear-gradient(-45deg,rgba(6,182,212,.045) 0 1px,transparent 1px 15px)',
-  forest:'repeating-linear-gradient(45deg,rgba(16,185,129,.04) 0 1px,transparent 1px 30px),repeating-linear-gradient(-45deg,rgba(52,211,153,.035) 0 1px,transparent 1px 30px)',
-  bigpoop:'repeating-radial-gradient(circle at 50% 120%,transparent 0 12px,rgba(180,83,9,.04) 13px 14px,transparent 15px 30px)'
+  ember:ptThemePattern('ember',32,'<path d="M3 12q5-8 6-3t-3 5q6-2 9-9-2 10-8 13-4 2-4-6" stroke="#ff5544" stroke-width="1.2"/><path d="M20 20q5-7 6-2t-2 4q5-1 7-7" stroke="#ff9955" stroke-width="1"/><path d="M0 29q8-6 16 0t16 0" stroke="#ffcc66" stroke-width=".8"/>'),
+  midnight:ptThemePattern('midnight',40,'<path d="M0 0h40v40H0zM0 20h40M20 0v40M0 10h40M0 30h40M10 0v40M30 0v40" stroke="#8899ff" stroke-width=".8"/><path d="M0 40L40 0" stroke="#44ccff" stroke-width=".7"/>'),
+  light:ptThemePattern('light',24,'<circle cx="6" cy="6" r="1.1" fill="#3355cc" stroke="none"/><circle cx="18" cy="6" r="1.1" fill="#3355cc" stroke="none"/><circle cx="6" cy="18" r="1.1" fill="#3355cc" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="#3355cc" stroke="none"/><path d="M0 12h24M12 0v24" stroke="#7799bb" stroke-width=".5"/>'),
+  minimal:ptThemePattern('minimal',14,'<path d="M3 0v14M10 0v14" stroke="#ffffff" stroke-width="1"/>'),
+  nordic:ptThemePattern('nordic',32,'<path d="M8 1l7 4v8L8 17 1 13V5zM24 1l7 4v8l-7 4-7-4V5zM16 17l7 4v8l-7 4-7-4v-8z" stroke="#77ddff" stroke-width="1"/><path d="M8 1v16M1 5l7 4 7-4M24 1v16M17 5l7 4 7-4M16 17v16M9 21l7 4 7-4" stroke="#99ffee" stroke-width=".6"/>'),
+  'shades-red':ptThemePattern('shades-red',28,'<path d="M-4 8L10-6M-2 18L18-2M2 28L28 2M10 32L32 10M20 34L34 20" stroke="#ff4444" stroke-width="1.1"/><path d="M-4 14L4 6M24 36L36 24" stroke="#ffaa66" stroke-width=".8"/>'),
+  'shades-blue':ptThemePattern('shades-blue',30,'<path d="M15 1l13 7v14l-13 7-13-7V8zM15 1v14M2 8l13 7 13-7M15 15v14" stroke="#66aaff" stroke-width=".9"/><path d="M15 1L2 8M15 15L2 8M15 15l13-7M15 29l13-7" stroke="#aaccff" stroke-width=".6"/>'),
+  'shades-green':ptThemePattern('shades-green',32,'<path d="M0 0l16 16L0 32M32 0L16 16l16 16M8 0l16 16L8 32M24 0L8 16l16 16" stroke="#44dd77" stroke-width=".8"/>'),
+  'shades-purple':ptThemePattern('shades-purple',30,'<path d="M0 8l8-8 8 8-8 8zM16 8l8-8 8 8-8 8zM8 16l8-8 8 8-8 8zM-8 16l8-8 8 8-8 8zM24 16l8-8 8 8-8 8zM8 24l8-8 8 8-8 8z" stroke="#bb88ff" stroke-width=".8"/>'),
+  'shades-orange':ptThemePattern('shades-orange',36,'<path d="M0 6q9-6 18 0t18 0M0 14q9-6 18 0t18 0M0 22q9-6 18 0t18 0M0 30q9-6 18 0t18 0M0 36q9-6 18 0t18 0" stroke="#ff9933" stroke-width=".9"/>'),
+  'shades-pink':ptThemePattern('shades-pink',28,'<path d="M0 8q7-6 14 0t14 0M0 14q7-6 14 0t14 0M0 20q7-6 14 0t14 0M0 26q7-6 14 0t14 0" stroke="#ff66aa" stroke-width=".8"/><path d="M0 4q7 5 14 0t14 0M0 30q7 5 14 0t14 0" stroke="#ffbbdd" stroke-width=".6"/>'),
+  amongus:ptThemePattern('amongus',32,'<path d="M16 1l13 7v16l-13 7L3 24V8zM16 1v30M3 8l13 7 13-7M3 24l13-7 13 7" stroke="#66ccff" stroke-width="1"/><circle cx="16" cy="16" r="3" stroke="#ff6666" stroke-width="1"/>'),
+  persona5:ptThemePattern('persona5',36,'<path d="M2 34V12q0-10 16-10t16 10v22M8 34V14q0-6 8-6t8 6v20M0 34h36" stroke="#ff3355" stroke-width="1"/><path d="M18 2v30" stroke="#ffcc44" stroke-width=".7"/>'),
+  gta6:ptThemePattern('gta6',40,'<path d="M4 4l8 8-8 8M16 4l8 8-8 8M4 20l8 8-8 8M16 20l8 8-8 8" stroke="#ff8844" stroke-width="1"/><path d="M8 4v16M20 4v16M8 20v16M20 20v16M10 8h4M22 8h4M10 24h4M22 24h4" stroke="#ffcc66" stroke-width=".7"/>'),
+  vicecity:ptThemePattern('vicecity',32,'<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6zM24 16l1.6 4.4L30 22l-4.4 1.6L24 28l-1.6-4.4L18 22l4.4-1.6zM14 22l1.2 3.3L18.5 26.5l-3.3 1.2L14 31l-1.2-3.3-3.3-1.2 3.3-1.2z" stroke="#ff55cc" stroke-width=".8"/><circle cx="24" cy="7" r="1.5" fill="#44dddd" stroke="none"/><circle cx="7" cy="25" r="1.5" fill="#44dddd" stroke="none"/>'),
+  minecraft:ptThemePattern('minecraft',32,'<path d="M0 0h14v8H8v8H0zM16 0h16v16h-8v-8h-8zM0 18h8v14H0zM10 18h22v14H10z" stroke="#44cc66" stroke-width="1"/><path d="M0 8h8M16 16h8M10 32v-8" stroke="#88ff99" stroke-width=".7"/>'),
+  zelda:ptThemePattern('zelda',34,'<path d="M2 6l15 26L32 6zM2 6h30M9.5 19h15" stroke="#44ddcc" stroke-width="1.1"/><path d="M17 6v26M9.5 19l7.5-13 7.5 13" stroke="#ffcc44" stroke-width=".8"/>'),
+  spiderverse:ptThemePattern('spiderverse',36,'<circle cx="18" cy="18" r="14" stroke="#ff4455" stroke-width="1.2"/><path d="M18 4v28M4 18h28" stroke="#44ccdd" stroke-width="1"/><path d="M8 8l20 20M28 8L8 28" stroke="#cc66ff" stroke-width=".8"/>'),
+  edgerunner:ptThemePattern('edgerunner',34,'<path d="M4 4h10v6h6v6h10M4 30h8v-6h6v-6h12M26 4v6M8 30v-6" stroke="#ffcc33" stroke-width="1"/><circle cx="14" cy="10" r="2" stroke="#33ddcc" stroke-width=".8"/><circle cx="18" cy="18" r="2" stroke="#33ddcc" stroke-width=".8"/>'),
+  demonslayer:ptThemePattern('demonslayer',34,'<circle cx="7" cy="7" r="1.2" fill="#22cc88" stroke="none"/><circle cx="17" cy="7" r="1.2" fill="#22cc88" stroke="none"/><circle cx="27" cy="7" r="1.2" fill="#22cc88" stroke="none"/><circle cx="7" cy="17" r="1.2" fill="#22cc88" stroke="none"/><circle cx="17" cy="17" r="1.2" fill="#22cc88" stroke="none"/><circle cx="27" cy="17" r="1.2" fill="#22cc88" stroke="none"/><circle cx="7" cy="27" r="1.2" fill="#22cc88" stroke="none"/><circle cx="17" cy="27" r="1.2" fill="#22cc88" stroke="none"/><circle cx="27" cy="27" r="1.2" fill="#22cc88" stroke="none"/>'),
+  naruto:ptThemePattern('naruto',44,'<path d="M22 22m0-3a3 3 0 1 1-.1 0m3 6a6 6 0 1 0-.1 0m6 9a9 9 0 1 1-.1 0m9 12a12 12 0 1 0-.1 0" stroke="#ff8833" stroke-width="1"/><path d="M0 22h11M33 22h11" stroke="#44bbff" stroke-width=".8"/>'),
+  sith:ptThemePattern('sith',38,'<path d="M0 0h38v38H0z" stroke="#cc3333" stroke-width=".8"/><path d="M19 0v38M0 19h38M19 0L6 19l13 19 13-19z" stroke="#aa55ff" stroke-width=".8"/><circle cx="19" cy="19" r="6" stroke="#ff5555" stroke-width=".9"/>'),
+  sakura:ptThemePattern('sakura',36,'<path d="M18 18q-9-12-3-14 6-1 3 10 3-11 9-7 4 5-9 11 11-2 12 4 0 6-12 0 9 8 3 12-6 3-3-9-3 12-9 7-4-5 9-11-11 2-12-4 0-6 12 0z" stroke="#ff5599" stroke-width=".9"/><circle cx="18" cy="18" r="2.5" stroke="#ff99bb" stroke-width=".8"/>'),
+  goldenhour:ptThemePattern('goldenhour',40,'<circle cx="20" cy="20" r="6" stroke="#ffcc44" stroke-width="1"/><path d="M20 0v10M20 30v10M0 20h10M30 20h10M6 6l7 7M27 27l7 7M34 6l-7 7M13 27l-7 7" stroke="#ff9955" stroke-width=".8"/>'),
+  synthwave:ptThemePattern('synthwave',40,'<path d="M0 39h40M0 31h40M0 23h40M20 0L6 40M20 0l14 40" stroke="#ff44cc" stroke-width=".9"/><path d="M0 15h40" stroke="#22dddd" stroke-width=".7"/>'),
+  forest:ptThemePattern('forest',36,'<path d="M2 2q14 2 14 14Q2 15 2 2M18 2q14 1 14 14Q18 16 18 2M18 18q14-1 14-14Q32 18 18 18M18 18q-1 14-14 14Q4 18 18 18" stroke="#33cc88" stroke-width="1"/>'),
+  bigpoop:ptThemePattern('bigpoop',42,'<circle cx="6" cy="7" r=".9" fill="#ffaa44" stroke="none"/><circle cx="18" cy="4" r=".7" fill="#ffdd88" stroke="none"/><circle cx="31" cy="9" r="1" fill="#ffaa44" stroke="none"/><circle cx="10" cy="19" r=".6" fill="#bb7700" stroke="none"/><circle cx="23" cy="17" r=".9" fill="#ffdd88" stroke="none"/><circle cx="36" cy="21" r=".7" fill="#ffaa44" stroke="none"/><circle cx="5" cy="32" r=".8" fill="#ffdd88" stroke="none"/><circle cx="17" cy="29" r=".6" fill="#bb7700" stroke="none"/><circle cx="29" cy="34" r="1" fill="#ffaa44" stroke="none"/><path d="M13 11h4M15 9v4M27 27h4M29 25v4" stroke="#ffcc66" stroke-width=".7"/>')
 };
 function validHex(v){return /^#[0-9a-f]{6}$/i.test(String(v==null?'':v).trim())}
 function hexRGB(h){
@@ -241,6 +246,7 @@ var progressRegistry={};
 
 var mem={}, session=null, pendingUser=null, booted=false, gate=null, bar=null, adminModal=null, adminKeyHandler=null;
 var settingsModal=null, settingsKeyHandler=null;
+var profileCache=null, ptHadThemeAtBoot=false;
 var ptTopbarShell=null,ptTopbarScroll=null,ptTopbarLeft=null,ptTopbarRight=null,ptTopbarRO=null,ptTestPillsReady=false;
 var callbacks={unlock:[],lock:[]};
 
@@ -252,17 +258,51 @@ function lsSet(k,v){mem[k]=String(v);try{localStorage.setItem(k,String(v))}catch
 function lsDel(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
 function displayName(s){var u=norm(s);return u?u.charAt(0).toUpperCase()+u.slice(1):''}
 var AVATAR_CHOICES=['🦊','⚡','🧬','⚛️','💻','🔥','👑','🦉','🚀','🎯','None'];
+/* Suggestions are only shortcuts: any single valid pictographic emoji is accepted,
+   including pasted compound emoji trimmed to its first grapheme. */
+function firstEmojiGrapheme(v){
+  var s=String(v==null?'':v).trim();
+  if(!s)return '';
+  try{
+    if(window.Intl&&Intl.Segmenter){
+      var seg=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+      var it=seg.segment(s)[Symbol.iterator](),first=it.next();
+      s=first&&!first.done?first.value.segment:s.charAt(0);
+    }else s=Array.from(s)[0]||s.charAt(0);
+  }catch(e){s=Array.from(s)[0]||s.charAt(0)}
+  try{if(!/\p{Extended_Pictographic}/u.test(s))return ''}catch(e){return ''}
+  return s;
+}
 function displayNickname(user){
   var custom=String(lsGet('pt_nickname')||'').trim();
   return custom||displayName(user);
 }
 function profileAvatar(){
-  var v=String(lsGet('pt_avatar')||'').trim();
-  return AVATAR_CHOICES.indexOf(v)>=0&&v!=='None'?v:'';
+  var v=String(lsGet('pt_avatar')||lsGet('pt_emoji')||'').trim();
+  if(v==='None')return '';
+  if(AVATAR_CHOICES.indexOf(v)>=0&&v!=='None')return v;
+  return firstEmojiGrapheme(v);
 }
 function profileBadgeText(user){
   var a=profileAvatar();
   return (a?a+' ':'')+displayNickname(user);
+}
+function persistProfilePatch(patch){
+  var u=currentUserId();if(!u||!patch)return;
+  profileCache=profileCache||{username:u};
+  Object.keys(patch).forEach(function(k){profileCache[k]=patch[k]});
+  sb('app_users?username=eq.'+enc(u),{
+    method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(patch)
+  }).catch(function(){});
+}
+function setProfileEmoji(v,quiet){
+  var emoji=firstEmojiGrapheme(v);
+  lsSet('pt_avatar',emoji);lsSet('pt_emoji',emoji);
+  profileLabels();updateProfileUI();
+  if(!quiet)settingsMsg(emoji?'Avatar set to '+emoji+'.':'Avatar removed.');
+  persistProfilePatch({emoji:emoji||null});
+  if(document.dispatchEvent&&window.CustomEvent)document.dispatchEvent(new CustomEvent('pt-profile-change',{detail:{emoji:emoji}}));
+  return emoji;
 }
 function saveNickname(v){
   v=String(v==null?'':v).trim();
@@ -273,20 +313,24 @@ function saveNickname(v){
     if(input)input.value=v;
   }
   updateProfileUI();
+  persistProfilePatch({nickname:v});
   settingsMsg('Display nickname saved as '+v+'. Your sign-in username is unchanged.');
 }
 function saveAvatar(v){
   v=String(v==null?'':v).trim();
-  if(AVATAR_CHOICES.indexOf(v)<0)v='None';
-  lsSet('pt_avatar',v==='None'?'':v);
-  profileLabels();updateProfileUI();
-  settingsMsg(v==='None'?'Avatar removed.':'Avatar set to '+v+'.');
+  if(v==='None'||!v)return setProfileEmoji('');
+  var emoji=firstEmojiGrapheme(v);
+  if(!emoji){settingsMsg('Enter a valid emoji for your avatar.',true);return ''}
+  return setProfileEmoji(emoji);
 }
 function profileLabels(){
   if(!settingsModal)return;
-  var current=String(lsGet('pt_avatar')||'')||'None';
-  settingsModal.querySelectorAll('[data-avatar]').forEach(function(b){
-    b.setAttribute('aria-pressed',b.dataset.avatar===current?'true':'false');
+  var current=profileAvatar();
+  var input=settingsModal.querySelector('#pt-profile-emoji');
+  if(input)input.value=current;
+  settingsModal.querySelectorAll('[data-emoji]').forEach(function(b){
+    var val=b.dataset.emoji;
+    b.setAttribute('aria-pressed',(val==='None'?!current:firstEmojiGrapheme(val)===current)?'true':'false');
   });
   var summary=settingsModal.querySelector('[data-profile-summary]');
   if(summary)summary.textContent=profileBadgeText(currentUser());
@@ -347,6 +391,7 @@ function injectThemeCSS(){
 }
 function setTheme(id,silent){
   id=validTheme(id);
+  if(id==='custom'&&themeCatOpen)themeCatOpen[CUSTOM_THEME_CAT]=true;
   document.documentElement.setAttribute('data-pt-theme',id);
   lsSet('pt_theme',id);
   try{
@@ -435,9 +480,8 @@ function injectCSS(){
     'html body .pt-auth-act{flex-wrap:wrap}',
     'html body .act button.pt-auth-flag{flex:0 0 auto;font-size:.85rem;padding:10px 12px;border-radius:10px;background:var(--pt-surface-2);color:var(--pt-text);border:1px solid var(--pt-border)}',
     'html body .act button.pt-auth-flag.pt-auth-on{border-color:var(--pt-accent-border);color:var(--pt-accent-secondary);font-weight:700;background:var(--pt-accent-soft)}',
-    'html body .pt-settings-tip{display:flex;align-items:center;gap:7px;margin:0 0 12px;padding:9px 12px;border-radius:12px;border:1px solid var(--pt-accent-border);background:var(--pt-accent-soft);color:var(--pt-text-muted);font-size:.82rem;font-weight:600;line-height:1.45;overflow-wrap:anywhere}',
-    'html body .pt-intro-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
-    'html body .pt-intro-row .pt-settings-tip{flex:1 1 320px;margin-bottom:12px}',
+    'html body #app .pt-intro-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}',
+    'html body #app .pt-intro-row > button{margin:0;flex:0 0 auto}',
     'html body button.pt-score-link{margin:0 0 12px;padding:8px 13px;border-radius:999px;border:1px solid var(--pt-accent-border);background:var(--pt-surface-2);color:var(--pt-text);font-size:.8rem;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit}',
     'html body button.pt-score-link:hover{border-color:var(--pt-accent-primary);background:var(--pt-accent-soft)}',
 
@@ -521,16 +565,17 @@ function injectCSS(){
     'html body #pt-stats-modal .pt-stats-num{color:#94a3b8}',
     '@media (max-width:520px){html body .pt-stats-name{min-width:100%}html body button.pt-stats-btn{margin-left:0}html body .pt-stats-mastered{margin-left:0}}',
 
-    '/* updates changelog modal: sticky stacked release deck */',
+    '/* updates changelog modal: one scrolling body, sticky header, natural cards */',
     'html body #pt-updates-modal{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--pt-overlay);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--pt-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
-    'html body #pt-updates-modal .pt-updates-card{width:min(580px,100%);max-height:min(88vh,780px);overflow:auto;overscroll-behavior:contain;background:var(--pt-surface);background-image:linear-gradient(var(--pt-surface),var(--pt-surface));background-color:var(--pt-bg);border:1px solid var(--pt-border);border-radius:20px;padding:20px 20px calc(132px + env(safe-area-inset-bottom,0px));box-shadow:0 24px 70px var(--pt-shadow);animation:ptModalIn .4s var(--pt-ease) backwards}',
-    'html body #pt-updates-modal .pt-updates-head{position:relative;z-index:99;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;background:var(--pt-surface);background-image:linear-gradient(var(--pt-surface),var(--pt-surface));background-color:var(--pt-bg)}',
+    'html body #pt-updates-modal .pt-updates-card{display:flex;flex-direction:column;min-height:0;width:min(580px,100%);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);overflow:hidden;background:var(--pt-surface);background-image:linear-gradient(var(--pt-surface),var(--pt-surface));background-color:var(--pt-bg);border:1px solid var(--pt-border);border-radius:20px;padding:20px;box-shadow:0 24px 70px var(--pt-shadow);animation:ptModalIn .4s var(--pt-ease) backwards}',
+    'html body #pt-updates-modal .pt-updates-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}',
+    'html body #pt-updates-modal .pt-updates-head{position:sticky;top:0;z-index:20;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;padding:2px 0 10px;background:var(--pt-surface);background-image:linear-gradient(var(--pt-surface),var(--pt-surface));background-color:var(--pt-bg)}',
     'html body #pt-updates-modal .pt-updates-head h2{margin:0;font-size:1.2rem;color:var(--pt-text)}',
     'html body #pt-updates-modal .pt-updates-head p{margin:4px 0 0;color:var(--pt-text-muted);font-size:.82rem}',
     'html body #pt-updates-modal button.pt-updates-close{padding:6px 11px;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
     'html body #pt-updates-modal button.pt-updates-close:hover{border-color:var(--pt-accent-primary);color:var(--pt-text)}',
     'html body #pt-updates-modal button.pt-updates-close:active{transform:scale(.98)}',
-    'html body #pt-updates-modal .pt-update-card{position:sticky;top:calc(12px + var(--card-idx) * 14px);z-index:calc(10 + var(--card-idx));background:var(--pt-surface);background-image:linear-gradient(var(--pt-surface),var(--pt-surface));background-color:var(--pt-bg);border:1px solid var(--pt-border);border-radius:14px;padding:14px;margin:0 0 16px;box-shadow:0 -8px 24px rgba(0,0,0,0.35)}',
+    'html body #pt-updates-modal .pt-update-card{position:relative;flex:0 0 auto;overflow-y:visible;background:var(--pt-surface);background-image:linear-gradient(var(--pt-surface),var(--pt-surface));background-color:var(--pt-bg);border:1px solid var(--pt-border);border-radius:14px;padding:14px;margin:0 0 16px;box-shadow:0 8px 24px rgba(0,0,0,.18)}',
     'html body #pt-updates-modal .pt-update-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}',
     'html body #pt-updates-modal .pt-update-version{padding:3px 9px;border-radius:999px;background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);font-size:.72rem;font-weight:800}',
     'html body #pt-updates-modal .pt-update-date{color:var(--pt-text-muted);font-size:.76rem}',
@@ -590,8 +635,8 @@ function injectCSS(){
     'html body #pt-settings-modal output#pt-settings-volume-val{min-width:38px;text-align:right;color:var(--pt-accent-secondary);font-size:.8rem;font-weight:800;font-variant-numeric:tabular-nums}',
     'html body #pt-settings-modal #pt-settings-sound{min-width:92px}',
     'html body #pt-settings-modal .pt-haptics-note{margin:-6px 0 12px;font-size:.66rem;line-height:1.4;color:var(--pt-text-muted);opacity:.85}',
-    'html body #pt-ios-taptic-label{position:fixed;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none;overflow:hidden}',
-    'html body #pt-ios-taptic-label input{opacity:0;position:fixed;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;pointer-events:none}',
+    'html body #pt-ios-taptic-label{position:fixed;right:0;bottom:0;width:44px;height:44px;opacity:0.01;pointer-events:none;z-index:1;margin:0;padding:0;overflow:hidden;appearance:auto;-webkit-appearance:switch}',
+    'html body #pt-ios-taptic-label input#pt-haptic-switch{position:fixed;right:0;bottom:0;width:44px;height:44px;margin:0;padding:0;border:0;opacity:0.01;pointer-events:none;z-index:1;appearance:auto;-webkit-appearance:switch}',
     '/* surprise theme, custom theme builder, profile and UI reset */',
     'html body #pt-settings-modal button.pt-settings-surprise{width:100%;min-width:0;margin-bottom:12px;padding:10px 14px;border-radius:12px;border:1px solid var(--pt-accent-border);background:linear-gradient(135deg,var(--pt-accent-soft),var(--pt-surface-2));color:var(--pt-accent-highlight);font-family:inherit;font-size:.84rem;font-weight:800;cursor:pointer;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
     'html body #pt-settings-modal button.pt-settings-surprise:hover{transform:translateY(-2px);border-color:var(--pt-accent-primary)}',
@@ -601,10 +646,12 @@ function injectCSS(){
     'html body #pt-settings-modal .pt-custom-field input{width:100%;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:.82rem}',
     'html body #pt-settings-modal .pt-custom-field input[type="color"]{height:40px;padding:3px;cursor:pointer}',
     'html body #pt-settings-modal input#pt-custom-code{width:100%;min-width:0;margin:10px 0 0;padding:9px 11px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem}',
-    'html body #pt-settings-modal .pt-avatar-grid{display:flex;gap:6px;flex-wrap:wrap;min-width:0}',
-    'html body #pt-settings-modal button.pt-avatar-opt{min-width:38px;padding:6px 9px;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-family:inherit;font-size:1rem;line-height:1;cursor:pointer;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
-    'html body #pt-settings-modal button.pt-avatar-opt[data-avatar="None"]{font-size:.72rem;font-weight:800}',
-    'html body #pt-settings-modal button.pt-avatar-opt[aria-pressed="true"]{border-color:var(--pt-accent-primary);background:var(--pt-accent-soft);box-shadow:0 0 0 1px var(--pt-accent-soft)}',
+    'html body #pt-settings-modal .pt-emoji-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;flex:1 1 320px;min-width:0}',
+    'html body #pt-settings-modal .pt-emoji-controls input#pt-profile-emoji{flex:1 1 120px;min-width:90px;max-width:170px;padding:8px 11px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:1rem;text-align:center}',
+    'html body #pt-settings-modal .pt-emoji-suggest{display:flex;gap:5px;flex-wrap:wrap;min-width:0}',
+    'html body #pt-settings-modal button.pt-emoji-opt{min-width:34px;padding:6px 8px;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-family:inherit;font-size:1rem;line-height:1;cursor:pointer}',
+    'html body #pt-settings-modal button.pt-emoji-opt[data-emoji="None"]{min-width:48px;font-size:.68rem;font-weight:800}',
+    'html body #pt-settings-modal button.pt-emoji-opt[aria-pressed="true"]{border-color:var(--pt-accent-primary);background:var(--pt-accent-soft)}',
     'html body #pt-settings-modal input#pt-profile-nickname{max-width:220px;min-width:0;padding:8px 11px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:.82rem}',
     'html body #pt-auth-bar .pt-auth-avatar{flex:0 0 auto;font-size:1.05rem;line-height:1}',
     'html body #pt-auth-bar .pt-auth-avatar:empty{display:none}',
@@ -626,6 +673,11 @@ function injectCSS(){
     'html body #pt-theme-onboard button.pt-onboard-swatch.selected{border-color:var(--pt-accent-primary);box-shadow:0 0 0 1px var(--pt-accent-soft),0 6px 18px var(--pt-shadow)}',
     'html body #pt-theme-onboard .pt-onboard-preview{flex:0 0 auto;width:38px;height:34px;border-radius:9px;border:1px solid var(--pt-border);display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:0 0 6px;overflow:hidden}',
     'html body #pt-theme-onboard .pt-onboard-preview i{width:7px;height:7px;border-radius:50%}',
+    'html body #pt-theme-onboard .pt-onboard-emoji{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:14px 0 2px}',
+    'html body #pt-theme-onboard .pt-onboard-emoji input{width:92px;height:40px;padding:0 7px;border-radius:11px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:1.35rem;text-align:center}',
+    'html body #pt-theme-onboard .pt-onboard-emoji button{width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-family:inherit;font-size:1rem;line-height:1;cursor:pointer}',
+    'html body #pt-theme-onboard .pt-onboard-emoji button[data-onboard-emoji="None"]{width:48px;font-size:.68rem;font-weight:800}',
+    'html body #pt-theme-onboard .pt-onboard-emoji button[aria-pressed="true"]{border-color:var(--pt-accent-primary);background:var(--pt-accent-soft)}',
     'html body #pt-theme-onboard .pt-onboard-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--pt-border)}',
     'html body #pt-theme-onboard .pt-onboard-actions button{padding:11px 16px;border-radius:11px;font-family:inherit;font-size:.85rem;font-weight:800;cursor:pointer}',
     'html body #pt-theme-onboard .pt-onboard-keep{border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text-muted)}',
@@ -772,7 +824,7 @@ function injectCSS(){
     'html[data-pt-theme] .pt-update-note{background:var(--pt-accent-soft)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important}',
     'html[data-pt-theme] .pt-update-version{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary))!important;color:var(--pt-on-accent)!important}',
     'html[data-pt-theme] .pt-update-items{color:var(--pt-text)!important}',
-    'html[data-pt-theme] #pt-updates-modal .pt-update-card{background:var(--pt-surface)!important;background-image:linear-gradient(var(--pt-surface),var(--pt-surface))!important;background-color:var(--pt-bg)!important;border-color:var(--pt-border)!important;box-shadow:0 -8px 24px rgba(0,0,0,.35)!important}',
+    'html[data-pt-theme] #pt-updates-modal .pt-update-card{background:var(--pt-surface)!important;background-image:linear-gradient(var(--pt-surface),var(--pt-surface))!important;background-color:var(--pt-bg)!important;border-color:var(--pt-border)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}',
     'html[data-pt-theme] .streak-badge{background:var(--pt-accent-soft)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important;box-shadow:0 0 20px var(--pt-glow-1)!important}',
     'html[data-pt-theme] .streak-badge[data-tier="fire"],html[data-pt-theme] .streak-badge[data-tier="crown"]{background:var(--pt-accent-soft)!important;border-color:var(--pt-accent-primary)!important;color:var(--pt-accent-highlight)!important}',
     'html[data-pt-theme] .pt-toast{background:var(--pt-surface)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important;box-shadow:0 12px 34px var(--pt-shadow)!important}',
@@ -783,6 +835,7 @@ function injectCSS(){
   ];
   var st=document.createElement('style');st.id='pt-auth-styles';st.textContent=css.join('\n');document.head.appendChild(st);
 }
+ptHadThemeAtBoot=lsGet('pt_theme')!==null;
 injectThemeCSS();
 injectCSS();
 setTheme(currentTheme(),true);
@@ -1182,61 +1235,91 @@ function ensureTapticSwitch(){
   if(!document.body)return null;
   var label=document.createElement('label');
   label.id='pt-ios-taptic-label';
+  label.setAttribute('for','pt-haptic-switch');
   label.setAttribute('aria-hidden','true');
-  label.style.cssText='position:fixed;left:-9999px;top:0;width:24px;height:24px;opacity:0.001;pointer-events:none;';
+  label.style.cssText='position:fixed;right:0;bottom:0;width:44px;height:44px;opacity:0.01;pointer-events:none;z-index:1;margin:0;padding:0;overflow:hidden;appearance:auto;-webkit-appearance:switch';
   var input=document.createElement('input');
+  input.id='pt-haptic-switch';
   input.type='checkbox';
   input.setAttribute('switch','');
   input.tabIndex=-1;
   input.setAttribute('aria-hidden','true');
-  input.style.cssText='width:24px;height:24px;margin:0;padding:0;border:0;opacity:0.001;pointer-events:none;';
+  input.style.cssText='width:44px;height:44px;margin:0;padding:0;border:0;opacity:0.01;pointer-events:none;z-index:1;appearance:auto;-webkit-appearance:switch';
   label.appendChild(input);
   document.body.appendChild(label);
-  ptTaptic={label:label,input:input,clicks:0};
+  ptTaptic={label:label,input:input,clicks:0,inputClicks:0};
   label.addEventListener('click',function(e){
     if(e&&e.target!==label)return; /* count only our synchronous label.click() calls */
     ptTaptic.clicks++;
     window.__ptTapticClicks=(window.__ptTapticClicks||[]).concat(performance.now());
   });
+  input.addEventListener('click',function(){
+    ptTaptic.inputClicks++;
+    window.__ptTapticInputClicks=(window.__ptTapticInputClicks||[]).concat(performance.now());
+  });
   window.__ptTapticLabel=label;
+  window.__ptHapticSwitch=input;
   return ptTaptic;
 }
 function tapticBurst(count){
   if(!hapticsEnabled())return false;
-  if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')return false;
   var box=ensureTapticSwitch();if(!box)return false;
   var n=Math.max(1,count||1);
-  /* No timers here: every click must stay inside the active gesture. */
+  /* No timers here: label.click() must stay inside the active gesture. */
   for(var i=0;i<n;i++){
+    try{box.input.checked=false}catch(e){}
     try{box.label.click()}catch(e){}
     try{box.input.checked=false}catch(e){}
   }
   return true;
 }
+/* Android gets Vibration API pulses and the same real switch activation;
+   iOS WebKit only gets the switch path because navigator.vibrate is absent. */
+function hapticPattern(pattern,count){
+  var vibrated=false,tapped=false;
+  try{vibrated=vibrate(pattern)}catch(e){}
+  try{tapped=tapticBurst(count)}catch(e){}
+  return vibrated||tapped;
+}
+var ptLastHaptic=0,ptLastHapticTarget=null;
+function ptGestureHaptic(e){
+  var t=e&&e.target&&e.target.closest?e.target.closest('.opt,button,[role="button"]'):null;
+  if(!t)return;
+  var now=performance.now();
+  /* Dedupe pointerdown/touchstart/click on the SAME control only; separate
+     targets must each keep their own synchronous haptic. */
+  if(t===ptLastHapticTarget&&now-ptLastHaptic<50)return;
+  ptLastHaptic=now;ptLastHapticTarget=t;
+  try{PTHaptics.tap()}catch(err){}
+}
 if(document.addEventListener){
   document.addEventListener('pointerdown',function(){ptLastGesture=performance.now()},true);
+  document.addEventListener('touchstart',function(){ptLastGesture=performance.now()},true);
   document.addEventListener('keydown',function(){ptLastGesture=performance.now()},true);
   document.addEventListener('click',function(){ptLastGesture=performance.now()},true);
 }
 var PTHaptics={
-  correct:function(){return vibrate([12,35,18])||tapticBurst(2)},
-  streak:function(){return vibrate([15,30,15,30,28])||tapticBurst(3)},
-  wrong:function(){return vibrate([35])||tapticBurst(1)},
-  tap:function(){return vibrate([8])||tapticBurst(1)},
-  pulse:function(){return vibrate([10])||tapticBurst(1)},
-  introCharge:function(){return vibrate([10,30,12,30,15])||tapticBurst(2)},
-  introImpact:function(){return vibrate([45,25,65])||tapticBurst(3)},
-  introReveal:function(){return vibrate([18,35,24])||tapticBurst(2)},
+  correct:function(){return hapticPattern([12,35,18],2)},
+  streak:function(){return hapticPattern([15,30,15,30,28],3)},
+  wrong:function(){return hapticPattern([35],1)},
+  tap:function(){return hapticPattern([8],1)},
+  pulse:function(){return hapticPattern([10],1)},
+  introCharge:function(){return hapticPattern([10,30,12,30,15],2)},
+  introImpact:function(){return hapticPattern([45,25,65],3)},
+  introReveal:function(){return hapticPattern([18,35,24],2)},
   enabled:hapticsEnabled,
   setEnabled:function(on){setHaptics(!!on)},
   toggle:function(){setHaptics(!hapticsEnabled());return hapticsEnabled()},
   tapticReady:function(){return !!ptTaptic}
 };
 window.PTHaptics=PTHaptics;
-if(typeof navigator==='undefined'||typeof navigator.vibrate!=='function'){
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureTapticSwitch,{once:true});
-  else ensureTapticSwitch();
+if(document.addEventListener){
+  document.addEventListener('pointerdown',ptGestureHaptic,true);
+  document.addEventListener('touchstart',ptGestureHaptic,true);
+  document.addEventListener('click',ptGestureHaptic,true);
 }
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureTapticSwitch,{once:true});
+else ensureTapticSwitch();
 function hapticsLabel(){
   var b=settingsModal&&settingsModal.querySelector('#pt-settings-haptics');
   if(!b)return;
@@ -1816,6 +1899,7 @@ function unlock(s){
   unlockPage();
   ptPositionFloatPills();
   callbacks.unlock.forEach(function(fn){try{fn(session)}catch(e){}});
+  openOnboardIfNeeded();
 }
 function lock(){
   clearSession();
@@ -1829,9 +1913,11 @@ function lock(){
 }
 async function verifySession(s){
   try{
-    var rows=await sb('app_users?username=eq.'+enc(s.username)+'&select=username,role');
+    var rows=await sb('app_users?username=eq.'+enc(s.username)+'&select=*');
     if(!rows||!rows.length)return null;
-    return {username:norm(rows[0].username),role:rows[0].role||'student'};
+    var row=rows[0];
+    hydrateProfile(row);
+    return {username:norm(row.username),role:row.role||'student'};
   }catch(e){return s} /* offline: keep the locally stored session */
 }
 function boot(){
@@ -2070,6 +2156,7 @@ function computeStats(catalog,answers){
   };
 }
 function currentUser(){return session?session.username:''}
+function currentUserId(){return norm(currentUser()||lsGet(K_USER))}
 
 function filterKey(testId){return 'pt_launch_filter_'+testId}
 function setLaunchFilter(testId,filter){
@@ -2351,9 +2438,11 @@ function statsHTML(stats,opts){
     '<span class="pt-stats-badge ok">Correct \u2713 '+o.correct+'</span>'+
     '<span class="pt-stats-badge bad">Incorrect \u2717 '+o.incorrect+'</span>'+
     (o.total>0&&o.answered===o.total?'<span class="pt-stats-mastered">Mastered \u2713</span>':'')+'</div>';
-  /* The home menu shows only started rows; the in-test Score Summary calls
-     statsHTML() without opts.menu and therefore keeps every 0 / N row. */
-  var visible=function(list){return (list||[]).filter(function(s){return !opts.menu||s.answered>0})};
+  var visible=function(list){return (list||[]).filter(function(s){return s.answered>0})};
+  /* Expanded menu cards stay decluttered: Overall only.
+     The in-test Score Summary calls statsHTML() without opts.menu and keeps
+     every format / topic / subcategory breakdown. */
+  if(opts.menu)return h;
   if(stats.formats&&stats.formats.length){
     h+=statsSection('By Question Format',visible(stats.formats),'format:',function(s){
       return s.label==='Written Response'?'No written questions':'';
@@ -2430,18 +2519,20 @@ function openUpdatesModal(){
   var latest=PT_UPDATES.length?PT_UPDATES[0].version:'';
   if(latest)lsSet('pt_seen_update_version',latest);
   updateUpdatesButton();
-  var cards=PT_UPDATES.map(function(u,idx){
+  var cards=PT_UPDATES.map(function(u){
     var items=(u.items||[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('');
-    return '<article class="pt-update-card" style="--card-idx:'+idx+'"><div class="pt-update-meta">'+
+    return '<article class="pt-update-card"><div class="pt-update-meta">'+
       '<span class="pt-update-version">'+esc(u.version)+'</span><span class="pt-update-date">'+esc(u.date)+'</span></div>'+
       '<h3 class="pt-update-title">'+esc(u.title)+'</h3>'+
       (u.note?'<p class="pt-update-note">'+esc(u.note)+'</p>':'')+
       '<ul class="pt-update-items">'+items+'</ul></article>';
   }).join('');
   var m=document.createElement('div');m.id='pt-updates-modal';
-  m.innerHTML='<div class="pt-updates-card"><div class="pt-updates-head"><div>'+
+  m.innerHTML='<div class="pt-updates-card"><div class="pt-updates-body">'+
+    '<div class="pt-updates-head"><div>'+
     '<h2>What’s new</h2><p>Release notes for your study workspace</p></div>'+
-    '<button type="button" class="pt-updates-close">Close ✕</button></div>'+cards+'</div>';
+    '<button type="button" class="pt-updates-close">Close ✕</button></div>'+
+    cards+'</div></div>';
   document.body.appendChild(m);
   function close(){closeUpdatesModal()}
   m.addEventListener('click',function(e){if(e.target===m||e.target.closest('.pt-updates-close'))close()});
@@ -2468,7 +2559,9 @@ function closeSettings(){
 }
 function settingsMsg(text,bad){
   if(!settingsModal)return;
-  var el=settingsModal.querySelector('#pt-settings-msg');
+  var themed=String(text||'').indexOf('Theme set to ')===0;
+  var el=settingsModal.querySelector(themed?'#pt-theme-msg':'#pt-settings-msg')||
+    settingsModal.querySelector('#pt-settings-msg');
   if(el){el.textContent=text||'';el.classList.toggle('pt-auth-bad',!!bad)}
 }
 function themeSwatchHTML(id){
@@ -2493,9 +2586,15 @@ function renderThemeGrid(){
     themeCatOpen={};
     var activeCat=categoryForTheme(currentTheme());
     THEME_CATEGORIES.forEach(function(c){themeCatOpen[c.label]=(c.label===activeCat)});
+    themeCatOpen[CUSTOM_THEME_CAT]=currentTheme()==='custom';
   }
-  var custom=readCustomTheme()?
-    '<div class="pt-theme-category open" data-theme-category="Custom"><div class="pt-theme-grid">'+themeSwatchHTML('custom')+'</div></div>':'';
+  var hasCustom=!!readCustomTheme(),customOpen=hasCustom&&!!themeCatOpen[CUSTOM_THEME_CAT];
+  var custom='<div class="pt-theme-category'+(customOpen?' open':'')+'" data-theme-category="'+CUSTOM_THEME_CAT+'"'+(hasCustom?'':' style="display:none"')+'>'+
+    '<button type="button" class="pt-theme-cat-toggle" data-theme-cat="'+CUSTOM_THEME_CAT+'" aria-expanded="'+(customOpen?'true':'false')+'">'+
+      '<span class="pt-theme-cat-title">'+CUSTOM_THEME_CAT+'</span>'+
+      '<span class="pt-theme-cat-count">1 theme</span>'+
+      '<span class="pt-theme-cat-chevron" aria-hidden="true">'+(customOpen?'▾':'▸')+'</span></button>'+
+    '<div class="pt-theme-grid">'+themeSwatchHTML('custom')+'</div></div>';
   grid.innerHTML=custom+THEME_CATEGORIES.map(function(cat){
     var open=!!themeCatOpen[cat.label];
     return '<div class="pt-theme-category'+(open?' open':'')+'" data-theme-category="'+esc(cat.label)+'">'+
@@ -2544,14 +2643,69 @@ function renderOnboardSwatches(){
     b.setAttribute('aria-pressed',b.dataset.onboardCat===onboardFilter?'true':'false');
   });
 }
-function finishOnboard(keepDefault){
+function onboardKey(uid){return 'pt_onboarded_'+norm(uid)}
+function markOnboardedLocal(){
+  var uid=currentUserId();
+  if(uid)lsSet(onboardKey(uid),'1');
+  lsSet('pt_theme_onboarded','1');
+  if(profileCache){profileCache.onboarded=true;profileCache.firstLoginSetupDone=true}
+}
+function cloudOnboarded(){
+  return !!(profileCache&&(profileCache.onboarded===true||profileCache.firstLoginSetupDone===true));
+}
+function onboardDoneLocal(){
+  var uid=currentUserId();
+  return (!!uid&&lsGet(onboardKey(uid))==='1')||lsGet('pt_theme_onboarded')!==null||
+    ptHadThemeAtBoot||!!profileAvatar()||!!String(lsGet('pt_nickname')||'').trim();
+}
+function hydrateProfile(row){
+  if(!row)return;
+  profileCache=row;
+  if(!ptHadThemeAtBoot&&row.theme)setTheme(row.theme,true);
+  if(row.custom_theme){
+    try{
+      var t=JSON.parse(row.custom_theme);
+      if(validHex(t.bg)&&validHex(t.surface)&&validHex(t.accent)){
+        lsSet('pt_custom_theme',JSON.stringify({name:t.name||'My Custom Theme',bg:t.bg,surface:t.surface,accent:t.accent}));
+        injectThemeCSS();applyBgPatterns();
+      }
+    }catch(e){}
+  }
+  if(!String(lsGet('pt_nickname')||'').trim()&&row.nickname)lsSet('pt_nickname',row.nickname);
+  if(!profileAvatar()&&row.emoji){var em=firstEmojiGrapheme(row.emoji);if(em)lsSet('pt_avatar',em)}
+  if(cloudOnboarded())markOnboardedLocal();
+  updateProfileUI();
+}
+function renderOnboardEmoji(){
+  if(!onboardModal)return;
+  var current=profileAvatar(),input=onboardModal.querySelector('#pt-onboard-emoji');
+  if(input)input.value=current;
+  onboardModal.querySelectorAll('[data-onboard-emoji]').forEach(function(b){
+    var val=b.dataset.onboardEmoji;
+    b.setAttribute('aria-pressed',(val==='None'?!current:firstEmojiGrapheme(val)===current)?'true':'false');
+  });
+}
+async function finishOnboard(keepDefault){
   if(!onboardModal)return;
   if(keepDefault&&onboardOriginal)setTheme(onboardOriginal,true);
-  lsSet('pt_theme_onboarded','1');
+  var input=onboardModal.querySelector('#pt-onboard-emoji'),emoji=profileAvatar();
+  if(input)emoji=setProfileEmoji(input.value,true);
+  markOnboardedLocal();
+  persistProfilePatch({onboarded:true,firstLoginSetupDone:true,theme:currentTheme(),
+    emoji:emoji||null,nickname:displayNickname(currentUserId())});
   closeOnboard();
 }
-function openOnboardIfNeeded(){
-  if(lsGet('pt_theme_onboarded')!==null||onboardModal||!document.body)return;
+async function openOnboardIfNeeded(){
+  if(onboardModal||!document.body)return;
+  var uid=currentUserId();
+  if(!uid)return; /* brand-new accounts are prompted immediately after login */
+  if(!profileCache||norm(profileCache.username)!==uid){
+    try{
+      var rows=await sb('app_users?username=eq.'+enc(uid)+'&select=*');
+      hydrateProfile(rows&&rows[0]);
+    }catch(e){}
+  }
+  if(cloudOnboarded()||onboardDoneLocal()){markOnboardedLocal();return}
   onboardOriginal=currentTheme();
   onboardFilter=categoryForTheme(onboardOriginal);
   onboardModal=document.createElement('div');onboardModal.id='pt-theme-onboard';
@@ -2559,7 +2713,11 @@ function openOnboardIfNeeded(){
     '<button type="button" class="pt-onboard-x" aria-label="Keep default theme">\u2715</button>'+
     '<div class="pt-onboard-mark">\ud83c\udfa8</div>'+
     '<h2>Pick Your Theme \ud83c\udfa8</h2>'+
-    '<p>Choose a look for your study space. You can change it any time in Settings \u2699\ufe0f.</p>'+
+    '<p>Choose a look and an avatar emoji. You can change both any time in Settings \u2699\ufe0f.</p>'+
+    '<div class="pt-onboard-emoji"><input type="text" id="pt-onboard-emoji" maxlength="12" aria-label="Profile emoji" placeholder="✨" value="'+esc(profileAvatar())+'">'+
+      AVATAR_CHOICES.map(function(a){
+        return '<button type="button" data-onboard-emoji="'+esc(a)+'" aria-pressed="false" title="'+esc(a)+'">'+esc(a)+'</button>';
+      }).join('')+'</div>'+
     '<div class="pt-onboard-pills">'+THEME_CATEGORIES.map(function(c){
       return '<button type="button" data-onboard-cat="'+esc(c.label)+'" aria-pressed="false">'+esc(c.label)+'</button>';
     }).join('')+'</div>'+
@@ -2567,9 +2725,22 @@ function openOnboardIfNeeded(){
     '<div class="pt-onboard-actions"><button type="button" class="pt-onboard-keep">Keep Default</button>'+
       '<button type="button" class="pt-onboard-confirm">Confirm &amp; Continue \u2192</button></div></div>';
   document.body.appendChild(onboardModal);
-  renderOnboardSwatches();
+  renderOnboardSwatches();renderOnboardEmoji();
+  onboardModal.addEventListener('input',function(e){
+    if(e.target&&e.target.id==='pt-onboard-emoji'){
+      var v=String(e.target.value||'').trim();
+      if(!v||v==='None'){setProfileEmoji('',true);renderOnboardEmoji();return}
+      var em=firstEmojiGrapheme(v);
+      if(em){setProfileEmoji(em,true);renderOnboardEmoji()}
+    }
+  });
+  onboardModal.addEventListener('change',function(e){
+    if(e.target&&e.target.id==='pt-onboard-emoji'){setProfileEmoji(e.target.value,true);renderOnboardEmoji()}
+  });
   onboardModal.addEventListener('click',function(e){
     if(e.target.closest('.pt-onboard-x')||e.target.closest('.pt-onboard-keep')){finishOnboard(true);return}
+    var em=e.target.closest('[data-onboard-emoji]');
+    if(em){setProfileEmoji(em.dataset.onboardEmoji,true);renderOnboardEmoji();PTSound.pop();PTHaptics.tap();return}
     var cat=e.target.closest('[data-onboard-cat]');
     if(cat){onboardFilter=cat.dataset.onboardCat;renderOnboardSwatches();PTSound.pop();PTHaptics.tap();return}
     var sw=e.target.closest('[data-onboard-theme]');
@@ -2614,7 +2785,6 @@ function randomBuiltInTheme(){
   var id=pool[Math.floor(Math.random()*pool.length)];
   setTheme(id);
   PTSound.pop();PTHaptics.tap();
-  if(settingsModal)settingsMsg('Surprise theme unlocked: '+themeLabel(id)+' 🎲');
   return id;
 }
 function renderCustomThemeInputs(t){
@@ -2681,6 +2851,7 @@ function openSettings(){
       '<button type="button" class="pt-settings-close" aria-label="Close settings">Close \u2715</button></div>'+
     '<p class="pt-settings-msg" id="pt-settings-msg"></p>'+
     '<section class="pt-settings-section"><h3>Color Theme</h3><p>27 looks in four groups — changes apply instantly and stay saved.</p>'+
+      '<p class="pt-settings-msg" id="pt-theme-msg"></p>'+
       '<button type="button" class="pt-settings-surprise" id="pt-settings-surprise">🎲 Surprise Me (Random Theme)</button>'+
       '<div id="pt-theme-grid"></div>'+
       '<div class="pt-settings-row"><span class="pt-settings-row-label">Background Patterns<small>Ultra-subtle pure-CSS textures, unique to every theme</small></span>'+
@@ -2732,7 +2903,8 @@ function openSettings(){
       '<output id="pt-settings-volume-val" for="pt-settings-volume">80%</output>'+
       '<button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-sound" aria-pressed="true"></button></span></div>'+
       '<div class="pt-settings-row"><span class="pt-settings-row-label">Haptics / Vibrations<small>Short tactile feedback on supported phones</small></span>'+
-      '<button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-haptics" aria-pressed="true"></button></div>'+
+      '<span class="pt-settings-actions"><button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-haptics" aria-pressed="true"></button>'+
+      '<button type="button" class="pt-settings-btn" id="pt-settings-test-haptics">Test Haptics</button></span></div>'+
       '<p class="pt-haptics-note">Works on Android &amp; iPhone (iOS 17.4+ Safari; requires System Haptics enabled in iOS Settings).</p>'+
       '<div class="pt-settings-row"><span class="pt-settings-row-label">Intro Animation<small>Smash-style Thunderbolt startup on the home page, once per browser session</small></span>'+
       '<span class="pt-settings-actions"><button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-intro" aria-pressed="true"></button>'+
@@ -2749,10 +2921,11 @@ function openSettings(){
     '<section class="pt-settings-section"><h3>Account &amp; Profile</h3><p>Session tools live here so the header stays clean.</p>'+
       '<div class="pt-settings-row"><span class="pt-settings-row-label">Display Nickname<small>Used in the top bar and greetings; sign-in username never changes</small></span>'+
         '<input type="text" id="pt-profile-nickname" maxlength="32" value="'+esc(displayNickname(session&&session.username))+'"></div>'+
-      '<div class="pt-settings-row"><span class="pt-settings-row-label">Avatar Emoji<small>Pick a companion for the top bar</small></span>'+
-        '<span class="pt-avatar-grid">'+AVATAR_CHOICES.map(function(a){
-          return '<button type="button" class="pt-avatar-opt" data-avatar="'+esc(a)+'" aria-pressed="false" title="'+esc(a)+'">'+esc(a)+'</button>';
-        }).join('')+'</span></div>'+
+      '<div class="pt-settings-row"><span class="pt-settings-row-label">Avatar Emoji<small>Pick a companion or type/paste any emoji for the top bar</small></span>'+
+        '<span class="pt-emoji-controls"><input type="text" id="pt-profile-emoji" maxlength="12" aria-label="Profile emoji" placeholder="✨" value="'+esc(profileAvatar())+'">'+
+        '<span class="pt-emoji-suggest">'+AVATAR_CHOICES.map(function(a){
+          return '<button type="button" class="pt-emoji-opt" data-emoji="'+esc(a)+'" aria-pressed="false" title="'+esc(a)+'">'+esc(a)+'</button>';
+        }).join('')+'</span></span></div>'+
       '<div class="pt-settings-row"><span class="pt-settings-row-label">Signed in as<small data-profile-summary>'+esc(profileBadgeText(session&&session.username))+'</small></span>'+
       '<span class="pt-settings-actions">'+(isAdmin?'<button type="button" class="pt-settings-btn" id="pt-settings-admin">Admin / Users</button>':'')+
       '<button type="button" class="pt-settings-btn logout" id="pt-settings-logout">Log Out</button></span></div></section></div>';
@@ -2767,6 +2940,12 @@ function openSettings(){
   profileLabels();
   settingsModal.addEventListener('input',function(e){
     if(e.target&&e.target.id==='pt-settings-volume')setSoundVolume(e.target.value,false);
+    if(e.target&&e.target.id==='pt-profile-emoji'){
+      var v=String(e.target.value||'').trim();
+      if(!v||v==='None')setProfileEmoji('');
+      else{var em=firstEmojiGrapheme(v);if(em)setProfileEmoji(em)}
+      return;
+    }
     if(e.target&&['pt-custom-name','pt-custom-bg','pt-custom-surface','pt-custom-accent'].indexOf(e.target.id)>=0){
       var code=settingsModal.querySelector('#pt-custom-code'),t=customThemeFromInputs();
       if(code&&t)code.value=themeCode(t);
@@ -2775,6 +2954,7 @@ function openSettings(){
   settingsModal.addEventListener('change',function(e){
     if(e.target&&e.target.id==='pt-settings-volume'){setSoundVolume(e.target.value,true);PTSound.preview()}
     if(e.target&&e.target.id==='pt-profile-nickname')saveNickname(e.target.value);
+    if(e.target&&e.target.id==='pt-profile-emoji')saveAvatar(e.target.value);
   });
   settingsModal.addEventListener('click',function(e){
     if(e.target===settingsModal||e.target.closest('.pt-settings-close')){closeSettings();return}
@@ -2788,7 +2968,7 @@ function openSettings(){
       applyCustomTheme(t,t?'Theme code imported and applied.':null);
       return;
     }
-    var av=e.target.closest('[data-avatar]');if(av){saveAvatar(av.dataset.avatar);return}
+    var em=e.target.closest('[data-emoji]');if(em){saveAvatar(em.dataset.emoji);return}
     var catBtn=e.target.closest('[data-theme-cat]');if(catBtn){toggleThemeCategory(catBtn);return}
     var theme=e.target.closest('[data-theme]');if(theme){var changed=currentTheme()!==theme.dataset.theme;setTheme(theme.dataset.theme);if(changed){PTSound.pop();PTHaptics.tap()}return}
     var scale=e.target.closest('[data-font-scale]');if(scale){setFontScale(scale.dataset.fontScale);return}
@@ -2801,7 +2981,16 @@ function openSettings(){
     var goal=e.target.closest('[data-daily-goal]');if(goal){setDailyGoal(goal.dataset.dailyGoal);return}
     if(e.target.closest('#pt-settings-fx')){setEffects(!fxEnabled);return}
     if(e.target.closest('#pt-settings-sound')){PTSound.toggleMute();return}
-    if(e.target.closest('#pt-settings-haptics')){setHaptics(!hapticsEnabled());return}
+    if(e.target.closest('#pt-settings-haptics')){
+      setHaptics(!hapticsEnabled());
+      try{PTHaptics.tap()}catch(err){}
+      return;
+    }
+    if(e.target.closest('#pt-settings-test-haptics')){
+      try{PTHaptics.streak()}catch(err){}
+      settingsMsg('Haptic pulse sent');
+      return;
+    }
     if(e.target.closest('#pt-settings-intro')){setIntroEnabled(!introEnabled());return}
     if(e.target.closest('#pt-settings-replay-intro')){closeSettings();playIntro(true);return}
     if(e.target.closest('#pt-settings-test-effects')){PTCelebrate.test();settingsMsg('Test effects fired — chime at '+soundVolume()+'% volume.');return}
@@ -3601,6 +3790,10 @@ function consumeJump(meta){
   },40);
   return true;
 }
+function questionCountLabel(n){
+  var count=Math.max(0,Number(n)||0);
+  return count>0?'1\u2013'+count:'0';
+}
 function injectNavButton(n){
   var row=document.querySelector('#app .pt-intro-row');if(!row)return;
   var b=row.querySelector('[data-pt-nav-open]');
@@ -3610,7 +3803,7 @@ function injectNavButton(n){
     b.innerHTML='<span>📋 Questions</span>';
     row.insertBefore(b,row.querySelector('[data-score]')||null);
   }
-  b.innerHTML='<span>📋 Questions (1\u2013'+n+')</span>';
+  b.innerHTML='<span>📋 Questions ('+questionCountLabel(n)+')</span>';
 }
 function closeNavDrawer(){
   var d=document.getElementById('pt-nav-drawer');if(d)d.remove();
@@ -3640,7 +3833,7 @@ function openNavDrawer(meta){
   }).join('')||'<p class="pt-study-empty">No unanswered questions in this set.</p>';
   var d=document.createElement('div');d.id='pt-nav-drawer';
   d.innerHTML='<div class="pt-nav-card" role="dialog" aria-label="Question navigator">'+
-    '<div class="pt-nav-head"><div><h3>📋 Questions (1\u2013'+visible.length+')</h3>'+
+    '<div class="pt-nav-head"><div><h3>📋 Questions ('+questionCountLabel(visible.length)+')</h3>'+
     '<p>'+esc(meta.title||meta.subject)+'</p></div>'+
     '<div class="pt-nav-tools"><button type="button" data-pt-nav-collapse>Collapse</button>'+
     '<button type="button" data-pt-nav-close aria-label="Close navigator">✕</button></div></div>'+
@@ -4042,7 +4235,7 @@ function initTestStudyExtras(){
     if(busy)return;busy=true;
     try{
       var st=studyState();
-      injectNavButton(st?st.queue.length:0);
+      injectNavButton(st&&st.all?st.all.length:(meta.totalQuestions||0));
       ensureTopbarTestPills();
       if(prefShuffleQuestions())applyQuestionShuffle(meta);
       applyChoiceShuffle(meta);
@@ -4465,7 +4658,8 @@ ptSafeAreaStyle.textContent=[
  'html body #pt-settings-modal,html body #pt-updates-modal,html body #pt-stats-modal,html body #pt-study-notes-modal,html body #pt-study-badges-modal,html body #pt-auth-admin-modal,html body #pt-auth-gate,html body #pt-theme-onboard,html body #pt-shortcut-overlay{padding:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 12px) 12px calc(var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px)!important}',
  'html body #pt-settings-modal,html body #pt-updates-modal,html body #pt-stats-modal,html body #pt-study-notes-modal,html body #pt-study-badges-modal,html body #pt-auth-admin-modal,html body #pt-theme-onboard{z-index:10000!important}',
  'html body #pt-settings-modal .pt-settings-card,html body #pt-updates-modal .pt-updates-card,html body #pt-stats-modal .pt-stats-modal-card,html body #pt-study-notes-modal .pt-study-modal-card,html body #pt-study-badges-modal .pt-study-modal-card,html body #pt-auth-admin-modal .pt-auth-admin-card,html body #pt-theme-onboard .pt-onboard-card,html body #pt-shortcut-overlay .pt-shortcut-card{max-height:calc(100dvh - var(--pt-safe-top, env(safe-area-inset-top, 0px)) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important;overscroll-behavior:contain}',
- 'html body #pt-settings-modal .pt-settings-head,html body #pt-updates-modal .pt-updates-head,html body #pt-stats-modal .pt-stats-modal-head,html body #pt-study-notes-modal .pt-study-modal-head,html body #pt-study-badges-modal .pt-study-modal-head,html body #pt-auth-admin-modal .pt-auth-admin-head,html body #pt-shortcut-overlay .pt-shortcut-head{position:sticky;top:0;z-index:2;background:var(--pt-surface)!important}',
+ 'html body #pt-updates-modal .pt-updates-head,html body #pt-stats-modal .pt-stats-modal-head,html body #pt-study-notes-modal .pt-study-modal-head,html body #pt-study-badges-modal .pt-study-modal-head,html body #pt-auth-admin-modal .pt-auth-admin-head,html body #pt-shortcut-overlay .pt-shortcut-head{position:sticky;top:0;z-index:2;background:var(--pt-surface)!important}',
+ 'html body #pt-settings-modal .pt-settings-head{position:sticky;top:0;z-index:2;padding:6px 0 10px;border-bottom:1px solid var(--pt-border);background:rgba(24,24,27,.8)!important;background:color-mix(in srgb,var(--pt-surface,#18181b) 80%,transparent)!important;background:rgb(from var(--pt-surface,#18181b) r g b / .8)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}',
  'html body #pt-nav-drawer{z-index:10010!important;top:calc(var(--pt-top-offset,64px) + 12px)!important;max-height:calc(100dvh - var(--pt-top-offset,64px) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important}',
  '@media (max-width:560px){html body #pt-nav-drawer{top:calc(var(--pt-top-offset,64px) + 12px)!important;bottom:auto!important;left:10px;right:10px;width:auto;max-height:calc(100dvh - var(--pt-top-offset,64px) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important}}',
  'html body #pt-shortcut-overlay{z-index:10020!important}',

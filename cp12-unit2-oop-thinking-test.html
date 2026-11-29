@@ -195,8 +195,7 @@ function codeBlock(src){return '<pre class="java-code"><code>'+highlightJava(src
 function stem(q){return '<div class="qtext">'+raw(q.q)+(q.code?codeBlock(q.code):'')+'</div>'}
 function missedIds(scope){return Q.filter(q=>inScope(q,scope)&&gradeOf(q)==='incorrect').map(q=>q.id)}
 function wireStats(root){root.querySelectorAll('button[data-scope]').forEach(b=>b.onclick=()=>startRetry(b.dataset.scope))}
-const SETTINGS_TIP_HTML='<p class="pt-settings-tip">Tip: Your progress auto-saves to the cloud. You can reset any test anytime in Settings (⚙️).</p>';
-function introRow(){const n=Object.keys(flags).length;return '<div class="pt-intro-row">'+SETTINGS_TIP_HTML+(n?'<button type="button" class="pt-review-flag-btn" data-flag-review>⚑ Review Flagged ('+n+')</button>':'')+'<button type="button" class="pt-score-link" data-score>Score Summary</button></div>'}
+function introRow(){const n=Object.keys(flags).length;return '<div class="pt-intro-row">'+(n?'<button type="button" class="pt-review-flag-btn" data-flag-review>⚑ Review Flagged ('+n+')</button>':'')+'<button type="button" class="pt-score-link" data-score>Score Summary</button></div>'}
 function wireScore(root){
   root.querySelectorAll('[data-score]').forEach(function(b){b.onclick=function(){PTProgress.openStatsModal(PT.stats(),startRetry,'CP12 — Unit 2: Object-Oriented Thinking Practice Test — Score Summary',{flagCount:Object.keys(flags).length,onFlagged:startFlaggedReview})}});
   root.querySelectorAll('[data-flag-review]').forEach(function(b){b.onclick=startFlaggedReview});

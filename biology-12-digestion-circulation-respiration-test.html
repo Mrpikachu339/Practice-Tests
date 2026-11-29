@@ -196,10 +196,9 @@ function wireStats(root){root.querySelectorAll('button[data-scope]').forEach(b=>
 
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 function fmt(s){return esc(s).replace(/\s+(?=[a-c]\)\s)/g,'<br><br>')}
-const SETTINGS_TIP_HTML='<p class="pt-settings-tip">Tip: Your progress auto-saves to the cloud. You can reset any test anytime in Settings (⚙️).</p>';
 function introRow(){
   const n=Object.keys(flags).length;
-  return '<div class="pt-intro-row">'+SETTINGS_TIP_HTML+
+  return '<div class="pt-intro-row">'+
     (n?'<button type="button" class="pt-review-flag-btn" data-flag-review>\u2691 Review Flagged ('+n+')</button>':'')+
     '<button type="button" class="pt-score-link" data-score>Score Summary</button></div>';
 }
