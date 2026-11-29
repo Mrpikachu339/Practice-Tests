@@ -100,6 +100,19 @@
     '--pt-input:'+p.input+';--pt-ok:'+p.ok+';--pt-bad:'+p.bad+';--pt-ok-soft:'+p.okSoft+';'+
     '--pt-bad-soft:'+p.badSoft+';--pt-bg-pattern:'+(P[id]||'none')+';color-scheme:'+p.scheme+'}';});
   var s=document.createElement('style');s.id='pt-theme-vars';s.textContent=css;document.head.appendChild(s);
+  /* Suppress the first paint of the menu until the Thunderbolt intro takes over. */
+  try{
+    var introPending=true;
+    try{introPending=localStorage.getItem('pt_intro_enabled')!=='off'}catch(e){introPending=true}
+    if(introPending){try{introPending=!sessionStorage.getItem('pt_intro_played')}catch(e){introPending=true}}
+    if(introPending&&window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)introPending=false;
+    if(introPending){
+      var curtain=document.createElement('style');curtain.id='pt-intro-curtain-style';
+      curtain.textContent='html.pt-intro-pending body > *:not(#pt-intro-overlay){opacity:0!important;visibility:hidden!important}html.pt-intro-pending{background:var(--pt-bg,#0c0a09)!important;overflow:hidden!important}';
+      document.head.appendChild(curtain);
+      document.documentElement.classList.add('pt-intro-pending');
+    }
+  }catch(e){}
   window.PT_THEME_PRESETS=T;
 })();
 </script>
@@ -762,6 +775,7 @@ PTAuth.init({
   onUnlock:function(){PTCommunity.render();refreshProgress()},
   onLock:function(){PTCommunity.render();refreshProgress()}
 });
+if(window.PTAuth&&PTAuth.maybePlayIntro)PTAuth.maybePlayIntro();
 document.addEventListener('pt-progress-reset',function(){PTCommunity.render();refreshProgress()});
 </script>
 </body>
