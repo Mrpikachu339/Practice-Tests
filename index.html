@@ -101,38 +101,49 @@
     '--pt-bad-soft:'+p.badSoft+';--pt-bg-pattern:'+(P[id]||'none')+';color-scheme:'+p.scheme+'}';});
   var s=document.createElement('style');s.id='pt-theme-vars';s.textContent=css;document.head.appendChild(s);
   /* Suppress the first paint only for a fresh tab's one-time intro. Returning
-     from a test page on this exact site directory must never re-arm it. */
+     from a test page on this exact site directory must never re-arm it.
+     This mirrors shouldPlayIntro() in auth.js exactly. */
   try{
-    function ptSiteBasePath(){
+    function isIntroHomePath(path){
+      path=String(path||'/');
+      return path==='/'||path.charAt(path.length-1)==='/'||/\/index\.html$/i.test(path);
+    }
+    function introBasePath(){
       var path=String(location.pathname||'/'),cut=path.lastIndexOf('/');
       return cut>=0?path.slice(0,cut+1):'/';
     }
-    function ptInternalIntroReferrer(){
+    function isInternalTestReferrer(){
       var ref=String(document.referrer||'');
       if(!ref)return false;
       try{
         var from=new URL(ref,location.href),to=new URL(location.href,location.href);
         if(from.origin!==to.origin)return false;
-        return from.pathname.indexOf(ptSiteBasePath())===0;
+        var fp=from.pathname;
+        if(fp.indexOf(introBasePath())!==0)return false;
+        if(!/\.html$/i.test(fp))return false;
+        return !isIntroHomePath(fp);
       }catch(e){}
       return false;
     }
-    var introPending=true,played=false;
-    try{played=sessionStorage.getItem('pt_intro_played')==='1'}catch(e){}
-    if(played)introPending=false;
-    else if(ptInternalIntroReferrer()){
-      try{sessionStorage.setItem('pt_intro_played','1')}catch(e){}
-      introPending=false;
+    function shouldPlayIntro(){
+      if(!isIntroHomePath(location.pathname))return false;
+      try{if(sessionStorage.getItem('pt_intro_played')==='1')return false}catch(e){}
+      if(isInternalTestReferrer())return false;
+      try{if(localStorage.getItem('pt_intro_enabled')==='off')return false}catch(e){}
+      if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+      return true;
     }
-    try{introPending=introPending&&localStorage.getItem('pt_intro_enabled')!=='off'}catch(e){introPending=false}
-    /* The actual start is marked in auth.js playIntro(), after all skip
-       checks, so this first opening still reaches the overlay. */
-    if(introPending&&window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)introPending=false;
-    if(introPending){
+    /* auth.js re-checks this same rule, then marks the tab as played only
+       after every skip condition has passed, so this first opening reaches
+       the overlay. */
+    window.__ptIntroCurtainDecision=shouldPlayIntro();
+    if(window.__ptIntroCurtainDecision){
       var curtain=document.createElement('style');curtain.id='pt-intro-curtain-style';
       curtain.textContent='html.pt-intro-pending body > *:not(#pt-intro-overlay){opacity:0!important;visibility:hidden!important}html.pt-intro-pending{background:var(--pt-bg,#0c0a09)!important;overflow:hidden!important}';
       document.head.appendChild(curtain);
       document.documentElement.classList.add('pt-intro-pending');
+    }else if(isInternalTestReferrer()){
+      try{sessionStorage.setItem('pt_intro_played','1')}catch(e){}
     }
   }catch(e){}
   window.PT_THEME_PRESETS=T;

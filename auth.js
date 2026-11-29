@@ -1262,25 +1262,40 @@ function introClearCurtain(){
   var d=document.documentElement;
   if(d&&d.classList)d.classList.remove('pt-intro-pending');
 }
-/* Only a return from a page inside this exact site directory counts as an
-   internal intro skip. Empty, GitHub, Google and shared-link referrers are all
-   fresh openings and must play the intro. */
-function introSiteBasePath(){
+/* Only a return from a test .html page inside this exact site directory counts
+   as an internal intro skip. Empty, GitHub, Google and shared-link referrers
+   are all fresh openings and must play the intro. Mirrors index.html exactly. */
+function isIntroHomePath(path){
+  path=String(path||'/');
+  return path==='/'||path.charAt(path.length-1)==='/'||/\/index\.html$/i.test(path);
+}
+function introBasePath(){
   var path=String(location.pathname||'/'),cut=path.lastIndexOf('/');
   return cut>=0?path.slice(0,cut+1):'/';
 }
-function introInternalReferrer(){
+function isInternalTestReferrer(){
   var ref=String(document.referrer||'');
   if(!ref)return false;
   try{
     var from=new URL(ref,location.href),to=new URL(location.href,location.href);
     if(from.origin!==to.origin)return false;
-    return from.pathname.indexOf(introSiteBasePath())===0;
+    var fp=from.pathname;
+    if(fp.indexOf(introBasePath())!==0)return false;
+    if(!/\.html$/i.test(fp))return false;
+    return !isIntroHomePath(fp);
   }catch(e){}
   return false;
 }
+function shouldPlayIntro(){
+  if(!isIntroHomePath(location.pathname))return false;
+  try{if(sessionStorage.getItem('pt_intro_played')==='1')return false}catch(e){}
+  if(isInternalTestReferrer())return false;
+  try{if(localStorage.getItem('pt_intro_enabled')==='off')return false}catch(e){}
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+  return true;
+}
 function introMarkPlayed(){try{sessionStorage.setItem('pt_intro_played','1')}catch(e){}}
-function introEnabled(){var v=lsGet(INTRO_KEY);return v===null||v===''||v==='on'}
+function introEnabled(){return lsGet(INTRO_KEY)!=='off'}
 function setIntroEnabled(on){
   lsSet(INTRO_KEY,on?'on':'off');
   introLabel();
@@ -1537,8 +1552,8 @@ function playIntro(force){
     else requestAnimationFrame(mount);
     return true;
   }
-  if(!force&&introReduced()){introClearCurtain();return false}
-  if(!force&&lsGet(INTRO_KEY)==='off'){introClearCurtain();return false}
+  /* Normal startup is gated once by shouldPlayIntro() in maybePlayIntro();
+     Replay Intro calls this with force=true to bypass that one-per-tab gate. */
   introMarkPlayed(); /* one start per tab; Replay Intro re-arms it explicitly */
   if(introActive)introFinish();
   try{
@@ -1559,17 +1574,16 @@ function playIntro(force){
 }
 function maybePlayIntro(){
   if(introMountPending||introActive)return true;
-  var played=false;
-  try{played=sessionStorage.getItem('pt_intro_played')==='1'}catch(e){}
-  if(played){introClearCurtain();return false}
-  if(introInternalReferrer()){introMarkPlayed();introClearCurtain();return false}
-  if(introReduced()||lsGet(INTRO_KEY)==='off'){introMarkPlayed();introClearCurtain();return false}
-  var path=String(location.pathname||'').replace(/\/+$/,'');
-  if(path&&path!=='/'&&!/index\.html$/i.test(path)){introClearCurtain();return false}
+  window.__ptIntroAuthDecision=shouldPlayIntro();
+  if(!window.__ptIntroAuthDecision){
+    if(isInternalTestReferrer()||introReduced()||lsGet(INTRO_KEY)==='off')introMarkPlayed();
+    introClearCurtain();
+    return false;
+  }
   introMarkPlayed();
   return playIntro(false);
 }
-window.PTIntro={play:playIntro,maybe:maybePlayIntro,enabled:introEnabled};
+window.PTIntro={play:playIntro,maybe:maybePlayIntro,enabled:introEnabled,shouldPlay:shouldPlayIntro};
 
 /* Thin Supabase PostgREST client: every request carries the publishable key. */
 async function sb(path,options){
