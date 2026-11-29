@@ -241,6 +241,7 @@ var progressRegistry={};
 
 var mem={}, session=null, pendingUser=null, booted=false, gate=null, bar=null, adminModal=null, adminKeyHandler=null;
 var settingsModal=null, settingsKeyHandler=null;
+var ptTopbarShell=null,ptTopbarScroll=null,ptTopbarLeft=null,ptTopbarRight=null,ptTopbarRO=null;
 var callbacks={unlock:[],lock:[]};
 
 function enc(s){return encodeURIComponent(String(s))}
@@ -404,9 +405,18 @@ function injectCSS(){
     'html body #pt-auth-gate .pt-auth-spinner{width:20px;height:20px;border:2px solid var(--pt-border);border-top-color:var(--pt-accent-primary);border-radius:50%;animation:pt-auth-spin .8s linear infinite}',
     '@keyframes pt-auth-spin{to{transform:rotate(360deg)}}',
 
-    '/* logged-in top bar: exactly four right-aligned items */',
-    'html body #pt-auth-bar{display:none;position:sticky;top:0;z-index:9000;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--pt-surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--pt-border);color:var(--pt-text);font-size:.8rem;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 8px 26px var(--pt-shadow)}',
+    '/* logged-in top bar: one horizontally scrollable row with edge arrows */',
+    'html body .pt-topbar-shell{display:none;position:sticky;top:0;z-index:9000;align-items:center;gap:2px;padding:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 6px) 6px 6px;background:var(--pt-surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--pt-border);color:var(--pt-text);box-shadow:0 8px 26px var(--pt-shadow)}',
+    'html body .pt-topbar-shell.pt-topbar-on{display:flex}',
+    'html body .pt-topbar-scroll{flex:1 1 auto;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain}',
+    'html body .pt-topbar-scroll::-webkit-scrollbar{display:none}',
+    'html body .pt-topbar-scroll > *{flex:0 0 auto;white-space:nowrap}',
+    'html body .pt-topbar-shell button.pt-scroll-arrow{flex:0 0 auto;display:none;width:28px;height:34px;padding:0;border:1px solid var(--pt-border);border-radius:999px;background:var(--pt-surface-2);color:var(--pt-accent-primary);font:800 1.15rem/1 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
+    'html body .pt-topbar-shell button.pt-scroll-arrow.pt-scroll-visible{display:inline-flex}',
+    'html body .pt-topbar-shell button.pt-scroll-arrow:active{transform:scale(.94)}',
+    'html body #pt-auth-bar{position:relative;top:auto;z-index:9000;display:none;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;padding:0;background:transparent;color:var(--pt-text);font-size:.8rem;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
     'html body #pt-auth-bar.pt-auth-on{display:flex}',
+    'html body #pt-auth-bar > *{flex:0 0 auto;white-space:nowrap}',
     'html body #pt-auth-bar [hidden]{display:none!important}',
     'html body #pt-auth-bar .pt-auth-sync{padding:5px 10px;border-radius:999px;background:var(--pt-ok-soft);border:1px solid var(--pt-border);color:var(--pt-ok);white-space:nowrap;font-weight:700;transition:background .3s var(--pt-ease),border-color .3s var(--pt-ease)}',
     'html body #pt-auth-bar .pt-auth-sync.pt-auth-warn{background:var(--pt-bad-soft);border-color:var(--pt-bad);color:var(--pt-bad)}',
@@ -765,7 +775,7 @@ function injectCSS(){
     'html[data-pt-theme] .pt-toast{background:var(--pt-surface)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important;box-shadow:0 12px 34px var(--pt-shadow)!important}',
     'html[data-pt-theme] #zo .zbar{background:var(--pt-surface-2)!important;border-bottom:1px solid var(--pt-border)!important;color:var(--pt-text)!important;box-shadow:0 2px 12px var(--pt-shadow)!important}',
     'html[data-pt-theme] #zm{background:var(--pt-overlay)!important}',
-    '@media (max-width:520px){html body #pt-auth-gate .pt-auth-card{padding:22px}html body #pt-auth-bar{gap:7px;padding:7px 10px}html body #pt-auth-bar .pt-auth-sync{font-size:.7rem;padding:5px 8px}html body #pt-auth-bar .pt-auth-user-badge{font-size:.74rem;padding:5px 9px}html body #pt-auth-bar button.pt-auth-btn{padding:5px 9px;font-size:.74rem}html body #pt-auth-admin-modal .pt-auth-admin-card{padding:16px}}',
+    '@media (max-width:520px){html body #pt-auth-gate .pt-auth-card{padding:22px}html body #pt-auth-bar{gap:7px;padding:0}html body .pt-topbar-shell{gap:2px;padding-left:4px;padding-right:4px}html body #pt-auth-bar .pt-auth-sync{font-size:.7rem;padding:5px 8px}html body #pt-auth-bar .pt-auth-user-badge{font-size:.74rem;padding:5px 9px}html body #pt-auth-bar button.pt-auth-btn{padding:5px 9px;font-size:.74rem}html body #pt-auth-admin-modal .pt-auth-admin-card{padding:16px}}',
     '@media (prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}'
   ];
   var st=document.createElement('style');st.id='pt-auth-styles';st.textContent=css.join('\n');document.head.appendChild(st);
@@ -1159,8 +1169,9 @@ function vibrate(pattern){
     return navigator.vibrate?.(pattern)!==false;
   }catch(e){return false}
 }
-/* iOS 17.4+ Safari exposes a physical Taptic tap when a native switch input is
-   clicked. The helper is invisible and only created when Vibration API is absent. */
+/* iOS 17.4+ Safari/Chrome expose the Taptic Engine only when a real, sized
+   switch control is activated synchronously inside a user gesture. WebKit skips
+   display:none / 0x0 controls and drops taps delivered from setTimeout. */
 var ptTaptic=null,ptLastGesture=0;
 function ptGestureRecent(){return ptLastGesture>0&&(performance.now()-ptLastGesture)<10000}
 function ensureTapticSwitch(){
@@ -1169,36 +1180,40 @@ function ensureTapticSwitch(){
   var label=document.createElement('label');
   label.id='pt-ios-taptic-label';
   label.setAttribute('aria-hidden','true');
-  label.style.cssText='opacity:0;position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none';
+  label.style.cssText='position:fixed;left:-9999px;top:0;width:24px;height:24px;opacity:0.001;pointer-events:none;';
   var input=document.createElement('input');
   input.type='checkbox';
   input.setAttribute('switch','');
   input.tabIndex=-1;
   input.setAttribute('aria-hidden','true');
-  input.style.cssText='opacity:0;position:fixed;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;pointer-events:none';
+  input.style.cssText='width:24px;height:24px;margin:0;padding:0;border:0;opacity:0.001;pointer-events:none;';
   label.appendChild(input);
   document.body.appendChild(label);
   ptTaptic={label:label,input:input,clicks:0};
-  input.addEventListener('click',function(){
+  label.addEventListener('click',function(e){
+    if(e&&e.target!==label)return; /* count only our synchronous label.click() calls */
     ptTaptic.clicks++;
     window.__ptTapticClicks=(window.__ptTapticClicks||[]).concat(performance.now());
   });
+  window.__ptTapticLabel=label;
   return ptTaptic;
 }
 function tapticBurst(count){
   if(!hapticsEnabled())return false;
   if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')return false;
-  if(!ptGestureRecent())return false; /* iOS only fires taps inside a user gesture */
   var box=ensureTapticSwitch();if(!box)return false;
   var n=Math.max(1,count||1);
+  /* No timers here: every click must stay inside the active gesture. */
   for(var i=0;i<n;i++){
-    (function(k){setTimeout(function(){try{box.input.click()}catch(e){}},k*55)})(i);
+    try{box.label.click()}catch(e){}
+    try{box.input.checked=false}catch(e){}
   }
   return true;
 }
 if(document.addEventListener){
   document.addEventListener('pointerdown',function(){ptLastGesture=performance.now()},true);
   document.addEventListener('keydown',function(){ptLastGesture=performance.now()},true);
+  document.addEventListener('click',function(){ptLastGesture=performance.now()},true);
 }
 var PTHaptics={
   correct:function(){return vibrate([12,35,18])||tapticBurst(2)},
@@ -1244,6 +1259,20 @@ function introClearCurtain(){
   var d=document.documentElement;
   if(d&&d.classList)d.classList.remove('pt-intro-pending');
 }
+/* A same-origin navigation (including any *.html test page) means we are back
+   in the Main Menu, not a fresh website opening. Mark the session immediately. */
+function introInternalReferrer(){
+  var ref=String(document.referrer||'');
+  if(!ref)return false;
+  if(/\.html(?:[?#]|$)/i.test(ref))return true;
+  try{
+    var from=new URL(ref,location.href),to=new URL(location.href,location.href);
+    return from.origin===to.origin;
+  }catch(e){}
+  try{return ref.indexOf(location.origin)===0}catch(e){}
+  return false;
+}
+function introMarkPlayed(){try{sessionStorage.setItem('pt_intro_played','1')}catch(e){}}
 function introEnabled(){var v=lsGet(INTRO_KEY);return v===null||v===''||v==='on'}
 function setIntroEnabled(on){
   lsSet(INTRO_KEY,on?'on':'off');
@@ -1503,6 +1532,7 @@ function playIntro(force){
   }
   if(!force&&introReduced()){introClearCurtain();return false}
   if(!force&&lsGet(INTRO_KEY)==='off'){introClearCurtain();return false}
+  introMarkPlayed(); /* one start per tab; Replay Intro re-arms it explicitly */
   if(introActive)introFinish();
   try{
     ensureIntroOverlay();
@@ -1522,13 +1552,14 @@ function playIntro(force){
 }
 function maybePlayIntro(){
   if(introMountPending||introActive)return true;
-  if(introReduced()||lsGet(INTRO_KEY)==='off'){introClearCurtain();return false}
-  var path=String(location.pathname||'').replace(/\/+$/,'');
-  if(path&&path!=='/'&&!/index\.html$/i.test(path)){introClearCurtain();return false}
+  if(introInternalReferrer()){introMarkPlayed();introClearCurtain();return false}
   var played=false;
   try{played=sessionStorage.getItem('pt_intro_played')==='1'}catch(e){}
   if(played){introClearCurtain();return false}
-  try{sessionStorage.setItem('pt_intro_played','1')}catch(e){}
+  if(introReduced()||lsGet(INTRO_KEY)==='off'){introMarkPlayed();introClearCurtain();return false}
+  var path=String(location.pathname||'').replace(/\/+$/,'');
+  if(path&&path!=='/'&&!/index\.html$/i.test(path)){introClearCurtain();return false}
+  introMarkPlayed();
   return playIntro(false);
 }
 window.PTIntro={play:playIntro,maybe:maybePlayIntro,enabled:introEnabled};
@@ -1668,12 +1699,77 @@ function ensureBar(){
     '<span class="pt-auth-user-badge" id="pt-auth-user-badge"></span>'+
     '<button type="button" class="pt-auth-btn pt-updates-btn" id="pt-updates-btn"></button>'+
     '<button type="button" class="pt-auth-btn pt-settings-btn" id="pt-settings-btn" aria-label="Settings" title="Settings">⚙️</button>';
-  document.body.insertBefore(bar,document.body.firstChild);
+
+  ptTopbarShell=document.createElement('div');ptTopbarShell.className='pt-topbar-shell';
+  ptTopbarScroll=document.createElement('div');ptTopbarScroll.className='pt-topbar-scroll';
+  ptTopbarLeft=document.createElement('button');ptTopbarLeft.type='button';
+  ptTopbarLeft.className='pt-scroll-arrow pt-scroll-left';ptTopbarLeft.setAttribute('aria-label','Scroll top bar left');
+  ptTopbarLeft.textContent='‹';
+  ptTopbarRight=document.createElement('button');ptTopbarRight.type='button';
+  ptTopbarRight.className='pt-scroll-arrow pt-scroll-right';ptTopbarRight.setAttribute('aria-label','Scroll top bar right');
+  ptTopbarRight.textContent='›';
+  ptTopbarLeft.addEventListener('click',function(){ptTopbarStep(-1)});
+  ptTopbarRight.addEventListener('click',function(){ptTopbarStep(1)});
+  ptTopbarScroll.appendChild(bar);
+  ptTopbarShell.appendChild(ptTopbarLeft);
+  ptTopbarShell.appendChild(ptTopbarScroll);
+  ptTopbarShell.appendChild(ptTopbarRight);
+  document.body.insertBefore(ptTopbarShell,document.body.firstChild);
+
   bar.querySelector('#pt-updates-btn').onclick=openUpdatesModal;
   bar.querySelector('#pt-settings-btn').onclick=openSettings;
   updateUpdatesButton();
   setSync(SAVED);
+  initTopbarScroll();
   return bar;
+}
+function ptTopbarStep(dir){
+  if(!ptTopbarScroll)return;
+  if(window.PTHaptics&&PTHaptics.tap)try{PTHaptics.tap()}catch(e){}
+  var amount=Math.max(160,ptTopbarScroll.clientWidth*0.72)*(dir<0?-1:1);
+  try{ptTopbarScroll.scrollBy({left:amount,behavior:'smooth'})}
+  catch(e){ptTopbarScroll.scrollLeft+=amount}
+  ptTopbarUpdateArrows();
+}
+function ptTopbarUpdateArrows(){
+  if(!ptTopbarScroll||!ptTopbarLeft||!ptTopbarRight)return;
+  var max=ptTopbarScroll.scrollWidth-ptTopbarScroll.clientWidth;
+  var can=max>2;
+  ptTopbarLeft.classList.toggle('pt-scroll-visible',can&&ptTopbarScroll.scrollLeft>2);
+  ptTopbarRight.classList.toggle('pt-scroll-visible',can&&ptTopbarScroll.scrollLeft<max-2);
+}
+function initTopbarScroll(){
+  if(!ptTopbarScroll||ptTopbarScroll.dataset.ptScrollReady)return;
+  ptTopbarScroll.dataset.ptScrollReady='1';
+  ptTopbarScroll.addEventListener('scroll',ptTopbarUpdateArrows,{passive:true});
+  ptTopbarScroll.addEventListener('click',function(e){
+    var item=e.target&&e.target.closest?e.target.closest('#pt-auth-bar > *'):null;
+    if(!item)return;
+    try{item.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})}catch(err){}
+  });
+  window.addEventListener('resize',function(){ptTopbarUpdateArrows();updateTopOffset()},{passive:true});
+  if(window.ResizeObserver){
+    ptTopbarRO=new ResizeObserver(function(){ptTopbarUpdateArrows();updateTopOffset()});
+    ptTopbarRO.observe(ptTopbarScroll);
+    if(bar)ptTopbarRO.observe(bar);
+    if(ptTopbarShell)ptTopbarRO.observe(ptTopbarShell);
+  }
+  if(window.MutationObserver&&bar){
+    new MutationObserver(function(){ptTopbarUpdateArrows();updateTopOffset()}).observe(bar,{childList:true});
+  }
+  updateTopOffset();
+}
+function updateTopOffset(){
+  var doc=document.documentElement;if(!doc||!doc.style)return;
+  var h=0;
+  if(bar&&bar.offsetHeight)h=Math.max(h,bar.offsetHeight);
+  if(ptTopbarShell&&ptTopbarShell.classList.contains('pt-topbar-on')&&ptTopbarShell.offsetHeight)h=Math.max(h,ptTopbarShell.offsetHeight);
+  if(!h){
+    var safe=0;
+    try{safe=parseFloat(getComputedStyle(doc).getPropertyValue('--pt-safe-top'))||0}catch(e){}
+    h=64+safe;
+  }
+  doc.style.setProperty('--pt-top-offset',Math.ceil(h)+'px');
 }
 function setSync(text,warn){
   ensureBar();
@@ -1685,6 +1781,9 @@ function unlock(s){
   if(!session)return;
   ensureBar();
   bar.classList.add('pt-auth-on');
+  if(ptTopbarShell)ptTopbarShell.classList.add('pt-topbar-on');
+  ptTopbarUpdateArrows();
+  updateTopOffset();
   updateProfileUI();
   setSync(SAVED);
   if(gate)gate.remove();
@@ -1698,6 +1797,8 @@ function lock(){
   if(adminModal)closeAdmin();
   if(settingsModal)closeSettings();
   if(bar)bar.classList.remove('pt-auth-on');
+  if(ptTopbarShell)ptTopbarShell.classList.remove('pt-topbar-on');
+  updateTopOffset();
   renderGate('user');
   callbacks.lock.forEach(function(fn){try{fn()}catch(e){}});
 }
@@ -3782,12 +3883,12 @@ function ptUpdateScrollUI(){
   var bar=document.getElementById('pt-reading-progress');
   if(bar)bar.style.width=Math.min(100,Math.max(0,Math.round(y/max*100)))+'%';
   var top=document.getElementById('pt-top-pill');if(top)top.hidden=y<220;
-  var auth=document.getElementById('pt-auth-bar');
-  if(auth){
+  var barShell=document.querySelector('.pt-topbar-shell');
+  if(barShell){
     if(window.innerWidth<=640&&!document.body.classList.contains('pt-zen-on')){
-      if(y>ptLastScrollY+5&&y>90)auth.classList.add('pt-auth-bar-hidden');
-      else if(y<ptLastScrollY-5)auth.classList.remove('pt-auth-bar-hidden');
-    }else auth.classList.remove('pt-auth-bar-hidden');
+      if(y>ptLastScrollY+5&&y>90)barShell.classList.add('pt-auth-bar-hidden');
+      else if(y<ptLastScrollY-5)barShell.classList.remove('pt-auth-bar-hidden');
+    }else barShell.classList.remove('pt-auth-bar-hidden');
   }
   ptLastScrollY=y;
 }
@@ -4246,9 +4347,10 @@ ptStudyExtrasStyle.textContent=[
  'html body .pt-badge.unlocked .pt-badge-state{background:var(--pt-accent-soft);color:var(--pt-accent-primary);border-color:var(--pt-accent-border)}',
  /* In-test ergonomics, Zen Mode and review helpers. */
  'html body #pt-reading-progress{position:fixed;top:0;left:0;width:0;height:3px;z-index:9500;pointer-events:none;background:linear-gradient(90deg,var(--pt-accent-primary),var(--pt-accent-highlight));box-shadow:0 0 12px var(--pt-accent-soft);transition:width .12s linear}',
- 'html body #pt-auth-bar{transition:transform .3s var(--pt-ease)}',
- 'html body #pt-auth-bar.pt-auth-bar-hidden{transform:translateY(-110%)}',
- 'html body.pt-zen-on #pt-auth-bar,html body.pt-zen-on #pt-reading-progress,html body.pt-zen-on .pt-intro-row,html body.pt-zen-on #app > .row,html body.pt-zen-on #app > .bar,html body.pt-zen-on .pt-outer-actions,html body.pt-zen-on #pt-note-box,html body.pt-zen-on #pt-float-pills,html body.pt-zen-on #pt-next-unanswered,html body.pt-zen-on #pt-nav-drawer,html body.pt-zen-on #pt-mix-banner,html body.pt-zen-on #pt-difficulty-prompt,html body.pt-zen-on #pt-difficulty-picker{display:none!important}',
+ 'html body .pt-topbar-shell{transition:transform .3s var(--pt-ease)}',
+ 'html body .pt-topbar-shell.pt-auth-bar-hidden{transform:translateY(-110%)}',
+ 'html body #pt-auth-bar.pt-auth-bar-hidden{transform:none}',
+ 'html body.pt-zen-on #pt-auth-bar,html body.pt-zen-on .pt-topbar-shell,html body.pt-zen-on #pt-reading-progress,html body.pt-zen-on .pt-intro-row,html body.pt-zen-on #app > .row,html body.pt-zen-on #app > .bar,html body.pt-zen-on .pt-outer-actions,html body.pt-zen-on #pt-note-box,html body.pt-zen-on #pt-float-pills,html body.pt-zen-on #pt-next-unanswered,html body.pt-zen-on #pt-nav-drawer,html body.pt-zen-on #pt-mix-banner,html body.pt-zen-on #pt-difficulty-prompt,html body.pt-zen-on #pt-difficulty-picker{display:none!important}',
  'html body #pt-zen-exit{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9600;display:none;padding:9px 14px;border-radius:999px;border:1px solid var(--pt-accent-border);background:var(--pt-surface);color:var(--pt-accent-primary);font:800 .76rem/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 10px 28px var(--pt-shadow);cursor:pointer;opacity:.84}',
  'html body.pt-zen-on #pt-zen-exit{display:inline-flex;align-items:center;gap:6px;animation:ptModalIn .25s var(--pt-ease)}',
  'html body #pt-zen-exit:hover{opacity:1}',
@@ -4298,6 +4400,35 @@ ptStudyExtrasStyle.textContent=[
  '@media (max-width:560px){html body #pt-nav-drawer{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;right:10px;width:auto;max-height:70vh}html body #pt-mix-banner{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));border-radius:14px;flex-wrap:wrap;justify-content:center}html body .pt-note-entry{grid-template-columns:minmax(0,1fr)}html body .pt-study-modal-head{padding:14px}}'
 ].join('\n');
 document.head.appendChild(ptStudyExtrasStyle);
+
+/* iPhone 16 safe-area + top-bar clearance. Loaded last so older fixed offsets
+   cannot win; --pt-safe-* stay overridable for headless device simulation. */
+var ptSafeAreaStyle=document.createElement('style');
+ptSafeAreaStyle.id='pt-safe-area-style';
+ptSafeAreaStyle.textContent=[
+ ':root{--pt-safe-top:env(safe-area-inset-top,0px);--pt-safe-bottom:env(safe-area-inset-bottom,0px);--pt-top-offset:calc(64px + env(safe-area-inset-top,0px))}',
+ 'html:root{scroll-padding-top:calc(var(--pt-top-offset,64px) + 16px)}',
+ 'html:root .qcard,html:root .card,html:root h1,html:root h2,html:root h3,html:root section,html:root header,html:root [data-pt-question]{scroll-margin-top:calc(var(--pt-top-offset,64px) + 16px)}',
+ 'html body .pt-topbar-shell{padding-top:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 6px)}',
+ 'html body #pt-settings-modal,html body #pt-updates-modal,html body #pt-stats-modal,html body #pt-study-notes-modal,html body #pt-study-badges-modal,html body #pt-auth-admin-modal,html body #pt-auth-gate,html body #pt-theme-onboard,html body #pt-shortcut-overlay{padding:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 12px) 12px calc(var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px)!important}',
+ 'html body #pt-settings-modal,html body #pt-updates-modal,html body #pt-stats-modal,html body #pt-study-notes-modal,html body #pt-study-badges-modal,html body #pt-auth-admin-modal,html body #pt-theme-onboard{z-index:10000!important}',
+ 'html body #pt-settings-modal .pt-settings-card,html body #pt-updates-modal .pt-updates-card,html body #pt-stats-modal .pt-stats-modal-card,html body #pt-study-notes-modal .pt-study-modal-card,html body #pt-study-badges-modal .pt-study-modal-card,html body #pt-auth-admin-modal .pt-auth-admin-card,html body #pt-theme-onboard .pt-onboard-card,html body #pt-shortcut-overlay .pt-shortcut-card{max-height:calc(100dvh - var(--pt-safe-top, env(safe-area-inset-top, 0px)) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important;overscroll-behavior:contain}',
+ 'html body #pt-settings-modal .pt-settings-head,html body #pt-updates-modal .pt-updates-head,html body #pt-stats-modal .pt-stats-modal-head,html body #pt-study-notes-modal .pt-study-modal-head,html body #pt-study-badges-modal .pt-study-modal-head,html body #pt-auth-admin-modal .pt-auth-admin-head,html body #pt-shortcut-overlay .pt-shortcut-head{position:sticky;top:0;z-index:2;background:var(--pt-surface)!important}',
+ 'html body #pt-nav-drawer{z-index:10010!important;top:calc(var(--pt-top-offset,64px) + 12px)!important;max-height:calc(100dvh - var(--pt-top-offset,64px) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important}',
+ '@media (max-width:560px){html body #pt-nav-drawer{top:calc(var(--pt-top-offset,64px) + 12px)!important;bottom:auto!important;left:10px;right:10px;width:auto;max-height:calc(100dvh - var(--pt-top-offset,64px) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important}}',
+ 'html body #pt-shortcut-overlay{z-index:10020!important}',
+ 'html body #pt-difficulty-prompt,html body #pt-difficulty-picker{z-index:10015!important;bottom:calc(180px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important;max-height:calc(100dvh - var(--pt-top-offset,64px) - 192px - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)));overflow:auto;overscroll-behavior:contain}',
+ '@media (max-height:520px){html body #pt-difficulty-prompt,html body #pt-difficulty-picker{top:calc(var(--pt-top-offset,64px) + 12px)!important;bottom:auto!important;max-height:calc(100dvh - var(--pt-top-offset,64px) - 128px - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}}',
+ '@media (max-width:640px) and (max-height:520px){html body #pt-difficulty-prompt,html body #pt-difficulty-picker{max-height:calc(100dvh - var(--pt-top-offset,64px) - 180px - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}}',
+ 'html body #zo{padding-top:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 12px)!important;padding-bottom:calc(var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px)!important}',
+ 'html body #zo .zbar{top:0;z-index:100001!important}',
+ 'html body #pt-float-pills{bottom:calc(76px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}',
+ '@media (max-width:640px){html body #pt-float-pills{bottom:calc(70px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}}',
+ 'html body #pt-mix-launch{bottom:calc(18px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}',
+ 'html body #tb{bottom:calc(14px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}',
+ 'html body #tp{bottom:calc(70px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important;max-height:calc(100dvh - var(--pt-safe-top, env(safe-area-inset-top, 0px)) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important}'
+].join('\n');
+document.head.appendChild(ptSafeAreaStyle);
 
 window.PTAuth=PTAuth;
 window.PTProgress=PTProgress;
