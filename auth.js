@@ -1238,7 +1238,7 @@ function setHaptics(on){
    The overlay is built lazily so test pages never pay for it. Every frame is
    derived from one timeline value, which also gates the haptic/audio cues. */
 var INTRO_KEY='pt_intro_enabled',INTRO_DURATION=3.2;
-var introOverlay=null,introRaf=0,introActive=false,introStart=0,introFired=null,introSparks=[],introCueTimers=[];
+var introOverlay=null,introRaf=0,introActive=false,introStart=0,introFired=null,introSparks=[],introCueTimers=[],introMountPending=false;
 
 function introClearCurtain(){
   var d=document.documentElement;
@@ -1492,11 +1492,24 @@ function introTick(now){
   else introFinish();
 }
 function playIntro(force){
-  if(introReduced()){introClearCurtain();return false}
+  /* The curtain must stay up until <body> exists and the opaque overlay is painted. */
+  if(!document.body){
+    if(introMountPending)return true;
+    introMountPending=true;
+    var mount=function(){introMountPending=false;playIntro(force)};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
+    else requestAnimationFrame(mount);
+    return true;
+  }
+  if(!force&&introReduced()){introClearCurtain();return false}
   if(!force&&lsGet(INTRO_KEY)==='off'){introClearCurtain();return false}
   if(introActive)introFinish();
-  try{ensureIntroOverlay();introOverlay.hidden=false}
-  finally{introClearCurtain()}
+  try{
+    ensureIntroOverlay();
+    if(!introOverlay||introOverlay.parentNode!==document.body)throw new Error('intro mount failed');
+    introOverlay.hidden=false;
+  }catch(e){introClearCurtain();return false}
+  requestAnimationFrame(function(){requestAnimationFrame(introClearCurtain)});
   introFired={};window.__ptIntroEvents=introFired;
   introStart=performance.now();introActive=true;
   introCueTimers.forEach(clearTimeout);
@@ -1508,6 +1521,7 @@ function playIntro(force){
   return true;
 }
 function maybePlayIntro(){
+  if(introMountPending||introActive)return true;
   if(introReduced()||lsGet(INTRO_KEY)==='off'){introClearCurtain();return false}
   var path=String(location.pathname||'').replace(/\/+$/,'');
   if(path&&path!=='/'&&!/index\.html$/i.test(path)){introClearCurtain();return false}
