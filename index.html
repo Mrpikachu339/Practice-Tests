@@ -101,30 +101,32 @@
     '--pt-bad-soft:'+p.badSoft+';--pt-bg-pattern:'+(P[id]||'none')+';color-scheme:'+p.scheme+'}';});
   var s=document.createElement('style');s.id='pt-theme-vars';s.textContent=css;document.head.appendChild(s);
   /* Suppress the first paint only for a fresh tab's one-time intro. Returning
-     from a test page must never re-arm the curtain or the intro overlay. */
+     from a test page on this exact site directory must never re-arm it. */
   try{
+    function ptSiteBasePath(){
+      var path=String(location.pathname||'/'),cut=path.lastIndexOf('/');
+      return cut>=0?path.slice(0,cut+1):'/';
+    }
     function ptInternalIntroReferrer(){
       var ref=String(document.referrer||'');
       if(!ref)return false;
-      if(/\.html(?:[?#]|$)/i.test(ref))return true;
       try{
         var from=new URL(ref,location.href),to=new URL(location.href,location.href);
-        return from.origin===to.origin;
+        if(from.origin!==to.origin)return false;
+        return from.pathname.indexOf(ptSiteBasePath())===0;
       }catch(e){}
-      try{return ref.indexOf(location.origin)===0}catch(e){}
       return false;
     }
-    var introPending=true;
-    if(ptInternalIntroReferrer()){
+    var introPending=true,played=false;
+    try{played=sessionStorage.getItem('pt_intro_played')==='1'}catch(e){}
+    if(played)introPending=false;
+    else if(ptInternalIntroReferrer()){
       try{sessionStorage.setItem('pt_intro_played','1')}catch(e){}
       introPending=false;
     }
     try{introPending=introPending&&localStorage.getItem('pt_intro_enabled')!=='off'}catch(e){introPending=false}
-    if(introPending){try{
-      if(sessionStorage.getItem('pt_intro_played')==='1')introPending=false;
-      /* The actual start is marked in auth.js playIntro(), after all skip
-         checks, so this first opening still reaches the overlay. */
-    }catch(e){introPending=true}}
+    /* The actual start is marked in auth.js playIntro(), after all skip
+       checks, so this first opening still reaches the overlay. */
     if(introPending&&window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)introPending=false;
     if(introPending){
       var curtain=document.createElement('style');curtain.id='pt-intro-curtain-style';

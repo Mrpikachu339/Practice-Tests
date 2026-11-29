@@ -241,7 +241,7 @@ var progressRegistry={};
 
 var mem={}, session=null, pendingUser=null, booted=false, gate=null, bar=null, adminModal=null, adminKeyHandler=null;
 var settingsModal=null, settingsKeyHandler=null;
-var ptTopbarShell=null,ptTopbarScroll=null,ptTopbarLeft=null,ptTopbarRight=null,ptTopbarRO=null;
+var ptTopbarShell=null,ptTopbarScroll=null,ptTopbarLeft=null,ptTopbarRight=null,ptTopbarRO=null,ptTestPillsReady=false;
 var callbacks={unlock:[],lock:[]};
 
 function enc(s){return encodeURIComponent(String(s))}
@@ -408,15 +408,18 @@ function injectCSS(){
     '/* logged-in top bar: one horizontally scrollable row with edge arrows */',
     'html body .pt-topbar-shell{display:none;position:sticky;top:0;z-index:9000;align-items:center;gap:2px;padding:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 6px) 6px 6px;background:var(--pt-surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--pt-border);color:var(--pt-text);box-shadow:0 8px 26px var(--pt-shadow)}',
     'html body .pt-topbar-shell.pt-topbar-on{display:flex}',
-    'html body .pt-topbar-scroll{flex:1 1 auto;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain}',
+    'html body .pt-topbar-scroll{flex:1 1 auto;width:100%;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain}',
     'html body .pt-topbar-scroll::-webkit-scrollbar{display:none}',
     'html body .pt-topbar-scroll > *{flex:0 0 auto;white-space:nowrap}',
     'html body .pt-topbar-shell button.pt-scroll-arrow{flex:0 0 auto;display:none;width:28px;height:34px;padding:0;border:1px solid var(--pt-border);border-radius:999px;background:var(--pt-surface-2);color:var(--pt-accent-primary);font:800 1.15rem/1 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     'html body .pt-topbar-shell button.pt-scroll-arrow.pt-scroll-visible{display:inline-flex}',
     'html body .pt-topbar-shell button.pt-scroll-arrow:active{transform:scale(.94)}',
-    'html body #pt-auth-bar{position:relative;top:auto;z-index:9000;display:none;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;padding:0;background:transparent;color:var(--pt-text);font-size:.8rem;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+    'html body #pt-auth-bar{position:relative;top:auto;z-index:9000;display:none;align-items:center;justify-content:flex-start;gap:8px;flex:1 0 auto;width:max-content;min-width:100%;flex-wrap:nowrap;padding:0;background:transparent;color:var(--pt-text);font-size:.8rem;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
     'html body #pt-auth-bar.pt-auth-on{display:flex}',
     'html body #pt-auth-bar > *{flex:0 0 auto;white-space:nowrap}',
+    'html body #pt-auth-bar .pt-topbar-left-group,html body #pt-auth-bar .pt-topbar-right-group{display:flex;flex:0 0 auto;align-items:center;gap:8px;min-width:0;white-space:nowrap}',
+    'html body #pt-auth-bar .pt-topbar-left-group > *,html body #pt-auth-bar .pt-topbar-right-group > *{flex:0 0 auto;white-space:nowrap}',
+    'html body #pt-auth-bar .pt-topbar-spacer{flex:1 1 auto;min-width:16px;height:1px;pointer-events:none}',
     'html body #pt-auth-bar [hidden]{display:none!important}',
     'html body #pt-auth-bar .pt-auth-sync{padding:5px 10px;border-radius:999px;background:var(--pt-ok-soft);border:1px solid var(--pt-border);color:var(--pt-ok);white-space:nowrap;font-weight:700;transition:background .3s var(--pt-ease),border-color .3s var(--pt-ease)}',
     'html body #pt-auth-bar .pt-auth-sync.pt-auth-warn{background:var(--pt-bad-soft);border-color:var(--pt-bad);color:var(--pt-bad)}',
@@ -1259,17 +1262,21 @@ function introClearCurtain(){
   var d=document.documentElement;
   if(d&&d.classList)d.classList.remove('pt-intro-pending');
 }
-/* A same-origin navigation (including any *.html test page) means we are back
-   in the Main Menu, not a fresh website opening. Mark the session immediately. */
+/* Only a return from a page inside this exact site directory counts as an
+   internal intro skip. Empty, GitHub, Google and shared-link referrers are all
+   fresh openings and must play the intro. */
+function introSiteBasePath(){
+  var path=String(location.pathname||'/'),cut=path.lastIndexOf('/');
+  return cut>=0?path.slice(0,cut+1):'/';
+}
 function introInternalReferrer(){
   var ref=String(document.referrer||'');
   if(!ref)return false;
-  if(/\.html(?:[?#]|$)/i.test(ref))return true;
   try{
     var from=new URL(ref,location.href),to=new URL(location.href,location.href);
-    return from.origin===to.origin;
+    if(from.origin!==to.origin)return false;
+    return from.pathname.indexOf(introSiteBasePath())===0;
   }catch(e){}
-  try{return ref.indexOf(location.origin)===0}catch(e){}
   return false;
 }
 function introMarkPlayed(){try{sessionStorage.setItem('pt_intro_played','1')}catch(e){}}
@@ -1552,10 +1559,10 @@ function playIntro(force){
 }
 function maybePlayIntro(){
   if(introMountPending||introActive)return true;
-  if(introInternalReferrer()){introMarkPlayed();introClearCurtain();return false}
   var played=false;
   try{played=sessionStorage.getItem('pt_intro_played')==='1'}catch(e){}
   if(played){introClearCurtain();return false}
+  if(introInternalReferrer()){introMarkPlayed();introClearCurtain();return false}
   if(introReduced()||lsGet(INTRO_KEY)==='off'){introMarkPlayed();introClearCurtain();return false}
   var path=String(location.pathname||'').replace(/\/+$/,'');
   if(path&&path!=='/'&&!/index\.html$/i.test(path)){introClearCurtain();return false}
@@ -1695,10 +1702,14 @@ async function handleCreate(form){
 function ensureBar(){
   if(bar)return bar;
   bar=document.createElement('div');bar.id='pt-auth-bar';bar.className='pt-auth-userbar';
-  bar.innerHTML='<span class="pt-auth-sync" id="pt-auth-sync"></span>'+
-    '<span class="pt-auth-user-badge" id="pt-auth-user-badge"></span>'+
-    '<button type="button" class="pt-auth-btn pt-updates-btn" id="pt-updates-btn"></button>'+
-    '<button type="button" class="pt-auth-btn pt-settings-btn" id="pt-settings-btn" aria-label="Settings" title="Settings">⚙️</button>';
+  bar.innerHTML='<span class="pt-topbar-left-group" id="pt-topbar-left-group"></span>'+
+    '<div class="pt-topbar-spacer" aria-hidden="true"></div>'+
+    '<span class="pt-topbar-right-group" id="pt-topbar-right-group">'+
+      '<span class="pt-auth-sync" id="pt-auth-sync"></span>'+
+      '<button type="button" class="pt-auth-btn pt-updates-btn" id="pt-updates-btn"></button>'+
+      '<span class="pt-auth-user-badge" id="pt-auth-user-badge"></span>'+
+      '<button type="button" class="pt-auth-btn pt-settings-btn" id="pt-settings-btn" aria-label="Settings" title="Settings">⚙️</button>'+
+    '</span>';
 
   ptTopbarShell=document.createElement('div');ptTopbarShell.className='pt-topbar-shell';
   ptTopbarScroll=document.createElement('div');ptTopbarScroll.className='pt-topbar-scroll';
@@ -1743,7 +1754,7 @@ function initTopbarScroll(){
   ptTopbarScroll.dataset.ptScrollReady='1';
   ptTopbarScroll.addEventListener('scroll',ptTopbarUpdateArrows,{passive:true});
   ptTopbarScroll.addEventListener('click',function(e){
-    var item=e.target&&e.target.closest?e.target.closest('#pt-auth-bar > *'):null;
+    var item=e.target&&e.target.closest?e.target.closest('#pt-auth-bar .pt-topbar-left-group > *, #pt-auth-bar .pt-topbar-right-group > *'):null;
     if(!item)return;
     try{item.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})}catch(err){}
   });
@@ -3985,6 +3996,31 @@ window.PTErgonomics={
   random:ptRandomQuestion,help:ptOpenShortcutHelp,streak:streakToast,state:studyState
 };
 
+function ptTopbarLeftGroup(){return document.getElementById('pt-topbar-left-group')||document.getElementById('pt-auth-bar')}
+function ensureTopbarTestPills(){
+  var left=ptTopbarLeftGroup();if(!left)return null;
+  function pill(id,text,cls){
+    var b=document.getElementById(id);
+    if(!b){
+      b=document.createElement('button');b.type='button';b.id=id;
+      b.className='pt-auth-btn pt-hub-chip '+(cls||'');b.textContent=text;left.appendChild(b);
+    }
+    return b;
+  }
+  var home=pill('pt-test-home-btn','← Home','pt-test-home-chip');
+  var diff=pill('pt-test-difficulty-btn','Difficulty','pt-test-difficulty-chip');
+  var nav=pill('pt-test-nav-btn','Navigator','pt-test-nav-chip');
+  pill('pt-daily-goal-pill','Today: 0 / 25 Qs 🎯','pt-goal-chip');
+  var notes=pill('pt-my-notes-btn','📝 My Notes (0)');
+  var badges=pill('pt-badges-btn','🏅 Badges');
+  home.onclick=function(){var link=document.querySelector('a.back-link[href="index.html"]');if(link)link.click();else location.href='index.html'};
+  diff.onclick=function(){var b=document.getElementById('pt-difficulty-btn');if(b)b.click();else try{ptOpenDifficultyPicker(ptCurrentQid())}catch(e){}};
+  nav.onclick=function(){if(window.PTStudy&&window.PTStudy.openNavigator)window.PTStudy.openNavigator()};
+  notes.onclick=function(){if(window.PTStudy&&window.PTStudy.openNotes)window.PTStudy.openNotes()};
+  badges.onclick=function(){if(window.PTStudy&&window.PTStudy.openBadges)window.PTStudy.openBadges()};
+  if(!ptTestPillsReady){ptTestPillsReady=true;refreshStudyHubChips()}
+  return left;
+}
 function initTestStudyExtras(){
   var meta=studyCurrentMeta();if(!meta||!document.getElementById('app'))return;
   var busy=false,jumped=false,app=document.getElementById('app');
@@ -3993,6 +4029,7 @@ function initTestStudyExtras(){
     try{
       var st=studyState();
       injectNavButton(st?st.queue.length:0);
+      ensureTopbarTestPills();
       if(prefShuffleQuestions())applyQuestionShuffle(meta);
       applyChoiceShuffle(meta);
       recordNoteSnippet(meta);
@@ -4063,7 +4100,7 @@ async function refreshStudyHubChips(){
   refreshDailyPill();
   try{
     var data=await badgeData();
-    if(btn)btn.textContent='📝 My Notes ('+data.notes+')';
+    if(btn)btn.textContent='📝 My Notes ('+(Number(data.values&&data.values.notes)||0)+')';
     if(badge)badge.textContent='🏅 Badges ('+data.unlocked+'/'+data.total+')';
   }catch(e){}
 }
@@ -4220,8 +4257,9 @@ function launchStudyMix(){
 function initIndexStudyExtras(){
   if(!document.getElementById('hubGrid'))return;
   var bar=document.getElementById('pt-auth-bar');if(!bar)return;
+  var left=document.getElementById('pt-topbar-left-group')||bar;
   function chip(id,html,cls){
-    var b=document.getElementById(id);if(!b){b=document.createElement('button');b.type='button';b.id=id;b.className='pt-auth-btn pt-hub-chip '+(cls||'');bar.appendChild(b)}
+    var b=document.getElementById(id);if(!b){b=document.createElement('button');b.type='button';b.id=id;b.className='pt-auth-btn pt-hub-chip '+(cls||'');left.appendChild(b)}
     b.innerHTML=html;return b;
   }
   chip('pt-daily-goal-pill','<span>Today: 0 / 25 Qs 🎯</span>','pt-goal-chip');
