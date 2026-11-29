@@ -30,6 +30,56 @@ window.PT_TESTS = [
     totalQuestions: 44
   },
   {
+    id: 'chem-12-unit1-kinetics',
+    subject: 'Chemistry 12',
+    badgeIcon: '🧪',
+    motif: 'chemistry',
+    title: 'Chemistry 12 — Unit I: Reaction Kinetics Practice Test',
+    description: '40 questions • Measuring rates, collision theory, enthalpy, activation energy, mechanisms & catalysts. Calculator, data tables & drawing pad included.',
+    url: 'chem-12-unit1-kinetics-test.html',
+    totalQuestions: 40
+  },
+  {
+    id: 'chem-12-unit2-equilibrium',
+    subject: 'Chemistry 12',
+    badgeIcon: '🧪',
+    motif: 'chemistry',
+    title: 'Chemistry 12 — Unit II: Equilibrium Practice Test',
+    description: '40 questions • Dynamic equilibrium, spontaneity, Le Chatelier’s Principle, Keq & equilibrium calculations. Calculator, data tables & drawing pad included.',
+    url: 'chem-12-unit2-equilibrium-test.html',
+    totalQuestions: 40
+  },
+  {
+    id: 'chem-12-unit3-solubility',
+    subject: 'Chemistry 12',
+    badgeIcon: '🧪',
+    motif: 'chemistry',
+    title: 'Chemistry 12 — Unit III: Solubility Equilibrium Practice Test',
+    description: '40 questions • Net ionic equations, qualitative analysis, Ksp & precipitates, common ion effect & titrations. Calculator, data tables & drawing pad included.',
+    url: 'chem-12-unit3-solubility-test.html',
+    totalQuestions: 40
+  },
+  {
+    id: 'chem-12-unit4-acids-bases',
+    subject: 'Chemistry 12',
+    badgeIcon: '🧪',
+    motif: 'chemistry',
+    title: 'Chemistry 12 — Unit IV: Acids, Bases & Salts Practice Test',
+    description: '40 questions • Brønsted-Lowry pairs, strong/weak acids, Kw, pH/pOH, hydrolysis, Ka/Kb, titrations, indicators & buffers. Calculator, data tables & drawing pad included.',
+    url: 'chem-12-unit4-acids-bases-test.html',
+    totalQuestions: 40
+  },
+  {
+    id: 'chem-12-unit5-electrochemistry',
+    subject: 'Chemistry 12',
+    badgeIcon: '🧪',
+    motif: 'chemistry',
+    title: 'Chemistry 12 — Unit V: Electrochemistry Practice Test',
+    description: '40 questions • Oxidation numbers, balancing redox, cells & E° values, corrosion and electrolysis. Calculator, data tables & drawing pad included.',
+    url: 'chem-12-unit5-electrochemistry-test.html',
+    totalQuestions: 40
+  },
+  {
     id: 'biology-12-digestion-circulation-respiration',
     subject: 'Biology 12',
     badgeIcon: '🧬',
@@ -48,5 +98,25 @@ window.PT_TESTS = [
     description: '0 multiple choice and 13 written questions • Limits, One-Sided Limits, Asymptotes & Continuity. Calculator & drawing pad included.',
     url: 'ap-calculus-limits-continuity-test.html',
     totalQuestions: 13
+  },
+  {
+    id: 'cp12-unit1-objects-classes',
+    subject: 'Computer Programming 12',
+    badgeIcon: '💻',
+    motif: 'tech',
+    title: 'CP12 — Unit 1: Objects and Classes Practice Test',
+    description: '34 multiple choice (Concepts & Code Output) and 6 short answer questions.',
+    url: 'cp12-unit1-objects-classes-test.html',
+    totalQuestions: 40
+  },
+  {
+    id: 'cp12-unit2-oop-thinking',
+    subject: 'Computer Programming 12',
+    badgeIcon: '💻',
+    motif: 'tech',
+    title: 'CP12 — Unit 2: Object-Oriented Thinking Practice Test',
+    description: '34 multiple choice (Abstraction, Wrappers & StringBuilder) and 6 short answer questions.',
+    url: 'cp12-unit2-oop-thinking-test.html',
+    totalQuestions: 40
   }
 ];

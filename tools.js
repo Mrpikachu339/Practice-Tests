@@ -12,9 +12,16 @@ function copyText(text,btn){
   function fallback(){var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');feedback()}catch(e){}ta.parentNode.removeChild(ta)}
   feedback();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(text)).then(feedback,fallback)}else fallback();
 }
-var formTab=0;
-var FORMULAS=[
- {name:'Physics — Equilibrium & Forces',items:[
+/* The Formulas tab holds only the three subjects that actually have booklet
+   material here: Chemistry 12, Physics 12 and Biology 12. */
+var REF_SUBJECTS=[
+ {key:'chem',icon:'🧪',name:'Chemistry 12',subtitle:'Periodic table, ions, constants & data tables'},
+ {key:'phys',icon:'⚛️',name:'Physics 12',subtitle:'Formula sheet & equilibrium quick reference'},
+ {key:'bio', icon:'🧬',name:'Biology 12',subtitle:'Molecular, cell & metabolism reference'}
+];
+var REF_OPEN={chem:false,phys:false,bio:false};
+var REF_ITEMS={
+ phys:[
   {t:'ΣFₓ = 0    ΣFᵧ = 0',n:'Translational equilibrium: net force is zero in each direction.'},
   {t:'Στ = 0',n:'Rotational equilibrium: net torque about any pivot is zero.'},
   {t:'τ = r F sinθ',n:'Torque = lever arm × perpendicular force component.'},
@@ -23,8 +30,8 @@ var FORMULAS=[
   {t:'x_cm = Σ(mᵢxᵢ) / Σmᵢ',n:'Centre of mass: mass-weighted average position (same idea for y).'},
   {t:'Fₓ = F cosθ    Fᵧ = F sinθ',n:'Trig components measured from the +x axis; mind the quadrant signs.'},
   {t:'tanθ = Fᵧ / Fₓ',n:'Resultant direction from perpendicular components.'}
- ]},
- {name:'Biology 12 — Molecular & Cell Bio',items:[
+ ],
+ bio:[
   {t:'DNA: A–T, C–G    RNA: A–U, C–G',n:'Complementary base-pairing rules.'},
   {t:'Transcription: DNA → mRNA (A→U, T→A, C→G, G→C)',n:'Occurs in the nucleus; mRNA is antiparallel to the template strand.'},
   {t:'Translation: mRNA codon → amino acid; AUG = start; UAA/UAG/UGA = stop',n:'Ribosome reads 5′→3′ codons; tRNA anticodons deliver amino acids.'},
@@ -37,27 +44,78 @@ var FORMULAS=[
   {t:'Glycolysis: net 2 ATP + 2 NADH',n:'Cytoplasm; anaerobic fermentation regenerates NAD⁺.'},
   {t:'Krebs (per glucose): 2 ATP + 6 NADH + 2 FADH₂',n:'Mitochondrial matrix; CO₂ released.'},
   {t:'ETC + chemiosmosis: ≈26–28 ATP',n:'Total aerobic yield ≈30–32 ATP per glucose.'}
- ]},
- {name:'Quick Math & Trig',items:[
-  {t:'x = (−b ± √(b² − 4ac)) / (2a)',n:'Quadratic formula for ax² + bx + c = 0.'},
-  {t:'SOH-CAH-TOA: sin=opp/hyp, cos=adj/hyp, tan=opp/adj',n:'Right-triangle trig ratios.'},
-  {t:'a/sinA = b/sinB = c/sinC',n:'Law of Sines.'},
-  {t:'c² = a² + b² − 2ab cosC',n:'Law of Cosines.'},
-  {t:'1 N = 1 kg·m/s²    1 J = 1 N·m    1 W = 1 J/s',n:'SI derived units.'},
-  {t:'1 cal = 4.184 J    1 eV = 1.602×10⁻¹⁹ J',n:'Energy conversions.'},
-  {t:'km/h → m/s: divide by 3.6',n:'Common speed conversion.'}
- ]}
-];
+ ]
+};
+var REF_ACTIONS={
+ chem:[
+  {i:'🧪',t:'BC Chemistry 12 Periodic Table (118 Elements)',n:'High-resolution image · zoom & pan',a:'chem-pt'},
+  {i:'🧪',t:'Common Cations, Anions & Constants',n:'Alphabetical ions + BC formulas',a:'chem-ions'},
+  {i:'📊',t:'Chemistry 12 Data Tables',n:'Solubility, Ka/Kb, indicators & reduction potentials',a:'chem-tables'}
+ ],
+ phys:[{i:'📄',t:'Physics 12 Formula Sheet',n:'Original full sheet · zoom & pan',a:'physics-sheet'}],
+ bio:[{i:'📄',t:'Biology 12 Reference Sheet',n:'Molecular, cell & metabolism quick reference',a:'bio-sheet'}]
+};
+function detectRefSubject(){
+  try{
+    var url=(window.location.pathname||'').split('/').pop().toLowerCase();
+    var found=(window.PT_TESTS||[]).filter(function(x){return x&&x.url&&x.url.toLowerCase()===url})[0];
+    var sig=(((found&&found.subject)||'')+' '+((found&&found.motif)||'')+' '+url).toLowerCase();
+    if(/chem/.test(sig))return 'chem';
+    if(/phys/.test(sig))return 'phys';
+    if(/bio/.test(sig))return 'bio';
+  }catch(e){}
+  return null;
+}
+var REF_ACTIVE=detectRefSubject();
+REF_OPEN={chem:REF_ACTIVE==='chem',phys:REF_ACTIVE==='phys',bio:REF_ACTIVE==='bio'};
+function refFeedback(){try{if(window.PTSound&&PTSound.pop)PTSound.pop();if(window.PTHaptics&&PTHaptics.tap)PTHaptics.tap()}catch(e){}}
+function refActionHTML(k){
+  return (REF_ACTIONS[k]||[]).map(function(a){
+   return "<button type='button' class='pt-ref-action' data-ref-open='"+a.a+"'>"+
+    "<span class='pt-ref-action-ico'>"+a.i+"</span><span class='pt-ref-action-txt'><b>"+esc(a.t)+"</b><small>"+esc(a.n)+"</small></span>"+
+    "<span class='pt-ref-action-go'>↗</span></button>";
+  }).join('');
+}
+function refItemsHTML(k){
+  var items=REF_ITEMS[k]||[];
+  if(!items.length)return '';
+  return "<div class='pt-ref-quick'><p class='pt-ref-quick-title'>Quick formulas — tap to copy</p>"+items.map(function(it,i){
+   return "<div class='pt-ref-quick-row'><code>"+esc(it.t)+"</code><button type='button' data-rfi='"+k+":"+i+"'>Copy</button>"+(it.n?"<small>"+esc(it.n)+"</small>":"")+"</div>";
+  }).join("")+"</div>";
+}
 function renderFormulas(){
-  var f=FORMULAS[formTab];
-  var h="<div class='fs-tabs'>"+FORMULAS.map(function(x,i){return "<button data-ft='"+i+"' class='"+(i===formTab?'on':'')+"'>"+esc(x.name)+"</button>"}).join("")+"</div>";
-  if(formTab===0)h+="<div class='fs-original'><button type='button' class='fs-open' id='fs-open' aria-label='Open Original Physics Formula Sheet'>📄 Original Physics Formula Sheet</button><p class='hint'>Full original sheet · pinch/scroll zoom · pan to explore</p></div>";
-  h+=f.items.map(function(it,i){return "<div class='form'><code>"+esc(it.t)+"</code><button data-fi='"+i+"' title='Copy formula'>Copy</button>"+(it.n?"<div class='hint'>"+esc(it.n)+"</div>":"")+"</div>"}).join("");
-  return h;
+  return "<div class='pt-ref-tools'><p class='pt-ref-intro'>Booklet references for the three subjects with sheets here. Tap a subject to expand, then open a sheet to zoom &amp; pan.</p>"+
+   REF_SUBJECTS.map(function(s){
+    var open=!!REF_OPEN[s.key];
+    return "<section class='pt-ref-accordion"+(open?' open':'')+"' data-ref-subject='"+s.key+"'>"+
+      "<button type='button' class='pt-ref-head' data-ref-toggle='"+s.key+"' aria-expanded='"+open+"'>"+
+       "<span class='pt-ref-ico'>"+s.icon+"</span>"+
+       "<span class='pt-ref-title'><b>"+s.name+"</b><small>"+s.subtitle+"</small></span>"+
+       "<span class='pt-ref-chev'>"+(open?'−':'+')+"</span></button>"+
+      "<div class='pt-ref-accordion-body'><div><div class='pt-ref-inner'>"+
+       refActionHTML(s.key)+refItemsHTML(s.key)+"</div></div></div></section>";
+   }).join("")+"</div>";
 }
 function wireFormulas(){
-  TP.querySelectorAll('[data-ft]').forEach(function(b){b.onclick=function(){formTab=+b.dataset.ft;tools()}});
-  TP.querySelectorAll('[data-fi]').forEach(function(b){b.onclick=function(){copyText(FORMULAS[formTab].items[+b.dataset.fi].t,b)}});
+  TP.querySelectorAll('[data-ref-toggle]').forEach(function(b){
+   b.onclick=function(){var k=b.dataset.refToggle;REF_OPEN[k]=!REF_OPEN[k];refFeedback();tools()};
+  });
+  TP.querySelectorAll('[data-ref-open]').forEach(function(b){
+   b.onclick=function(){refFeedback();openRefSheet(b.dataset.refOpen)};
+  });
+  TP.querySelectorAll('[data-rfi]').forEach(function(b){
+   b.onclick=function(){var p=b.dataset.rfi.split(':');copyText(REF_ITEMS[p[0]][+p[1]].t,b)};
+  });
+}
+function openRefSheet(a){
+  if(a==='chem-pt')openChemPeriodicTable();
+  else if(a==='chem-ions')openChemIons();
+  else if(a==='chem-tables')openChemDataTables(chemTableSources());
+  else if(a==='physics-sheet')openFormulaSheet(FS);
+  else if(a==='bio-sheet')openBioReference();
+}
+function chemTableSources(){
+  try{return (typeof CHEM_TABLE_IMGS!=='undefined'&&CHEM_TABLE_IMGS&&CHEM_TABLE_IMGS.length)?CHEM_TABLE_IMGS:[]}catch(e){return []}
 }
 var board={tool:'pen',color:'#111',size:4,bg:'blank',shapes:[],redo:[],drawing:null,snapshot:'',snapshotImg:null,ro:null};
 const TP=document.getElementById('tp'),TB=document.getElementById('tb');
@@ -239,7 +297,7 @@ ${[['blank','Blank'],['dots','Dot Grid'],['grid','Graph'],['lined','Lined']].map
 <button data-d='undo'>↶ Undo</button><button data-d='redo'>↷ Redo</button><button data-d='clrboard'>Clear</button><button data-d='export'>⬇ PNG</button>
 </div><canvas id='cv'></canvas></div>`}
  TP.innerHTML=h;if(tab==='calc'){const cm=document.getElementById('casio-mount');if(cm){if(window.renderCasioCalc)window.renderCasioCalc(cm,{hist,hsave,fracStr,fm,initialExpr:expr,initialRes:res,onUpdate:(e,r)=>{expr=e;res=r}});else cm.innerHTML='<p class="hint">Loading Casio fx-300ES PLUS...</p>';}}
- const fso=document.getElementById('fs-open');if(fso)fso.onclick=()=>openFormulaSheet(FS);if(tab==='fs')wireFormulas();
+  if(tab==='fs')wireFormulas();
  TP.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;tools()});
  const d=document.getElementById('dsp');
  if(d){d.value=expr;d.oninput=()=>{expr=d.value};d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();press('eq')}};TP.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>press(b.dataset.a))}
@@ -267,6 +325,447 @@ function zoomImg(src){
  o.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();set(z+(e.deltaY<0?15:-15))},{passive:false});
  fit();
 }
+/* HTML zoom viewer: same #zo chrome as zoomImg, but with crisp scalable markup. */
+function zoomHTML(markup){
+ if(document.getElementById('zo'))return;
+ var o=document.createElement('div');o.id='zo';o.className='pt-zoom-html';
+ o.innerHTML="<div class='zbar'><button data-z='-'>\u2212</button><span id='zl'>100%</span><button data-z='+'>+</button><button data-z='0'>Reset</button><button data-z='x'>Close \u2715</button></div><div class='zw'><div class='pt-zoom-sizer'><div class='pt-zoom-surface'></div></div></div>";
+ var zw=o.querySelector('.zw'),sizer=o.querySelector('.pt-zoom-sizer'),surface=o.querySelector('.pt-zoom-surface'),label=o.querySelector('#zl');
+ if(typeof markup==='string')surface.innerHTML=markup;else surface.appendChild(markup);
+ document.body.appendChild(o);
+ var scale=1,fitScale=1,naturalH=1;
+ function apply(){
+   surface.style.transform='scale('+scale+')';
+   sizer.style.width=(1180*scale)+'px';
+   sizer.style.height=(naturalH*scale)+'px';
+   label.textContent=Math.round(scale*100)+'%';
+ }
+ function set(v){scale=Math.max(.25,Math.min(4,Math.round(v*100)/100));apply()}
+ function fit(){
+   naturalH=Math.max(1,surface.scrollHeight||surface.offsetHeight||1);
+   fitScale=Math.min(1,(zw.clientWidth-28)/1180);
+   scale=fitScale;zw.scrollLeft=0;zw.scrollTop=0;apply();
+ }
+ var pointers={},last=null,pinch=null,dragging=false,didDrag=false;
+ function down(e){
+   if(e.target.closest('.zbar'))return;
+   pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+   try{zw.setPointerCapture(e.pointerId)}catch(err){}
+   var ids=Object.keys(pointers);
+   if(ids.length===1){last={x:e.clientX,y:e.clientY};dragging=true;pinch=null;didDrag=false}
+   else if(ids.length===2){var p=[pointers[ids[0]],pointers[ids[1]]];pinch={d:Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)),s:scale};dragging=false;last=null}
+ }
+ function move(e){
+   if(!pointers[e.pointerId])return;
+   pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+   var ids=Object.keys(pointers);
+   if(ids.length>=2&&pinch){
+     var p=[pointers[ids[0]],pointers[ids[1]]],d=Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y));
+     set(pinch.s*d/pinch.d);return;
+   }
+   if(dragging&&last){
+     var dx=e.clientX-last.x,dy=e.clientY-last.y;
+     if(Math.abs(dx)>3||Math.abs(dy)>3)didDrag=true;
+     zw.scrollLeft-=dx;zw.scrollTop-=dy;last={x:e.clientX,y:e.clientY};
+   }
+ }
+ function up(e){
+   delete pointers[e.pointerId];
+   if(Object.keys(pointers).length<2)pinch=null;
+   if(!Object.keys(pointers).length){dragging=false;last=null}
+ }
+ var wheel=function(e){
+   if(!(e.ctrlKey||e.metaKey))return;
+   e.preventDefault();set(scale+(e.deltaY<0?.15:-.15));
+ };
+ var kd=function(e){
+   if(e.key==='Escape')close();
+   else if(e.key==='+'||e.key==='='){e.preventDefault();set(scale+.25)}
+   else if(e.key==='-'||e.key==='_'){e.preventDefault();set(scale-.25)}
+   else if(e.key==='0'){e.preventDefault();fit()}
+ };
+ var backdrop=function(e){
+   if(didDrag){didDrag=false;return}
+   if(e.target===o||e.target===zw)close();
+ };
+ var close=function(){
+   o.remove();document.removeEventListener('keydown',kd);o.removeEventListener('click',backdrop);
+   o.removeEventListener('wheel',wheel);
+   zw.removeEventListener('pointerdown',down);zw.removeEventListener('pointermove',move);
+   zw.removeEventListener('pointerup',up);zw.removeEventListener('pointercancel',up);
+ };
+ document.addEventListener('keydown',kd);
+ o.addEventListener('click',backdrop);
+ o.addEventListener('wheel',wheel,{passive:false});
+ zw.addEventListener('pointerdown',down);zw.addEventListener('pointermove',move);
+ zw.addEventListener('pointerup',up);zw.addEventListener('pointercancel',up);
+ o.querySelectorAll('[data-z]').forEach(function(b){b.onclick=function(){
+   var k=b.dataset.z;if(k==='x')close();else if(k==='0')fit();else set(scale+(k==='+'?.25:-.25));
+ }});
+ surface.ondblclick=function(){set(scale>1?fitScale:1.75)};
+ fit();
+}
+
+/* BC Chemistry 12 reference sheet. Atomic masses are rounded to two decimals
+   to match the BC Chemistry 12 Data Booklet convention. */
+var CHEM_ELEMENTS=[
+ [1,'H','Hydrogen','1.01','+1 / −1','nonmetal'],
+ [2,'He','Helium','4.00','0','noble'],
+ [3,'Li','Lithium','6.94','+1','alkali'],
+ [4,'Be','Beryllium','9.01','+2','alkaline'],
+ [5,'B','Boron','10.81','+3','metalloid'],
+ [6,'C','Carbon','12.01','+4 / −4','nonmetal'],
+ [7,'N','Nitrogen','14.01','−3','nonmetal'],
+ [8,'O','Oxygen','16.00','−2','nonmetal'],
+ [9,'F','Fluorine','19.00','−1','halogen'],
+ [10,'Ne','Neon','20.18','0','noble'],
+ [11,'Na','Sodium','22.99','+1','alkali'],
+ [12,'Mg','Magnesium','24.31','+2','alkaline'],
+ [13,'Al','Aluminium','26.98','+3','transition'],
+ [14,'Si','Silicon','28.09','+4 / −4','metalloid'],
+ [15,'P','Phosphorus','30.97','−3 / +5','nonmetal'],
+ [16,'S','Sulphur','32.06','−2 / +4 / +6','nonmetal'],
+ [17,'Cl','Chlorine','35.45','−1','halogen'],
+ [18,'Ar','Argon','39.95','0','noble'],
+ [19,'K','Potassium','39.10','+1','alkali'],
+ [20,'Ca','Calcium','40.08','+2','alkaline'],
+ [21,'Sc','Scandium','44.96','+3','transition'],
+ [22,'Ti','Titanium','47.87','+2 / +3 / +4','transition'],
+ [23,'V','Vanadium','50.94','+2 / +3 / +4 / +5','transition'],
+ [24,'Cr','Chromium','52.00','+2 / +3 / +6','transition'],
+ [25,'Mn','Manganese','54.94','+2 / +3 / +4 / +7','transition'],
+ [26,'Fe','Iron','55.85','+2 / +3','transition'],
+ [27,'Co','Cobalt','58.93','+2 / +3','transition'],
+ [28,'Ni','Nickel','58.69','+2','transition'],
+ [29,'Cu','Copper','63.55','+1 / +2','transition'],
+ [30,'Zn','Zinc','65.38','+2','transition'],
+ [31,'Ga','Gallium','69.72','+3','transition'],
+ [32,'Ge','Germanium','72.63','+2 / +4','metalloid'],
+ [33,'As','Arsenic','74.92','−3 / +3 / +5','metalloid'],
+ [34,'Se','Selenium','78.97','−2 / +4 / +6','nonmetal'],
+ [35,'Br','Bromine','79.90','−1','halogen'],
+ [36,'Kr','Krypton','83.80','0','noble'],
+ [37,'Rb','Rubidium','85.47','+1','alkali'],
+ [38,'Sr','Strontium','87.62','+2','alkaline'],
+ [39,'Y','Yttrium','88.91','+3','transition'],
+ [40,'Zr','Zirconium','91.22','+4','transition'],
+ [41,'Nb','Niobium','92.91','+3 / +5','transition'],
+ [42,'Mo','Molybdenum','95.95','+4 / +6','transition'],
+ [43,'Tc','Technetium','98.00','+4 / +7','transition'],
+ [44,'Ru','Ruthenium','101.07','+3 / +4','transition'],
+ [45,'Rh','Rhodium','102.91','+3','transition'],
+ [46,'Pd','Palladium','106.42','+2 / +4','transition'],
+ [47,'Ag','Silver','107.87','+1','transition'],
+ [48,'Cd','Cadmium','112.41','+2','transition'],
+ [49,'In','Indium','114.82','+3','transition'],
+ [50,'Sn','Tin','118.71','+2 / +4','transition'],
+ [51,'Sb','Antimony','121.76','−3 / +3 / +5','metalloid'],
+ [52,'Te','Tellurium','127.60','−2 / +4 / +6','metalloid'],
+ [53,'I','Iodine','126.90','−1','halogen'],
+ [54,'Xe','Xenon','131.29','0','noble'],
+ [55,'Cs','Caesium','132.91','+1','alkali'],
+ [56,'Ba','Barium','137.33','+2','alkaline'],
+ [57,'La','Lanthanum','138.91','+3','lanthanide'],
+ [58,'Ce','Cerium','140.12','+3 / +4','lanthanide'],
+ [59,'Pr','Praseodymium','140.91','+3','lanthanide'],
+ [60,'Nd','Neodymium','144.24','+3','lanthanide'],
+ [61,'Pm','Promethium','145.00','+3','lanthanide'],
+ [62,'Sm','Samarium','150.36','+2 / +3','lanthanide'],
+ [63,'Eu','Europium','151.96','+2 / +3','lanthanide'],
+ [64,'Gd','Gadolinium','157.25','+3','lanthanide'],
+ [65,'Tb','Terbium','158.93','+3','lanthanide'],
+ [66,'Dy','Dysprosium','162.50','+3','lanthanide'],
+ [67,'Ho','Holmium','164.93','+3','lanthanide'],
+ [68,'Er','Erbium','167.26','+3','lanthanide'],
+ [69,'Tm','Thulium','168.93','+3','lanthanide'],
+ [70,'Yb','Ytterbium','173.05','+2 / +3','lanthanide'],
+ [71,'Lu','Lutetium','174.97','+3','lanthanide'],
+ [72,'Hf','Hafnium','178.49','+4','transition'],
+ [73,'Ta','Tantalum','180.95','+5','transition'],
+ [74,'W','Tungsten','183.84','+4 / +6','transition'],
+ [75,'Re','Rhenium','186.21','+4 / +7','transition'],
+ [76,'Os','Osmium','190.23','+4','transition'],
+ [77,'Ir','Iridium','192.22','+3 / +4','transition'],
+ [78,'Pt','Platinum','195.08','+2 / +4','transition'],
+ [79,'Au','Gold','196.97','+1 / +3','transition'],
+ [80,'Hg','Mercury','200.59','+1 / +2','transition'],
+ [81,'Tl','Thallium','204.38','+1 / +3','transition'],
+ [82,'Pb','Lead','207.20','+2 / +4','transition'],
+ [83,'Bi','Bismuth','208.98','+3 / +5','transition'],
+ [84,'Po','Polonium','209.00','+2 / +4','metalloid'],
+ [85,'At','Astatine','210.00','−1','halogen'],
+ [86,'Rn','Radon','222.00','0','noble'],
+ [87,'Fr','Francium','223.00','+1','alkali'],
+ [88,'Ra','Radium','226.00','+2','alkaline'],
+ [89,'Ac','Actinium','227.00','+3','actinide'],
+ [90,'Th','Thorium','232.04','+4','actinide'],
+ [91,'Pa','Protactinium','231.04','+4 / +5','actinide'],
+ [92,'U','Uranium','238.03','+4 / +6','actinide'],
+ [93,'Np','Neptunium','237.00','+4 / +5','actinide'],
+ [94,'Pu','Plutonium','244.00','+3 / +4','actinide'],
+ [95,'Am','Americium','243.00','+3','actinide'],
+ [96,'Cm','Curium','247.00','+3','actinide'],
+ [97,'Bk','Berkelium','247.00','+3 / +4','actinide'],
+ [98,'Cf','Californium','251.00','+3','actinide'],
+ [99,'Es','Einsteinium','252.00','+3','actinide'],
+ [100,'Fm','Fermium','257.00','+3','actinide'],
+ [101,'Md','Mendelevium','258.00','+2 / +3','actinide'],
+ [102,'No','Nobelium','259.00','+2 / +3','actinide'],
+ [103,'Lr','Lawrencium','262.00','+3','actinide'],
+ [104,'Rf','Rutherfordium','267.00','+4','transition'],
+ [105,'Db','Dubnium','268.00','+5','transition'],
+ [106,'Sg','Seaborgium','269.00','+6','transition'],
+ [107,'Bh','Bohrium','270.00','+7','transition'],
+ [108,'Hs','Hassium','269.00','+4','transition'],
+ [109,'Mt','Meitnerium','278.00','+3','transition'],
+ [110,'Ds','Darmstadtium','281.00','+2','transition'],
+ [111,'Rg','Roentgenium','282.00','+1','transition'],
+ [112,'Cn','Copernicium','285.00','+2','transition'],
+ [113,'Nh','Nihonium','286.00','+1 / +3','transition'],
+ [114,'Fl','Flerovium','289.00','+2 / +4','transition'],
+ [115,'Mc','Moscovium','290.00','+1 / +3','transition'],
+ [116,'Lv','Livermorium','293.00','+2 / +4','transition'],
+ [117,'Ts','Tennessine','294.00','−1','halogen'],
+ [118,'Og','Oganesson','294.00','0','noble']
+];
+var CHEM_FAMILIES={alkali:'Alkali Metals',alkaline:'Alkaline Earth',transition:'Transition Metals',
+ metalloid:'Metalloids',nonmetal:'Nonmetals',halogen:'Halogens',noble:'Noble Gases',
+ lanthanide:'Lanthanides',actinide:'Actinides'};
+var CHEM_MAIN_ROWS=[
+ ['H',null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'He'],
+ ['Li','Be',null,null,null,null,null,null,null,null,null,null,'B','C','N','O','F','Ne'],
+ ['Na','Mg',null,null,null,null,null,null,null,null,null,null,'Al','Si','P','S','Cl','Ar'],
+ ['K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr'],
+ ['Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe'],
+ ['Cs','Ba','LAN','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn'],
+ ['Fr','Ra','ACT','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og']
+];
+var CHEM_F_ROWS=[CHEM_ELEMENTS.slice(56,71).map(function(e){return e[1]}),
+                 CHEM_ELEMENTS.slice(88,103).map(function(e){return e[1]})];
+var CHEM_CATIONS=[
+ ['NH₄⁺','Ammonium'],['Cr²⁺ / Cr³⁺','Chromium(II) / Chromium(III)'],
+ ['Cu⁺ / Cu²⁺','Copper(I) / Copper(II)'],['H₃O⁺','Hydronium'],['Fe²⁺ / Fe³⁺','Iron(II) / Iron(III)'],
+ ['Pb²⁺ / Pb⁴⁺','Lead(II) / Lead(IV)'],['Mn²⁺ / Mn⁴⁺','Manganese(II) / Manganese(IV)'],
+ ['Hg₂²⁺','Mercury(I)'],['Sn²⁺ / Sn⁴⁺','Tin(II) / Tin(IV)']
+];
+var CHEM_ANIONS=[
+ ['CH₃COO⁻','Acetate'],['CO₃²⁻','Carbonate'],['ClO₃⁻','Chlorate'],['ClO₂⁻','Chlorite'],
+ ['CrO₄²⁻','Chromate'],['CN⁻','Cyanide'],['Cr₂O₇²⁻','Dichromate'],
+ ['HCO₃⁻','Hydrogen carbonate / bicarbonate'],['HSO₄⁻','Hydrogen sulphate'],
+ ['HS⁻','Hydrogen sulphide'],['OH⁻','Hydroxide'],['ClO⁻','Hypochlorite'],
+ ['IO₃⁻','Iodate'],['NO₃⁻','Nitrate'],['NO₂⁻','Nitrite'],['C₂O₄²⁻','Oxalate'],
+ ['ClO₄⁻','Perchlorate'],['MnO₄⁻','Permanganate'],['PO₄³⁻','Phosphate'],
+ ['SO₄²⁻','Sulphate'],['SO₃²⁻','Sulphite'],['SCN⁻','Thiocyanate']
+];
+function chemRefElementHTML(sym){
+ if(!sym)return '<div class="pt-el-blank"></div>';
+ if(sym==='LAN'||sym==='ACT')return '<div class="pt-el-span">'+(sym==='LAN'?'57–71':'89–103')+'</div>';
+ var e=CHEM_ELEMENTS.filter(function(x){return x[1]===sym})[0];
+ if(!e)return '<div class="pt-el-blank"></div>';
+ var fam=e[5]==='actinide'?'lanthanide':e[5];
+ return '<div class="pt-el-cell fam-'+fam+'" title="'+e[2]+' — common ion '+e[4]+'">'+
+   '<span class="pt-el-z">'+e[0]+'</span><span class="pt-el-sym">'+e[1]+'</span>'+
+   '<span class="pt-el-name">'+e[2]+'</span><span class="pt-el-mass">'+e[3]+'</span>'+
+   '<span class="pt-el-ion">'+e[4]+'</span></div>';
+}
+function chemRefTableHTML(){
+ var bySym={},html='<div class="pt-ref-grid">';
+ CHEM_ELEMENTS.forEach(function(e){bySym[e[1]]=e});
+ CHEM_MAIN_ROWS.forEach(function(row){row.forEach(function(sym){html+=chemRefElementHTML(sym)})});
+ ['Lanthanides','Actinides'].forEach(function(label,ri){
+   html+='<div class="pt-f-label">'+label+'</div>';
+   CHEM_F_ROWS[ri].forEach(function(sym){html+=chemRefElementHTML(sym)});
+ });
+ return html+'</div>';
+}
+function chemRefIonTable(rows,heading){
+ return '<div class="pt-ion-block"><h3>'+heading+'</h3><table class="pt-ion-table"><thead><tr><th>Ion</th><th>Name</th></tr></thead><tbody>'+
+   rows.map(function(r){return '<tr><td class="pt-ion-sym">'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+
+   '</tbody></table></div>';
+}
+function chemConstantsHTML(){
+  return '<div class="pt-const-grid">'+
+   '<div class="pt-const-card"><h3>Gases &amp; Conditions</h3><ul>'+
+    '<li><b>Gas constant</b> R = 8.314 J/(mol·K) = 8.314 kPa·L/(mol·K)</li>'+
+    '<li><b>STP</b> 0°C, 101.3 kPa · molar volume 22.4 L/mol</li>'+
+    '<li><b>SATP</b> 25°C, 100 kPa · molar volume 24.8 L/mol</li>'+
+    '<li><b>Avogadro’s number</b> 6.02 × 10²³ mol⁻¹</li>'+
+    '<li><b>Faraday’s constant</b> 9.65 × 10⁴ C/mol e⁻</li></ul></div>'+
+   '<div class="pt-const-card"><h3>Equilibrium &amp; Electrochemistry</h3><ul>'+
+    '<li><b>Water ionization</b> Kw = 1.00 × 10⁻¹⁴ at 25°C</li>'+
+    '<li><b>Conjugate pairs</b> Kw = Ka × Kb</li>'+
+    '<li><b>Acidity</b> pH = −log[H₃O⁺]</li>'+
+    '<li><b>Standard cell potential</b> E°cell = E°red(cathode) − E°red(anode)</li></ul></div>'+
+   '<div class="pt-const-card"><h3>Metric Prefixes</h3><ul>'+
+    '<li><b>kilo (k)</b> 10³</li><li><b>deci (d)</b> 10⁻¹</li>'+
+    '<li><b>centi (c)</b> 10⁻²</li><li><b>milli (m)</b> 10⁻³</li>'+
+    '<li><b>micro (µ)</b> 10⁻⁶</li><li><b>nano (n)</b> 10⁻⁹</li></ul></div>'+
+  '</div>';
+}
+var CHEM_CONST_HTML='';
+function chemRefHTML(){
+ var legend=Object.keys(CHEM_FAMILIES).map(function(k){
+   var label=CHEM_FAMILIES[k]+(k==='lanthanide'?' / Actinides':'');
+   if(k==='actinide')return '';
+   return '<span class="pt-fam-chip fam-'+k+'"><i></i>'+label+'</span>';
+ }).join('');
+ return '<div class="pt-ref-sheet">'+
+  '<header class="pt-ref-head"><div><p class="pt-ref-kicker">BC Chemistry 12 · Quick Reference</p>'+
+  '<h1>Periodic Table, Common Ions &amp; Constants</h1></div>'+
+  '<p class="pt-ref-note">118 elements · atomic mass to 2 decimals · common ionic charges</p></header>'+
+  '<div class="pt-ref-legend">'+legend+'</div>'+
+  '<section class="pt-ref-section"><h2>1 · Full Periodic Table of Elements</h2>'+chemRefTableHTML()+'</section>'+
+  '<section class="pt-ref-section"><h2>2 · Common Polyatomic Ions &amp; Multivalent Ions</h2>'+
+  '<div class="pt-ion-grid">'+chemRefIonTable(CHEM_CATIONS,'Common Cations')+chemRefIonTable(CHEM_ANIONS,'Common Anions')+'</div></section>'+
+  '<section class="pt-ref-section"><h2>3 · BC Chemistry 12 Quick Constants &amp; Formulas</h2>'+
+  chemConstantsHTML()+'</section></div>';
+}
+var CHEM_REF_HTML='';
+function openChemReference(){
+ if(!CHEM_REF_HTML)CHEM_REF_HTML=chemRefHTML();
+ zoomHTML(CHEM_REF_HTML);
+}
+
+/* High-resolution periodic table drawn once to an offscreen canvas, so the
+   single Data Tables viewer can zoom it like a real image while staying fully
+   offline (no external URLs, no broken requests). */
+var CHEM_PT_IMG='';
+function chemPeriodicTableImage(){
+  if(CHEM_PT_IMG)return CHEM_PT_IMG;
+  var bySym={};CHEM_ELEMENTS.forEach(function(e){bySym[e[1]]=e});
+  var fill={alkali:'#fecaca',alkaline:'#fed7aa',transition:'#fef08a',metalloid:'#bbf7d0',
+    nonmetal:'#bae6fd',halogen:'#ddd6fe',noble:'#fbcfe8',lanthanide:'#c7d2fe'};
+  var ink={alkali:'#7f1d1d',alkaline:'#7c2d12',transition:'#713f12',metalloid:'#14532d',
+    nonmetal:'#0c4a6e',halogen:'#4c1d95',noble:'#831843',lanthanide:'#312e81'};
+  var W=2400,M=44,G=6,CW=Math.floor((W-2*M-17*G)/18),CH=150;
+  var top=250,fTop=top+7*(CH+G)+20,H=fTop+2*(CH+G)+70;
+  var can=document.createElement('canvas');can.width=W;can.height=H;
+  var ctx=can.getContext('2d');
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,W,H);
+  function rr(px,py,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(px+r,py);ctx.lineTo(px+w-r,py);ctx.quadraticCurveTo(px+w,py,px+w,py+r);
+    ctx.lineTo(px+w,py+h-r);ctx.quadraticCurveTo(px+w,py+h,px+w-r,py+h);
+    ctx.lineTo(px+r,py+h);ctx.quadraticCurveTo(px,py+h,px,py+h-r);
+    ctx.lineTo(px,py+r);ctx.quadraticCurveTo(px,py,px+r,py);ctx.closePath();
+  }
+  function fit(s,px,py,max,size,weight,color,align){
+    var fs=size;ctx.font=weight+' '+fs+'px Inter,Arial,sans-serif';
+    while(fs>9&&ctx.measureText(s).width>max){fs--;ctx.font=weight+' '+fs+'px Inter,Arial,sans-serif'}
+    ctx.fillStyle=color;ctx.textAlign=align||'center';ctx.fillText(s,px,py);
+  }
+  ctx.fillStyle='#0369a1';ctx.font='800 26px Inter,Arial,sans-serif';ctx.textAlign='left';
+  ctx.fillText('BC CHEMISTRY 12 · DATA BOOKLET REFERENCE',M,58);
+  ctx.fillStyle='#0f172a';ctx.font='900 58px Inter,Arial,sans-serif';
+  ctx.fillText('Periodic Table of Elements',M,120);
+  ctx.fillStyle='#475569';ctx.font='500 24px Inter,Arial,sans-serif';
+  ctx.fillText('All 118 elements · atomic masses to 2 decimals · common ionic charges · colour-coded families',M,166);
+  var lx=M,ly=204;
+  Object.keys(CHEM_FAMILIES).forEach(function(k){
+    var label=CHEM_FAMILIES[k]+(k==='lanthanide'?' / Actinides':'');
+    if(k==='actinide')return;
+    ctx.font='700 18px Inter,Arial,sans-serif';
+    var tw=ctx.measureText(label).width+54;
+    ctx.fillStyle='#ffffff';rr(lx,ly,tw,30,15);ctx.fill();
+    ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=fill[k]||'#c7d2fe';rr(lx+7,ly+8,16,14,4);ctx.fill();
+    ctx.fillStyle='#334155';ctx.textAlign='left';ctx.fillText(label,lx+30,ly+21);
+    lx+=tw+10;
+  });
+  function cell(sym,px,py,wide){
+    var w=wide||CW;
+    if(!sym){ctx.fillStyle='#eef2f7';rr(px,py,w,CH,7);ctx.fill();return}
+    if(sym==='LAN'||sym==='ACT'){
+      ctx.fillStyle='#e2e8f0';rr(px,py,w,CH,7);ctx.fill();
+      fit(sym==='LAN'?'57–71':'89–103',px+w/2,py+CH/2+9,w-10,26,'800','#475569');return;
+    }
+    var e=bySym[sym];if(!e)return;
+    var fam=e[5]==='actinide'?'lanthanide':e[5];
+    ctx.fillStyle=fill[fam]||'#e2e8f0';rr(px,py,w,CH,7);ctx.fill();
+    ctx.strokeStyle='rgba(15,23,42,.18)';ctx.lineWidth=1.5;ctx.stroke();
+    fit(String(e[0]),px+10,py+26,w-18,19,'700','#475569','left');
+    fit(e[1],px+w/2,py+78,w-8,46,'900',ink[fam]||'#0f172a');
+    fit(e[2],px+w/2,py+101,w-8,16,'600','#1e293b');
+    fit(e[3],px+w/2,py+122,w-8,16,'600','#334155');
+    fit(e[4],px+w/2,py+141,w-8,17,'800',ink[fam]||'#0c4a6e');
+  }
+  CHEM_MAIN_ROWS.forEach(function(row,r){
+    row.forEach(function(sym,c){cell(sym,M+c*(CW+G),top+r*(CH+G))});
+  });
+  ['Lanthanides','Actinides'].forEach(function(label,i){
+    var py=fTop+i*(CH+G);
+    cell(i?'ACT':'LAN',M,py,3*CW+2*G);
+    CHEM_F_ROWS[i].forEach(function(sym,c){cell(sym,M+(3+c)*(CW+G),py)});
+  });
+  CHEM_PT_IMG=can.toDataURL('image/png');
+  return CHEM_PT_IMG;
+}
+function chemDataTablesHTML(sources){
+  var pages='';
+  (sources||[]).forEach(function(src,k){
+    pages+='<section class="pt-chem-page">'+
+      '<div class="pt-chem-page-head"><span class="pt-chem-page-no">'+(k+3)+'</span><div>'+
+      '<h2>Chemistry 12 Data Table '+(k+1)+'</h2>'+
+      '<p>Original BC Chemistry 12 data booklet table.</p></div></div>'+
+      '<img class="pt-chem-table-img" src="'+src+'" alt="Chemistry 12 data table '+(k+1)+'">'+
+      '</section>';
+  });
+  return '<div class="pt-chem-doc">'+
+    '<section class="pt-chem-page">'+
+      '<div class="pt-chem-page-head"><span class="pt-chem-page-no">1</span><div>'+
+      '<h2>Periodic Table of Elements</h2>'+
+      '<p>High-resolution BC Chemistry 12 reference — all 118 elements, 2-decimal masses, common ion charges and colour-coded families.</p></div></div>'+
+      '<img class="pt-chem-pt-img" src="'+chemPeriodicTableImage()+'" alt="High-resolution BC Chemistry 12 Periodic Table of Elements">'+
+    '</section>'+
+    '<section class="pt-chem-page">'+
+      '<div class="pt-chem-page-head"><span class="pt-chem-page-no">2</span><div>'+
+      '<h2>Common Cations, Anions &amp; Constants</h2>'+
+      '<p>Alphabetical common ions plus BC Chemistry 12 constants and formulas.</p></div></div>'+
+      '<div class="pt-chem-ions">'+
+        '<div class="pt-ion-grid">'+chemRefIonTable(CHEM_CATIONS,'Common Cations')+chemRefIonTable(CHEM_ANIONS,'Common Anions')+'</div>'+
+        '<h3 class="pt-chem-subhead">BC Chemistry 12 Constants &amp; Formulas</h3>'+CHEM_CONST_HTML+
+      '</div>'+
+    '</section>'+pages+
+  '</div>';
+}
+function openChemDataTables(sources){
+  if(!CHEM_CONST_HTML)CHEM_CONST_HTML=chemConstantsHTML();
+  zoomHTML(chemDataTablesHTML(sources||[]));
+}
+function openChemPeriodicTable(){zoomImg(chemPeriodicTableImage())}
+function chemIonsHTML(){
+  if(!CHEM_CONST_HTML)CHEM_CONST_HTML=chemConstantsHTML();
+  return '<div class="pt-ref-sheet pt-chem-ions-sheet">'+
+   '<header class="pt-ref-head"><div><p class="pt-ref-kicker">BC Chemistry 12 · Quick Reference</p>'+
+   '<h1>Common Cations, Anions &amp; Constants</h1></div>'+
+   '<p class="pt-ref-note">Alphabetical ions · constants &amp; formulas</p></header>'+
+   '<section class="pt-ref-section"><h2>1 · Common Ions</h2>'+
+   '<div class="pt-ion-grid">'+chemRefIonTable(CHEM_CATIONS,'Common Cations')+chemRefIonTable(CHEM_ANIONS,'Common Anions')+'</div></section>'+
+   '<section class="pt-ref-section"><h2>2 · BC Chemistry 12 Constants &amp; Formulas</h2>'+CHEM_CONST_HTML+'</section></div>';
+}
+var CHEM_IONS_HTML='';
+function openChemIons(){
+  if(!CHEM_IONS_HTML)CHEM_IONS_HTML=chemIonsHTML();
+  zoomHTML(CHEM_IONS_HTML);
+}
+function bioRefHTML(){
+  var items=REF_ITEMS.bio||[];
+  function rows(a,b){return items.slice(a,b).map(function(it){
+   return "<div class='pt-bio-row'><code>"+esc(it.t)+"</code><span>"+esc(it.n)+"</span></div>";
+  }).join("")}
+  return '<div class="pt-ref-sheet pt-bio-sheet">'+
+   '<header class="pt-ref-head"><div><p class="pt-ref-kicker">Biology 12 · Quick Reference</p>'+
+   '<h1>Biology 12 Reference Sheet</h1></div>'+
+   '<p class="pt-ref-note">Molecular biology · cell transport · metabolism</p></header>'+
+   '<section class="pt-ref-section"><h2>1 · Molecular &amp; Cell Biology</h2>'+rows(0,8)+'</section>'+
+   '<section class="pt-ref-section"><h2>2 · Transport &amp; Metabolism</h2>'+rows(8,12)+'</section></div>';
+}
+var BIO_REF_HTML='';
+function openBioReference(){
+  if(!BIO_REF_HTML)BIO_REF_HTML=bioRefHTML();
+  zoomHTML(BIO_REF_HTML);
+}
+
 /* Polished glass styling and smooth motion for the zoom / tools overlays. */
 var ptToolsStyle=document.createElement('style');ptToolsStyle.id='pt-tools-style';
 ptToolsStyle.textContent=[
@@ -280,9 +779,117 @@ ptToolsStyle.textContent=[
  'html body #tp{background:rgba(15,23,42,.82)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:rgba(148,163,184,.16)!important;box-shadow:0 22px 60px rgba(2,6,23,.6)}',
  'html body #tb{background:linear-gradient(135deg,#4f46e5,#0ea5e9)!important;transition:transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s}',
  'html body #tb:active{transform:scale(.98)}',
- '@media (prefers-reduced-motion:reduce){html body #zo,html body #tp,html body #tb{animation-duration:.01ms!important;transition-duration:.01ms!important}}'
+ '@media (prefers-reduced-motion:reduce){html body #zo,html body #tp,html body #tb{animation-duration:.01ms!important;transition-duration:.01ms!important}}',
+ 'html body #zo.pt-zoom-html .zw{cursor:grab;touch-action:none}',
+ 'html body #zo.pt-zoom-html .zw:active{cursor:grabbing}',
+ 'html body #zo.pt-zoom-html .pt-zoom-surface{width:1180px;transform-origin:0 0;will-change:transform;cursor:grab}',
+ 'html body #zo.pt-zoom-html .pt-zoom-sizer{position:relative;width:1180px}',
+ 'html body .pt-chem-doc{width:1180px;box-sizing:border-box;background:#f8fafc;color:#0f172a;padding:30px 34px 44px;border-radius:18px;box-shadow:0 28px 80px rgba(0,0,0,.55);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+ 'html body .pt-chem-page{padding-bottom:26px;margin-bottom:26px;border-bottom:2px solid #e2e8f0}',
+ 'html body .pt-chem-page:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}',
+ 'html body .pt-chem-page-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}',
+ 'html body .pt-chem-page-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#0284c7,#4f46e5);color:#fff;font-weight:900;font-size:17px;box-shadow:0 6px 16px rgba(2,132,199,.3)}',
+ 'html body .pt-chem-page-head h2{margin:0 0 4px;font-size:23px;color:#0f172a}',
+ 'html body .pt-chem-page-head p{margin:0;color:#475569;font-size:12px;line-height:1.45}',
+ 'html body .pt-chem-doc img{display:block;width:100%;height:auto;background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(15,23,42,.16)}',
+ 'html body .pt-chem-ions{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px}',
+ 'html body .pt-chem-subhead{margin:20px 0 10px;font-size:16px;color:#0f172a;border-left:4px solid #0284c7;padding-left:9px}',
+ 'html body .pt-ref-sheet{width:1180px;background:#f8fafc;color:#0f172a;padding:28px 30px 40px;border-radius:18px;box-shadow:0 28px 80px rgba(0,0,0,.55);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+ 'html body .pt-ref-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:16px;border-bottom:3px solid #0f172a}',
+ 'html body .pt-ref-kicker{margin:0 0 4px;color:#0369a1;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}',
+ 'html body .pt-ref-head h1{margin:0;font-size:27px;line-height:1.15;color:#0f172a}',
+ 'html body .pt-ref-note{margin:0;color:#475569;font-size:12px;font-weight:700;text-align:right}',
+ 'html body .pt-ref-legend{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 18px}',
+ 'html body .pt-fam-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;background:#fff;border:1px solid #cbd5e1;font-size:11px;font-weight:800;color:#334155}',
+ 'html body .pt-fam-chip i{width:10px;height:10px;border-radius:3px;background:#94a3b8}',
+ 'html body .pt-ref-section{margin-top:22px}',
+ 'html body .pt-ref-section h2{margin:0 0 10px;font-size:16px;color:#0f172a;border-left:4px solid #0284c7;padding-left:9px}',
+ 'html body .pt-ref-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px}',
+ 'html body .pt-el-cell,html body .pt-el-blank,html body .pt-el-span{min-height:66px;border-radius:5px}',
+ 'html body .pt-el-blank{background:rgba(148,163,184,.09)}',
+ 'html body .pt-el-span{display:flex;align-items:center;justify-content:center;background:#e2e8f0;color:#475569;font-size:10px;font-weight:800}',
+ 'html body .pt-el-cell{display:flex;flex-direction:column;justify-content:center;padding:4px 3px;border:1px solid rgba(15,23,42,.10);box-shadow:0 1px 2px rgba(15,23,42,.08);line-height:1.05}',
+ 'html body .pt-el-z{font-size:8px;font-weight:800;opacity:.72}',
+ 'html body .pt-el-sym{font-size:19px;font-weight:900;letter-spacing:-.03em}',
+ 'html body .pt-el-name{font-size:7px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+ 'html body .pt-el-mass{font-size:7px;font-weight:700;opacity:.85}',
+ 'html body .pt-el-ion{font-size:8px;font-weight:900;margin-top:1px}',
+ 'html body .fam-alkali,html body .pt-fam-chip.fam-alkali i{background:#fecaca;color:#7f1d1d}',
+ 'html body .fam-alkaline,html body .pt-fam-chip.fam-alkaline i{background:#fed7aa;color:#7c2d12}',
+ 'html body .fam-transition,html body .pt-fam-chip.fam-transition i{background:#fef08a;color:#713f12}',
+ 'html body .fam-metalloid,html body .pt-fam-chip.fam-metalloid i{background:#bbf7d0;color:#14532d}',
+ 'html body .fam-nonmetal,html body .pt-fam-chip.fam-nonmetal i{background:#bae6fd;color:#0c4a6e}',
+ 'html body .fam-halogen,html body .pt-fam-chip.fam-halogen i{background:#ddd6fe;color:#4c1d95}',
+ 'html body .fam-noble,html body .pt-fam-chip.fam-noble i{background:#fbcfe8;color:#831843}',
+ 'html body .fam-lanthanide,html body .pt-fam-chip.fam-lanthanide i{background:#c7d2fe;color:#312e81}',
+ 'html body .fam-actinide{background:#a5b4fc;color:#1e1b4b}',
+ 'html body .pt-f-label{grid-column:1 / span 3;display:flex;align-items:center;justify-content:center;border-radius:5px;background:#e2e8f0;color:#334155;font-size:11px;font-weight:900}',
+ 'html body .pt-ion-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}',
+ 'html body .pt-ion-block{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px}',
+ 'html body .pt-ion-block h3{margin:0 0 8px;font-size:13px;color:#0f172a}',
+ 'html body .pt-ion-table{width:100%;border-collapse:collapse;font-size:11px}',
+ 'html body .pt-ion-table th{text-align:left;padding:5px 7px;background:#f1f5f9;color:#475569;font-size:10px;letter-spacing:.04em;text-transform:uppercase}',
+ 'html body .pt-ion-table td{padding:5px 7px;border-top:1px solid #e2e8f0}',
+ 'html body .pt-ion-table tbody tr:nth-child(even){background:#f8fafc}',
+ 'html body .pt-ion-sym{font-weight:900;color:#0369a1;white-space:nowrap}',
+ 'html body .pt-const-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}',
+ 'html body .pt-const-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px}',
+ 'html body .pt-const-card h3{margin:0 0 8px;font-size:13px;color:#0369a1}',
+ 'html body .pt-const-card ul{margin:0;padding-left:17px}',
+ 'html body .pt-const-card li{margin:5px 0;font-size:11px;line-height:1.45;color:#334155}'
 ].join('\n');
 document.head.appendChild(ptToolsStyle);
+
+/* Theme-matched styling for the grouped reference accordion inside Tools.
+   Uses the live --pt-* palette so every theme stays consistent. */
+var ptRefToolsStyle=document.createElement('style');ptRefToolsStyle.id='pt-ref-tools-style';
+ptRefToolsStyle.textContent=[
+ 'html body #tb{background:var(--pt-accent-primary)!important;color:var(--pt-on-accent)!important;border:1px solid var(--pt-accent-primary)!important;box-shadow:0 10px 30px var(--pt-shadow)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:800;letter-spacing:.01em}',
+ 'html body #tp{background:var(--pt-surface)!important;border:1px solid var(--pt-border)!important;border-radius:18px!important;color:var(--pt-text)!important;box-shadow:0 22px 70px var(--pt-shadow)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overscroll-behavior:contain}',
+ 'html body #tp .tabs button.on{background:var(--pt-accent-primary)!important;color:var(--pt-on-accent)!important;border-color:var(--pt-accent-primary)!important}',
+ 'html body #tp .pt-ref-tools{display:grid;gap:9px;min-width:0}',
+ 'html body #tp .pt-ref-intro{margin:0 0 2px;color:var(--pt-text-muted);font-size:.76rem;line-height:1.5;overflow-wrap:anywhere}',
+ 'html body #tp .pt-ref-accordion{border:1px solid var(--pt-border);border-radius:14px;background:var(--pt-surface-2);overflow:hidden;transition:border-color .3s var(--pt-ease),box-shadow .3s var(--pt-ease)}',
+ 'html body #tp .pt-ref-accordion.open{border-color:var(--pt-accent-primary);box-shadow:0 0 0 1px var(--pt-accent-soft),0 10px 30px var(--pt-shadow)}',
+ 'html body #tp .pt-ref-head{display:flex;align-items:center;gap:9px;width:100%;padding:10px 11px;border:0;background:transparent;color:var(--pt-text);text-align:left;font:inherit;cursor:pointer;transition:background .25s var(--pt-ease)}',
+ 'html body #tp .pt-ref-head:hover{background:var(--pt-accent-soft)}',
+ 'html body #tp .pt-ref-ico{flex:0 0 auto;width:30px;height:30px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--pt-accent-soft);border:1px solid var(--pt-accent-border);font-size:15px}',
+ 'html body #tp .pt-ref-title{flex:1;min-width:0;display:grid;gap:1px}',
+ 'html body #tp .pt-ref-title b{font-size:.87rem;font-weight:800;color:var(--pt-text)}',
+ 'html body #tp .pt-ref-title small{font-size:.68rem;color:var(--pt-text-muted);line-height:1.35;overflow-wrap:anywhere}',
+ 'html body #tp .pt-ref-chev{flex:0 0 auto;width:22px;height:22px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--pt-surface);border:1px solid var(--pt-border);color:var(--pt-accent-primary);font-weight:900;font-size:.9rem}',
+ 'html body #tp .pt-ref-accordion-body{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .34s var(--pt-ease),opacity .26s ease}',
+ 'html body #tp .pt-ref-accordion.open .pt-ref-accordion-body{grid-template-rows:1fr;opacity:1}',
+ 'html body #tp .pt-ref-accordion-body>div{min-height:0;overflow:hidden}',
+ 'html body #tp .pt-ref-inner{display:grid;gap:7px;padding:2px 10px 11px;min-width:0}',
+ 'html body #tp .pt-ref-action{display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:9px 10px;border-radius:11px;border:1px solid var(--pt-border);background:var(--pt-surface);color:var(--pt-text);text-align:left;font:inherit;cursor:pointer;transition:transform .25s var(--pt-ease),border-color .25s,box-shadow .25s,background .25s}',
+ 'html body #tp .pt-ref-action:hover{border-color:var(--pt-accent-primary);background:var(--pt-accent-soft);box-shadow:0 8px 22px var(--pt-shadow);transform:translateY(-1px)}',
+ 'html body #tp .pt-ref-action:active{transform:scale(.99)}',
+ 'html body #tp .pt-ref-action-ico{flex:0 0 auto;font-size:15px}',
+ 'html body #tp .pt-ref-action-txt{flex:1;min-width:0;display:grid;gap:2px}',
+ 'html body #tp .pt-ref-action-txt b{font-size:.76rem;font-weight:800;color:var(--pt-text);overflow-wrap:anywhere}',
+ 'html body #tp .pt-ref-action-txt small{font-size:.66rem;color:var(--pt-text-muted);line-height:1.35;overflow-wrap:anywhere}',
+ 'html body #tp .pt-ref-action-go{flex:0 0 auto;color:var(--pt-accent-primary);font-weight:900;font-size:.8rem}',
+ 'html body #tp .pt-ref-quick{display:grid;gap:5px;margin-top:3px;padding-top:8px;border-top:1px dashed var(--pt-border)}',
+ 'html body #tp .pt-ref-quick-title{margin:0;color:var(--pt-text-muted);font-size:.68rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase}',
+ 'html body #tp .pt-ref-quick-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 7px;align-items:start;padding:6px 8px;border-radius:9px;background:var(--pt-surface);border:1px solid var(--pt-border)}',
+ 'html body #tp .pt-ref-quick-row code{font:inherit;font-size:.71rem;font-weight:700;color:var(--pt-text);overflow-wrap:anywhere}',
+ 'html body #tp .pt-ref-quick-row button{padding:3px 8px;border-radius:7px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-accent-primary);font-size:.64rem;font-weight:800;cursor:pointer}',
+ 'html body #tp .pt-ref-quick-row small{grid-column:1 / -1;color:var(--pt-text-muted);font-size:.64rem;line-height:1.35;overflow-wrap:anywhere}',
+ 'html body .pt-bio-sheet .pt-bio-row{display:grid;gap:4px;background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:11px 13px;margin-bottom:9px}',
+ 'html body .pt-bio-sheet .pt-bio-row code{font:inherit;font-size:14px;font-weight:800;color:#0f172a;overflow-wrap:anywhere}',
+ 'html body .pt-bio-sheet .pt-bio-row span{font-size:12px;color:#475569;line-height:1.45;overflow-wrap:anywhere}',
+ '@media (max-width:420px){html body #tp{right:10px!important;left:10px;width:auto!important;max-height:calc(100vh - 100px)}}'
+].join('\n');
+document.head.appendChild(ptRefToolsStyle);
 window.zoomImg=zoomImg;
+window.zoomHTML=zoomHTML;
+window.openChemReference=openChemReference;
+window.openChemDataTables=openChemDataTables;
+window.openChemPeriodicTable=openChemPeriodicTable;
+window.openChemIons=openChemIons;
+window.openBioReference=openBioReference;
+window.chemReferenceData={elements:CHEM_ELEMENTS,mainRows:CHEM_MAIN_ROWS,fRows:CHEM_F_ROWS,
+  cations:CHEM_CATIONS,anions:CHEM_ANIONS,families:CHEM_FAMILIES};
 window.openOriginalFormulaSheet=function(){openFormulaSheet(FS)};
 })();
