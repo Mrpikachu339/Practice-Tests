@@ -635,8 +635,11 @@ function injectCSS(){
     'html body #pt-settings-modal output#pt-settings-volume-val{min-width:38px;text-align:right;color:var(--pt-accent-secondary);font-size:.8rem;font-weight:800;font-variant-numeric:tabular-nums}',
     'html body #pt-settings-modal #pt-settings-sound{min-width:92px}',
     'html body #pt-settings-modal .pt-haptics-note{margin:-6px 0 12px;font-size:.66rem;line-height:1.4;color:var(--pt-text-muted);opacity:.85}',
-    'html body #pt-ios-taptic-label{position:fixed;right:0;bottom:0;width:44px;height:44px;opacity:0.01;pointer-events:none;z-index:1;margin:0;padding:0;overflow:hidden;appearance:auto;-webkit-appearance:switch}',
-    'html body #pt-ios-taptic-label input#pt-haptic-switch{position:fixed;right:0;bottom:0;width:44px;height:44px;margin:0;padding:0;border:0;opacity:0.01;pointer-events:none;z-index:1;appearance:auto;-webkit-appearance:switch}',
+    'html body input#pt-haptic-switch{position:fixed;top:0;left:0;width:44px;height:44px;opacity:0.01;pointer-events:none;z-index:-1;margin:0;padding:0;border:0;appearance:auto;-webkit-appearance:switch}',
+    'html body label#pt-haptic-touch-label{position:fixed;width:64px;height:64px;opacity:0.01;pointer-events:none;z-index:2147483646;border-radius:50%;transform:translate(-50%,-50%);margin:0;padding:0;touch-action:manipulation}',
+    'html body #pt-settings-modal label.pt-settings-btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-family:inherit;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}',
+    'html body #pt-settings-modal label.pt-settings-btn:hover{border-color:var(--pt-accent-primary)}',
+    'html body #pt-settings-modal label.pt-settings-btn:active{transform:scale(.98)}',
     '/* surprise theme, custom theme builder, profile and UI reset */',
     'html body #pt-settings-modal button.pt-settings-surprise{width:100%;min-width:0;margin-bottom:12px;padding:10px 14px;border-radius:12px;border:1px solid var(--pt-accent-border);background:linear-gradient(135deg,var(--pt-accent-soft),var(--pt-surface-2));color:var(--pt-accent-highlight);font-family:inherit;font-size:.84rem;font-weight:800;cursor:pointer;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
     'html body #pt-settings-modal button.pt-settings-surprise:hover{transform:translateY(-2px);border-color:var(--pt-accent-primary)}',
@@ -1119,7 +1122,8 @@ function soundVolume(){var v=parseInt(lsGet(VOLUME_KEY),10);if(!isFinite(v))v=80
 function soundEnabled(){return soundVolume()>0&&lsGet(SOUND_KEY)!=='off'}
 function soundScale(){return soundEnabled()?soundVolume()/100:0}
 function armSound(){
-  if(soundArmed)return;
+  /* Called again on every unlock gesture: iOS leaves the context suspended
+     until a physical tap, so the resume attempt must not be one-shot. */
   soundArmed=true;
   try{
     var AC=window.AudioContext||window.webkitAudioContext;
@@ -1220,6 +1224,9 @@ var HAPTICS_KEY='pt_haptics';
 function hapticsEnabled(){var v=lsGet(HAPTICS_KEY);return v===null||v===''||v==='on'}
 function vibrate(pattern){
   if(!hapticsEnabled())return false;
+  /* Chrome logs a console error when Vibration API is called before any real
+     user activation. Intro haptics on a fresh load must stay silent. */
+  if(!ptGestureRecent())return false;
   try{
     if(!navigator||typeof navigator.vibrate!=='function')return false;
     return navigator.vibrate?.(pattern)!==false;
@@ -1228,36 +1235,35 @@ function vibrate(pattern){
 /* iOS 17.4+ Safari/Chrome expose the Taptic Engine only when a real, sized
    switch control is activated synchronously inside a user gesture. WebKit skips
    display:none / 0x0 controls and drops taps delivered from setTimeout. */
-var ptTaptic=null,ptLastGesture=0;
+var ptTaptic=null,ptLastGesture=0,ptHapticOverlay=null,ptHapticPending=null,ptHapticOverlayBound=false;
 function ptGestureRecent(){return ptLastGesture>0&&(performance.now()-ptLastGesture)<10000}
 function ensureTapticSwitch(){
   if(ptTaptic)return ptTaptic;
   if(!document.body)return null;
-  var label=document.createElement('label');
-  label.id='pt-ios-taptic-label';
-  label.setAttribute('for','pt-haptic-switch');
-  label.setAttribute('aria-hidden','true');
-  label.style.cssText='position:fixed;right:0;bottom:0;width:44px;height:44px;opacity:0.01;pointer-events:none;z-index:1;margin:0;padding:0;overflow:hidden;appearance:auto;-webkit-appearance:switch';
+  /* WebKit's Taptic Engine requires a real, sized switch toggled by a trusted
+     touch. The input lives at 1% opacity (never display:none / 0x0). */
   var input=document.createElement('input');
   input.id='pt-haptic-switch';
   input.type='checkbox';
   input.setAttribute('switch','');
   input.tabIndex=-1;
   input.setAttribute('aria-hidden','true');
-  input.style.cssText='width:44px;height:44px;margin:0;padding:0;border:0;opacity:0.01;pointer-events:none;z-index:1;appearance:auto;-webkit-appearance:switch';
-  label.appendChild(input);
-  document.body.appendChild(label);
-  ptTaptic={label:label,input:input,clicks:0,inputClicks:0};
-  label.addEventListener('click',function(e){
-    if(e&&e.target!==label)return; /* count only our synchronous label.click() calls */
-    ptTaptic.clicks++;
-    window.__ptTapticClicks=(window.__ptTapticClicks||[]).concat(performance.now());
-  });
-  input.addEventListener('click',function(){
+  input.checked=false;
+  input.style.cssText='position:fixed;top:0;left:0;width:44px;height:44px;opacity:0.01;pointer-events:none;z-index:-1;margin:0;padding:0;border:0;-webkit-appearance:switch;appearance:auto';
+  document.body.appendChild(input);
+  ptTaptic={input:input,clicks:0,inputClicks:0};
+  input.addEventListener('click',function(e){
     ptTaptic.inputClicks++;
     window.__ptTapticInputClicks=(window.__ptTapticInputClicks||[]).concat(performance.now());
-  });
-  window.__ptTapticLabel=label;
+    window.__ptTapticTrustedClicks=(window.__ptTapticTrustedClicks||[]).concat({
+      trusted:!!(e&&e.isTrusted),target:e&&e.target&&e.target.id?e.target.id:'pt-haptic-switch',at:performance.now()
+    });
+  },true);
+  input.addEventListener('change',function(){
+    window.__ptTapticToggleCount=(window.__ptTapticToggleCount||0)+1;
+    /* Re-arm so every subsequent physical tap is a genuine toggle. */
+    input.checked=false;
+  },true);
   window.__ptHapticSwitch=input;
   return ptTaptic;
 }
@@ -1265,16 +1271,17 @@ function tapticBurst(count){
   if(!hapticsEnabled())return false;
   var box=ensureTapticSwitch();if(!box)return false;
   var n=Math.max(1,count||1);
-  /* No timers here: label.click() must stay inside the active gesture. */
+  /* No timers: programmatic switch toggles stay inside the active gesture for
+     Android/Vibration API. iOS ignores these, and receives native label taps. */
   for(var i=0;i<n;i++){
     try{box.input.checked=false}catch(e){}
-    try{box.label.click()}catch(e){}
+    try{box.input.click()}catch(e){}
     try{box.input.checked=false}catch(e){}
   }
   return true;
 }
-/* Android gets Vibration API pulses and the same real switch activation;
-   iOS WebKit only gets the switch path because navigator.vibrate is absent. */
+/* Android gets Vibration API pulses plus programmatic switch toggles; iOS gets
+   its Taptic Engine only from the trusted real <label for> taps below. */
 function hapticPattern(pattern,count){
   var vibrated=false,tapped=false;
   try{vibrated=vibrate(pattern)}catch(e){}
@@ -1283,7 +1290,7 @@ function hapticPattern(pattern,count){
 }
 var ptLastHaptic=0,ptLastHapticTarget=null;
 function ptGestureHaptic(e){
-  var t=e&&e.target&&e.target.closest?e.target.closest('.opt,button,[role="button"]'):null;
+  var t=e&&e.target&&e.target.closest?e.target.closest('.opt,button,[role="button"],a,a [role="button"]'):null;
   if(!t)return;
   var now=performance.now();
   /* Dedupe pointerdown/touchstart/click on the SAME control only; separate
@@ -1318,8 +1325,94 @@ if(document.addEventListener){
   document.addEventListener('touchstart',ptGestureHaptic,true);
   document.addEventListener('click',ptGestureHaptic,true);
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureTapticSwitch,{once:true});
-else ensureTapticSwitch();
+
+/* A 64px transparent <label for> follows the finger over controls. The real
+   finger therefore hits the native switch label (trusted touch => Taptic),
+   while the click handler forwards the action to the control underneath. */
+function ptIsTouchDevice(){
+  try{if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)return true}catch(e){}
+  try{return (navigator.maxTouchPoints||0)>0}catch(e){return false}
+}
+function ptHapticOverlayWanted(){return hapticsEnabled()&&ptIsTouchDevice()}
+function ptInteractiveTarget(el){
+  if(!el||!el.closest)return null;
+  var t=el.closest('.opt,button,[role="button"],a,[data-theme],[data-emoji],[data-font-scale],[data-fx-level],[data-daily-goal],label[for="pt-haptic-switch"]');
+  if(!t||t.id==='pt-haptic-touch-label'||t.id==='pt-haptic-switch')return null;
+  return t;
+}
+function ptResolveHapticTarget(x,y){
+  if(!ptHapticOverlay)return null;
+  var old=ptHapticOverlay.style.pointerEvents;
+  ptHapticOverlay.style.pointerEvents='none';
+  var el=document.elementFromPoint(x,y);
+  ptHapticOverlay.style.pointerEvents=old;
+  return ptInteractiveTarget(el);
+}
+function ptHideHapticOverlay(){
+  if(!ptHapticOverlay)return;
+  ptHapticOverlay.style.pointerEvents='none';
+  ptHapticOverlay.style.left='-100px';
+  ptHapticOverlay.style.top='-100px';
+  ptHapticPending=null;
+}
+function ptMoveHapticOverlay(x,y,target){
+  var o=ensureHapticOverlay();if(!o||!ptHapticOverlayWanted())return;
+  o.style.left=x+'px';o.style.top=y+'px';o.style.pointerEvents='auto';
+  ptHapticPending=target;
+}
+function ensureHapticOverlay(){
+  if(ptHapticOverlay)return ptHapticOverlay;
+  if(!document.body)return null;
+  ptHapticOverlay=document.createElement('label');
+  ptHapticOverlay.id='pt-haptic-touch-label';
+  ptHapticOverlay.htmlFor='pt-haptic-switch';
+  ptHapticOverlay.setAttribute('for','pt-haptic-switch');
+  ptHapticOverlay.setAttribute('aria-hidden','true');
+  ptHapticOverlay.style.cssText='position:fixed;left:-100px;top:-100px;width:64px;height:64px;opacity:0.01;pointer-events:none;z-index:2147483646;border-radius:50%;transform:translate(-50%,-50%);touch-action:manipulation;margin:0;padding:0';
+  document.body.appendChild(ptHapticOverlay);
+  window.__ptTapticLabel=ptHapticOverlay;
+  ptHapticOverlay.addEventListener('click',function(e){
+    var target=ptHapticPending&&ptHapticPending.isConnected?ptHapticPending:ptResolveHapticTarget(e.clientX,e.clientY);
+    var id=target&&target.id?target.id:'';
+    ptHapticPending=null;
+    if(target&&id!=='pt-haptic-switch'){
+      try{target.click()}catch(err){}
+    }
+    setTimeout(ptHideHapticOverlay,0);
+  },false);
+  ptHapticOverlay.addEventListener('touchend',function(e){
+    var t=e&&e.changedTouches&&e.changedTouches[0];
+    if(!t)return;
+    var target=ptResolveHapticTarget(t.clientX,t.clientY);
+    if(target)ptHapticPending=target;
+  },true);
+  ptHapticOverlay.addEventListener('touchcancel',ptHideHapticOverlay,true);
+  return ptHapticOverlay;
+}
+function ptTrackHapticTouch(x,y){
+  if(!ptHapticOverlayWanted()){ptHideHapticOverlay();return}
+  var target=ptResolveHapticTarget(x,y);
+  if(target)ptMoveHapticOverlay(x,y,target);
+  else ptHideHapticOverlay();
+}
+function bindHapticOverlay(){
+  if(ptHapticOverlayBound||!document.addEventListener)return;
+  ptHapticOverlayBound=true;
+  document.addEventListener('pointermove',function(e){ptTrackHapticTouch(e.clientX,e.clientY)},true);
+  document.addEventListener('pointerdown',function(e){ptTrackHapticTouch(e.clientX,e.clientY)},true);
+  document.addEventListener('touchstart',function(e){
+    var t=e&&e.touches&&e.touches[0];if(t)ptTrackHapticTouch(t.clientX,t.clientY);
+  },{capture:true,passive:true});
+  document.addEventListener('touchcancel',ptHideHapticOverlay,true);
+}
+function ptInitHaptics(){
+  ensureTapticSwitch();
+  ensureHapticOverlay();
+  if(!ptHapticOverlayWanted())ptHideHapticOverlay();
+  bindHapticOverlay();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ptInitHaptics,{once:true});
+else ptInitHaptics();
 function hapticsLabel(){
   var b=settingsModal&&settingsModal.querySelector('#pt-settings-haptics');
   if(!b)return;
@@ -1331,6 +1424,8 @@ function hapticsLabel(){
 function setHaptics(on){
   on=!!on;
   lsSet(HAPTICS_KEY,on?'on':'off');
+  ensureHapticOverlay();
+  if(!ptHapticOverlayWanted())ptHideHapticOverlay();
   hapticsLabel();
   if(on)PTHaptics.pulse();
 }
@@ -1399,14 +1494,93 @@ function introEase(p){return 1-Math.pow(1-introClamp(p,0,1),3)}
 function introPulse(t,c,w){return Math.max(0,1-Math.abs(t-c)/w)}
 function introFlicker(t,s){return 0.55+0.45*Math.abs(Math.sin(t*31+s*2.7)*Math.cos(t*17+s))}
 
+/* Startup and ⚡ Replay Intro share this exact audio player. A fresh page load
+   may create the AudioContext in 'suspended'; the pending cue is then flushed
+   by the first trusted unlock tap instead of being silently dropped. */
+var introAudioPending={},introAudioCalls=[],introSoundPill=null,introUnlockBound=false;
+function introSoundPillEl(){
+  if(introSoundPill&&introSoundPill.isConnected)return introSoundPill;
+  introSoundPill=introOverlay&&introOverlay.querySelector('#pt-intro-sound-pill');
+  return introSoundPill;
+}
+function introShowSoundPill(){
+  var p=introSoundPillEl();if(!p||!introActive||!soundEnabled())return;
+  p.hidden=false;p.removeAttribute('hidden');
+}
+function introHideSoundPill(){
+  var p=introSoundPillEl();if(!p)return;
+  p.hidden=true;p.setAttribute('hidden','');
+}
+function introSound(name){
+  /* single source of truth for the synthesized intro audio */
+  introAudioCalls.push(name);
+  window.__ptIntroAudio.calls=introAudioCalls;
+  try{
+    if(name==='charge')PTSound.introCharge();
+    else if(name==='impact')PTSound.introImpact();
+    else if(name==='reveal')PTSound.introReveal();
+  }catch(e){}
+}
+function introAudioUnlock(){
+  armSound();
+  if(audioCtx&&audioCtx.state==='suspended'&&typeof audioCtx.resume==='function'){
+    var p=audioCtx.resume();
+    if(p&&typeof p.then==='function')p.then(function(){
+      if(introActive&&audioCtx&&audioCtx.state!=='suspended')introAudioUnlock();
+    }).catch(function(){});
+  }
+  if(!audioCtx||audioCtx.state==='suspended'){
+    introShowSoundPill();
+    return false;
+  }
+  introHideSoundPill();
+  var queued=introAudioPending;
+  introAudioPending={};
+  window.__ptIntroAudio.pending=introAudioPending;
+  Object.keys(queued).forEach(function(name){if(queued[name])introSound(name)});
+  return true;
+}
+function introAudioPlay(name){
+  if(!soundEnabled()){introHideSoundPill();return false}
+  if(introAudioUnlock()){
+    introSound(name);
+    return true;
+  }
+  introAudioPending[name]=true;
+  window.__ptIntroAudio.pending=introAudioPending;
+  introShowSoundPill();
+  return false;
+}
+function introBindAudioUnlock(){
+  if(introUnlockBound)return;
+  introUnlockBound=true;
+  var unlock=function(e){
+    if(!introActive)return;
+    if(e&&e.type==='click'&&e.target&&e.target.id==='pt-intro-sound-pill')e.stopPropagation();
+    introAudioUnlock();
+  };
+  var opts={capture:true,passive:true};
+  if(window.addEventListener){
+    window.addEventListener('pointerdown',unlock,opts);
+    window.addEventListener('touchstart',unlock,opts);
+    window.addEventListener('click',unlock,opts);
+  }
+  if(introOverlay&&introOverlay.addEventListener){
+    introOverlay.addEventListener('pointerdown',unlock,true);
+    introOverlay.addEventListener('touchstart',unlock,true);
+    introOverlay.addEventListener('click',unlock,true);
+  }
+}
+window.__ptIntroAudio={play:introSound,calls:introAudioCalls,pending:introAudioPending};
+
 function introCue(name,t){
   if(!introFired||introFired[name])return;
   introFired[name]=t;
   window.__ptIntroEvents=introFired;
   try{
-    if(name==='charge'){PTHaptics.introCharge();PTSound.introCharge()}
-    else if(name==='impact'){PTHaptics.introImpact();PTSound.introImpact()}
-    else if(name==='reveal'){PTHaptics.introReveal();PTSound.introReveal()}
+    if(name==='charge'){PTHaptics.introCharge();introAudioPlay('charge')}
+    else if(name==='impact'){PTHaptics.introImpact();introAudioPlay('impact')}
+    else if(name==='reveal'){PTHaptics.introReveal();introAudioPlay('reveal')}
   }catch(e){}
 }
 function introStyles(){
@@ -1454,6 +1628,8 @@ function introStyles(){
     'html body #pt-intro-overlay .pt-intro-hero h1 .pt-intro-line{display:block}',
     'html body #pt-intro-overlay .pt-intro-hero h1 .pt-intro-accent{color:var(--pt-accent-primary);text-shadow:0 0 4px var(--pt-accent-primary),0 0 34px var(--pt-glow-1)}',
     'html body #pt-intro-overlay .pt-intro-sub{margin-top:16px;font-size:14px;font-weight:800;letter-spacing:.48em;text-indent:.48em;color:var(--pt-text-muted)}',
+    'html body #pt-intro-overlay .pt-intro-sound-pill{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:3;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 15px;border:1px solid var(--pt-accent-border);border-radius:999px;background:color-mix(in srgb,var(--pt-surface) 84%,transparent);box-shadow:0 10px 30px var(--pt-shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--pt-text);font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap;opacity:.92;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    'html body #pt-intro-overlay .pt-intro-sound-pill[hidden]{display:none!important}',
     'html body #pt-intro-overlay .pt-intro-arcs{position:absolute;inset:-34px -10px}',
     'html body #pt-intro-overlay .pt-intro-arcs svg{width:100%;height:100%;overflow:visible}',
     'html body #pt-intro-overlay .pt-intro-arc{fill:none;stroke:var(--pt-accent-highlight);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 7px var(--pt-accent-primary))}',
@@ -1523,6 +1699,7 @@ function ensureIntroOverlay(){
           '<path class="pt-intro-arc" d="M128 218 L186 238 L168 190 L232 216 L214 176 L278 206"></path>'+
           '<path class="pt-intro-arc pt-intro-white" d="M876 206 L820 232 L836 188 L772 218 L790 178 L726 208"></path>'+
           '<path class="pt-intro-arc" d="M452 18 L486 40 L472 62 L512 78"></path></svg></div></div>'+
+      '<button type="button" class="pt-intro-sound-pill" id="pt-intro-sound-pill" hidden>🔊 Tap for sound</button>'+
     '</div>';
   document.body.appendChild(introOverlay);
   var sparkBox=introOverlay.querySelector('#pt-intro-sparks'),html='';
@@ -1615,6 +1792,7 @@ function introFinish(){
   introActive=false;
   if(introRaf){cancelAnimationFrame(introRaf);introRaf=0}
   introCueTimers.forEach(clearTimeout);introCueTimers=[];
+  introHideSoundPill();
   if(introOverlay)introOverlay.hidden=true;
   introClearCurtain();
 }
@@ -1646,10 +1824,17 @@ function playIntro(force){
   }catch(e){introClearCurtain();return false}
   requestAnimationFrame(function(){requestAnimationFrame(introClearCurtain)});
   introFired={};window.__ptIntroEvents=introFired;
+  introAudioPending={};introAudioCalls=[];
+  window.__ptIntroAudio.pending=introAudioPending;
+  window.__ptIntroAudio.calls=introAudioCalls;
   introStart=performance.now();introActive=true;
   introCueTimers.forEach(clearTimeout);
-  introCueTimers=[setTimeout(function(){introCue('charge',0)},10),
-    setTimeout(function(){introCue('impact',0.60)},600),
+  introHideSoundPill();
+  introBindAudioUnlock();
+  /* Same player as Replay Intro: start immediately so an already-running
+     context produces sound at frame zero, not after the first animation tick. */
+  introCue('charge',0);
+  introCueTimers=[setTimeout(function(){introCue('impact',0.60)},600),
     setTimeout(function(){introCue('reveal',1.40)},1400)];
   introSeek(0);
   introRaf=requestAnimationFrame(introTick);
@@ -2904,7 +3089,7 @@ function openSettings(){
       '<button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-sound" aria-pressed="true"></button></span></div>'+
       '<div class="pt-settings-row"><span class="pt-settings-row-label">Haptics / Vibrations<small>Short tactile feedback on supported phones</small></span>'+
       '<span class="pt-settings-actions"><button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-haptics" aria-pressed="true"></button>'+
-      '<button type="button" class="pt-settings-btn" id="pt-settings-test-haptics">Test Haptics</button></span></div>'+
+      '<label for="pt-haptic-switch" role="button" tabindex="0" class="pt-settings-btn" id="pt-settings-test-haptics">Test Haptics</label></span></div>'+
       '<p class="pt-haptics-note">Works on Android &amp; iPhone (iOS 17.4+ Safari; requires System Haptics enabled in iOS Settings).</p>'+
       '<div class="pt-settings-row"><span class="pt-settings-row-label">Intro Animation<small>Smash-style Thunderbolt startup on the home page, once per browser session</small></span>'+
       '<span class="pt-settings-actions"><button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-intro" aria-pressed="true"></button>'+
@@ -2999,7 +3184,13 @@ function openSettings(){
     if(e.target.closest('#pt-settings-admin')){closeSettings();openAdmin();return}
     if(e.target.closest('#pt-settings-logout')){closeSettings();lock()}
   });
-  settingsKeyHandler=function(e){if(e.key==='Escape')closeSettings()};
+  settingsKeyHandler=function(e){
+    if(e.key==='Escape'){closeSettings();return}
+    if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.id==='pt-settings-test-haptics'){
+      e.preventDefault();
+      try{e.target.click()}catch(err){}
+    }
+  };
   document.addEventListener('keydown',settingsKeyHandler);
 }
 /* ---------- personalized greeting ---------- */
