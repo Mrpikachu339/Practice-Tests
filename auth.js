@@ -757,8 +757,8 @@ function injectCSS(){
     'html body #pt-settings-modal output#pt-settings-volume-val{min-width:38px;text-align:right;color:var(--pt-accent-secondary);font-size:.8rem;font-weight:800;font-variant-numeric:tabular-nums}',
     'html body #pt-settings-modal #pt-settings-sound{min-width:92px}',
     'html body #pt-settings-modal .pt-haptics-note{margin:-6px 0 12px;font-size:.66rem;line-height:1.4;color:var(--pt-text-muted);opacity:.85}',
-    'html body input#pt-haptic-switch{position:fixed;top:0;left:0;width:44px;height:44px;opacity:0.01;pointer-events:none;z-index:-1;margin:0;padding:0;border:0;appearance:auto;-webkit-appearance:switch}',
-    'html body label#pt-haptic-touch-label{position:fixed;width:64px;height:64px;opacity:0.01;pointer-events:none;z-index:2147483646;border-radius:50%;transform:translate(-50%,-50%);margin:0;padding:0;touch-action:manipulation}',
+    'html body input#pt-haptic-switch{pointer-events:none;position:fixed;top:0;left:0;width:28px;height:28px;opacity:0.001;z-index:-1;margin:0;padding:0;border:0;appearance:auto;-webkit-appearance:switch}',
+    'html body label#pt-haptic-label{pointer-events:none;position:fixed;top:0;left:0;width:28px;height:28px;opacity:0.001;z-index:-1;margin:0;padding:0}',
     'html body #pt-settings-modal label.pt-settings-btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-family:inherit;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}',
     'html body #pt-settings-modal label.pt-settings-btn:hover{border-color:var(--pt-accent-primary)}',
     'html body #pt-settings-modal label.pt-settings-btn:active{transform:scale(.98)}',
@@ -1447,13 +1447,14 @@ function vibrate(pattern){
 /* iOS 17.4+ Safari/Chrome expose the Taptic Engine only when a real, sized
    switch control is activated synchronously inside a user gesture. WebKit skips
    display:none / 0x0 controls and drops taps delivered from setTimeout. */
-var ptTaptic=null,ptLastGesture=0,ptHapticOverlay=null,ptHapticPending=null,ptHapticOverlayBound=false,isForwardingClick=false;
+var ptTaptic=null,ptLastGesture=0;
 function ptGestureRecent(){return ptLastGesture>0&&(performance.now()-ptLastGesture)<10000}
 function ensureTapticSwitch(){
   if(ptTaptic)return ptTaptic;
   if(!document.body)return null;
-  /* WebKit's Taptic Engine requires a real, sized switch toggled by a trusted
-     touch. The input lives at 1% opacity (never display:none / 0x0). */
+  /* WebKit's Taptic Engine needs a real, sized switch and label, but neither may
+     sit over the UI: both are non-interactive, 28x28, nearly transparent and
+     pushed behind the page. Physical taps land directly on their own controls. */
   var input=document.createElement('input');
   input.id='pt-haptic-switch';
   input.type='checkbox';
@@ -1461,9 +1462,17 @@ function ensureTapticSwitch(){
   input.tabIndex=-1;
   input.setAttribute('aria-hidden','true');
   input.checked=false;
-  input.style.cssText='position:fixed;top:0;left:0;width:44px;height:44px;opacity:0.01;pointer-events:none;z-index:-1;margin:0;padding:0;border:0;-webkit-appearance:switch;appearance:auto';
+  input.style.cssText='pointer-events:none;position:fixed;top:0;left:0;width:28px;height:28px;opacity:0.001;z-index:-1;margin:0;padding:0;border:0;-webkit-appearance:switch;appearance:auto';
+  var label=document.createElement('label');
+  label.id='pt-haptic-label';
+  label.htmlFor='pt-haptic-switch';
+  label.setAttribute('for','pt-haptic-switch');
+  label.setAttribute('aria-hidden','true');
+  label.tabIndex=-1;
+  label.style.cssText='pointer-events:none;position:fixed;top:0;left:0;width:28px;height:28px;opacity:0.001;z-index:-1;margin:0;padding:0';
   document.body.appendChild(input);
-  ptTaptic={input:input,clicks:0,inputClicks:0};
+  document.body.appendChild(label);
+  ptTaptic={input:input,label:label,clicks:0,inputClicks:0};
   input.addEventListener('click',function(e){
     ptTaptic.inputClicks++;
     window.__ptTapticInputClicks=(window.__ptTapticInputClicks||[]).concat(performance.now());
@@ -1473,10 +1482,11 @@ function ensureTapticSwitch(){
   },true);
   input.addEventListener('change',function(){
     window.__ptTapticToggleCount=(window.__ptTapticToggleCount||0)+1;
-    /* Re-arm so every subsequent physical tap is a genuine toggle. */
+    /* Re-arm so every subsequent label activation is a genuine toggle. */
     input.checked=false;
   },true);
   window.__ptHapticSwitch=input;
+  window.__ptHapticLabel=label;
   return ptTaptic;
 }
 function tapticBurst(count){
@@ -1500,23 +1510,33 @@ function hapticPattern(pattern,count){
   try{tapped=tapticBurst(count)}catch(e){}
   return vibrated||tapped;
 }
-var ptLastHaptic=0,ptLastHapticTarget=null;
-function ptGestureHaptic(e){
-  if(isForwardingClick)return; /* native label tap already supplied the pulse */
-  var t=e&&e.target&&e.target.closest?e.target.closest('.opt,button,[role="button"],a,a [role="button"]'):null;
-  if(!t)return;
+var ptLastHaptic=0,ptLastHapticTarget=null,ptLastTouchHaptic=0;
+function ptHapticInteractive(el){
+  return el&&el.closest?el.closest('.opt,button,[role="button"],a,a [role="button"],[data-theme],[data-emoji],[data-font-scale],[data-fx-level],[data-daily-goal],[data-ui-reset],[data-reset]'):null;
+}
+/* Passive, synchronous tap haptics: no forwarding layer, no preventDefault,
+   and nothing ever painted above the control the finger actually touches. */
+function ptPassiveHaptic(e){
   var now=performance.now();
-  /* Dedupe pointerdown/touchstart/click on the SAME control only; separate
-     targets must each keep their own synchronous haptic. */
-  if(t===ptLastHapticTarget&&now-ptLastHaptic<50)return;
+  ptLastGesture=now;
+  if(!hapticsEnabled())return;
+  var isTouch=!!e&&e.type==='touchstart';
+  /* The click synthesized after an iOS touch must not fire a second pulse. */
+  if(!isTouch&&ptLastTouchHaptic&&now-ptLastTouchHaptic<800)return;
+  var t=e&&e.target?ptHapticInteractive(e.target):null;
+  if(!t)return;
+  if(t===ptLastHapticTarget&&now-ptLastHaptic<60)return;
   ptLastHaptic=now;ptLastHapticTarget=t;
-  try{PTHaptics.tap()}catch(err){}
+  if(isTouch)ptLastTouchHaptic=now;
+  var hapticLabel=ptTaptic&&ptTaptic.label?ptTaptic.label:document.getElementById('pt-haptic-label');
+  if(hapticLabel){try{hapticLabel.click()}catch(err){}}
+  try{if(navigator&&typeof navigator.vibrate==='function')navigator.vibrate?.([8])}catch(err){}
 }
 if(document.addEventListener){
   document.addEventListener('pointerdown',function(){ptLastGesture=performance.now()},true);
-  document.addEventListener('touchstart',function(){ptLastGesture=performance.now()},true);
+  document.addEventListener('touchstart',function(){ptLastGesture=performance.now()},{capture:true,passive:true});
   document.addEventListener('keydown',function(){ptLastGesture=performance.now()},true);
-  document.addEventListener('click',function(){ptLastGesture=performance.now()},true);
+  document.addEventListener('click',function(){ptLastGesture=performance.now()},{capture:true,passive:true});
 }
 var PTHaptics={
   correct:function(){return hapticPattern([12,35,18],2)},
@@ -1534,111 +1554,14 @@ var PTHaptics={
 };
 window.PTHaptics=PTHaptics;
 if(document.addEventListener){
-  document.addEventListener('pointerdown',ptGestureHaptic,true);
-  document.addEventListener('touchstart',ptGestureHaptic,true);
-  document.addEventListener('click',ptGestureHaptic,true);
+  document.addEventListener('touchstart',ptPassiveHaptic,{capture:true,passive:true});
+  document.addEventListener('click',ptPassiveHaptic,{capture:true,passive:true});
 }
 
-/* A 64px transparent <label for> follows the finger over controls. The real
-   finger therefore hits the native switch label (trusted touch => Taptic),
-   while the click handler forwards the action to the control underneath. */
-function ptIsTouchDevice(){
-  try{if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)return true}catch(e){}
-  try{return (navigator.maxTouchPoints||0)>0}catch(e){return false}
-}
-function ptHapticOverlayWanted(){return hapticsEnabled()&&ptIsTouchDevice()&&!window.__ptIntroActive}
-function ptInteractiveTarget(el){
-  if(!el||!el.closest)return null;
-  /* Text entry and the native Test Haptics label must receive the real first
-     tap directly — no transparent label interception. */
-  if(el.closest('input,textarea,select,label[for="pt-haptic-switch"]'))return null;
-  var t=el.closest('.opt,button,[role="button"],a,[data-theme],[data-emoji],[data-font-scale],[data-fx-level],[data-daily-goal]');
-  if(!t||t.id==='pt-haptic-touch-label'||t.id==='pt-haptic-switch')return null;
-  return t;
-}
-function ptResolveHapticTarget(x,y){
-  if(!ptHapticOverlay)return null;
-  var old=ptHapticOverlay.style.pointerEvents;
-  ptHapticOverlay.style.pointerEvents='none';
-  var el=document.elementFromPoint(x,y);
-  ptHapticOverlay.style.pointerEvents=old;
-  return ptInteractiveTarget(el);
-}
-function ptHideHapticOverlay(){
-  if(!ptHapticOverlay)return;
-  ptHapticOverlay.style.pointerEvents='none';
-  ptHapticOverlay.style.left='-100px';
-  ptHapticOverlay.style.top='-100px';
-  ptHapticPending=null;
-}
-function ptMoveHapticOverlay(x,y,target){
-  var o=ensureHapticOverlay();if(!o||!ptHapticOverlayWanted())return;
-  o.style.left=x+'px';o.style.top=y+'px';o.style.pointerEvents='auto';
-  ptHapticPending=target;
-}
-function ensureHapticOverlay(){
-  if(ptHapticOverlay)return ptHapticOverlay;
-  if(!document.body)return null;
-  ptHapticOverlay=document.createElement('label');
-  ptHapticOverlay.id='pt-haptic-touch-label';
-  ptHapticOverlay.htmlFor='pt-haptic-switch';
-  ptHapticOverlay.setAttribute('for','pt-haptic-switch');
-  ptHapticOverlay.setAttribute('aria-hidden','true');
-  ptHapticOverlay.style.cssText='position:fixed;left:-100px;top:-100px;width:64px;height:64px;opacity:0.01;pointer-events:none;z-index:2147483646;border-radius:50%;transform:translate(-50%,-50%);touch-action:manipulation;margin:0;padding:0';
-  document.body.appendChild(ptHapticOverlay);
-  window.__ptTapticLabel=ptHapticOverlay;
-  ptHapticOverlay.addEventListener('click',function(e){
-    if(isForwardingClick)return;
-    var cached=ptHapticPending&&ptHapticPending.isConnected?ptHapticPending:null;
-    var x=e&&e.clientX||0,y=e&&e.clientY||0;
-    ptHapticPending=null;
-    isForwardingClick=true;
-    /* Drop the transparent label for this one forwarded click so it cannot
-       swallow or re-trigger the action underneath. */
-    var old=ptHapticOverlay.style.pointerEvents;
-    ptHapticOverlay.style.pointerEvents='none';
-    var target=ptResolveHapticTarget(x,y)||cached;
-    if(target&&target.id!=='pt-haptic-switch'){
-      try{target.click()}catch(err){}
-    }
-    ptHapticOverlay.style.pointerEvents=old;
-    /* Ready again on the very next frame: the next physical tap vibrates and
-       forwards in one step instead of needing a second tap. */
-    var restore=function(){ptHideHapticOverlay();isForwardingClick=false};
-    if(window.requestAnimationFrame)requestAnimationFrame(restore);
-    else if(window.Promise)Promise.resolve().then(restore);
-    else restore();
-  },false);
-  ptHapticOverlay.addEventListener('touchend',function(e){
-    var t=e&&e.changedTouches&&e.changedTouches[0];
-    if(!t)return;
-    var target=ptResolveHapticTarget(t.clientX,t.clientY);
-    if(target)ptHapticPending=target;
-  },true);
-  ptHapticOverlay.addEventListener('touchcancel',ptHideHapticOverlay,true);
-  return ptHapticOverlay;
-}
-function ptTrackHapticTouch(x,y){
-  if(!ptHapticOverlayWanted()){ptHideHapticOverlay();return}
-  var target=ptResolveHapticTarget(x,y);
-  if(target)ptMoveHapticOverlay(x,y,target);
-  else ptHideHapticOverlay();
-}
-function bindHapticOverlay(){
-  if(ptHapticOverlayBound||!document.addEventListener)return;
-  ptHapticOverlayBound=true;
-  document.addEventListener('pointermove',function(e){ptTrackHapticTouch(e.clientX,e.clientY)},true);
-  document.addEventListener('pointerdown',function(e){ptTrackHapticTouch(e.clientX,e.clientY)},true);
-  document.addEventListener('touchstart',function(e){
-    var t=e&&e.touches&&e.touches[0];if(t)ptTrackHapticTouch(t.clientX,t.clientY);
-  },{capture:true,passive:true});
-  document.addEventListener('touchcancel',ptHideHapticOverlay,true);
-}
+/* The hidden switch/label pair above is the only haptic plumbing. Every tap is
+   handled passively by ptPassiveHaptic, so no overlay can steal the first tap. */
 function ptInitHaptics(){
   ensureTapticSwitch();
-  ensureHapticOverlay();
-  if(!ptHapticOverlayWanted())ptHideHapticOverlay();
-  bindHapticOverlay();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ptInitHaptics,{once:true});
 else ptInitHaptics();
@@ -1653,8 +1576,6 @@ function hapticsLabel(){
 function setHaptics(on){
   on=!!on;
   lsSet(HAPTICS_KEY,on?'on':'off');
-  ensureHapticOverlay();
-  if(!ptHapticOverlayWanted())ptHideHapticOverlay();
   hapticsLabel();
   if(on)PTHaptics.pulse();
 }
