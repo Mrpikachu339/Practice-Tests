@@ -759,6 +759,9 @@ function injectCSS(){
     'html body #pt-settings-modal .pt-haptics-note{margin:-6px 0 12px;font-size:.66rem;line-height:1.4;color:var(--pt-text-muted);opacity:.85}',
     'html body input#pt-haptic-switch{pointer-events:none;position:fixed;top:0;left:0;width:28px;height:28px;opacity:0.001;z-index:-1;margin:0;padding:0;border:0;appearance:auto;-webkit-appearance:switch}',
     'html body label#pt-haptic-label{pointer-events:none;position:fixed;top:0;left:0;width:28px;height:28px;opacity:0.001;z-index:-1;margin:0;padding:0}',
+    /* Inline native Taptic labels live inside the tapped control itself. They
+       never create a box or an overlay, so the finger reaches the real button. */
+    'html body label.pt-native-haptic-lbl{display:contents;cursor:inherit}',
     'html body #pt-settings-modal label.pt-settings-btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-family:inherit;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}',
     'html body #pt-settings-modal label.pt-settings-btn:hover{border-color:var(--pt-accent-primary)}',
     'html body #pt-settings-modal label.pt-settings-btn:active{transform:scale(.98)}',
@@ -1504,7 +1507,14 @@ function tapticBurst(count){
 }
 /* Android gets Vibration API pulses plus programmatic switch toggles; iOS gets
    its Taptic Engine only from the trusted real <label for> taps below. */
+var ptLastPatternKey='',ptLastPatternAt=0;
 function hapticPattern(pattern,count){
+  /* Some test pages call both PTSound.correct() and PTHaptics.correct() for one
+     answer. Collapse the identical back-to-back pattern into one cue so the
+     vibration stays in lockstep with the sound instead of double-firing. */
+  var key=String(pattern)+'|'+count,now=(window.performance&&performance.now)?performance.now():Date.now();
+  if(ptLastPatternKey===key&&now-ptLastPatternAt<90)return true;
+  ptLastPatternKey=key;ptLastPatternAt=now;
   var vibrated=false,tapped=false;
   try{vibrated=vibrate(pattern)}catch(e){}
   try{tapped=tapticBurst(count)}catch(e){}
@@ -1558,10 +1568,88 @@ if(document.addEventListener){
   document.addEventListener('click',ptPassiveHaptic,{capture:true,passive:true});
 }
 
+/* ---------- inline native switch labels (zero overlay, zero forwarding) -----
+   iOS WebKit only fires the Taptic Engine for a trusted physical tap that
+   lands on <label for=pt-haptic-switch>. Wrapping a control's own children in
+   such a label (display:contents) means the same finger tap also bubbles into
+   the real button/.opt handler. Nothing is painted above the control and no
+   click is synthesized or redirected. */
+function ptWrapNativeChildren(el){
+  if(!el||el.nodeType!==1)return false;
+  if(el.id==='pt-haptic-switch'||el.id==='pt-haptic-label')return false;
+  try{if(el.querySelector('input,select,textarea,label'))return false}catch(e){}
+  if(!el.childNodes||!el.childNodes.length)return false;
+  var label=document.createElement('label');
+  label.className='pt-native-haptic-lbl';
+  label.style.cssText='display:contents;cursor:inherit';
+  if(hapticsEnabled())label.setAttribute('for','pt-haptic-switch');
+  while(el.firstChild)label.appendChild(el.firstChild);
+  el.appendChild(label);
+  window.__ptNativeHapticWrapped=(window.__ptNativeHapticWrapped||0)+1;
+  return true;
+}
+function bindNativeSwitchLabels(root){
+  if(!root)return 0;
+  var list=[];
+  try{
+    if(root.nodeType===1&&root.matches&&root.matches('button,.opt'))list.push(root);
+    if(root.querySelectorAll)list=list.concat(Array.prototype.slice.call(root.querySelectorAll('button,.opt')));
+  }catch(e){}
+  var n=0;
+  for(var i=0;i<list.length;i++)if(ptWrapNativeChildren(list[i]))n++;
+  if(n)ptSyncNativeHapticLabels();
+  return n;
+}
+function ptSyncNativeHapticLabels(){
+  var on=hapticsEnabled(),n=0;
+  var labels=document.querySelectorAll?document.querySelectorAll('label.pt-native-haptic-lbl'):[];
+  for(var i=0;i<labels.length;i++){
+    try{
+      if(on)labels[i].setAttribute('for','pt-haptic-switch');
+      else labels[i].removeAttribute('for');
+      n++;
+    }catch(e){}
+  }
+  window.__ptNativeHapticLabels=n;
+  return n;
+}
+function ptNativeHapticObserver(){
+  if(window.__ptNativeHapticObserver||!window.MutationObserver||!document.body)return;
+  var mo=new MutationObserver(function(records){
+    var added=0;
+    for(var i=0;i<records.length;i++){
+      var nodes=records[i].addedNodes;
+      for(var j=0;j<nodes.length;j++){
+        var node=nodes[j];
+        if(!node||node.nodeType!==1)continue;
+        if(node.classList&&node.classList.contains('pt-native-haptic-lbl'))continue;
+        if(node.id==='pt-haptic-switch'||node.id==='pt-haptic-label')continue;
+        added+=bindNativeSwitchLabels(node);
+      }
+      /* Async textContent updates (hub chips) replace children after mount;
+         re-wrap those controls too so their next tap stays native. */
+      var target=records[i].target;
+      if(target&&target.nodeType===1&&target.matches&&target.matches('button,.opt')){
+        var hasLabel=false,kids=target.children;
+        for(var k=0;k<kids.length;k++){
+          if(kids[k].classList&&kids[k].classList.contains('pt-native-haptic-lbl')){hasLabel=true;break}
+        }
+        if(!hasLabel)added+=ptWrapNativeChildren(target);
+      }
+    }
+    if(added)ptSyncNativeHapticLabels();
+  });
+  mo.observe(document.body,{childList:true,subtree:true});
+  window.__ptNativeHapticObserver=mo;
+}
+
 /* The hidden switch/label pair above is the only haptic plumbing. Every tap is
    handled passively by ptPassiveHaptic, so no overlay can steal the first tap. */
 function ptInitHaptics(){
   ensureTapticSwitch();
+  bindNativeSwitchLabels(document.body);
+  ptSyncNativeHapticLabels();
+  ptNativeHapticObserver();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ptInitHaptics,{once:true});
 else ptInitHaptics();
@@ -1576,6 +1664,9 @@ function hapticsLabel(){
 function setHaptics(on){
   on=!!on;
   lsSet(HAPTICS_KEY,on?'on':'off');
+  /* Inline native labels stop linking to the switch the instant Haptics is
+     off, so a physical tap can no longer flip #pt-haptic-switch. */
+  ptSyncNativeHapticLabels();
   hapticsLabel();
   if(on)PTHaptics.pulse();
 }
@@ -2051,7 +2142,11 @@ function playIntro(force){
       introGateBound=true;
       var launchFromGate=function(e){
         if(e&&e.stopPropagation)e.stopPropagation();
-        if(e&&e.preventDefault)e.preventDefault();
+        /* A tap on the inline native label must keep its default activation so
+           iOS receives the trusted switch toggle on tap #1. The button itself
+           is type=button, so skipping preventDefault here is harmless. */
+        var nativeLabel=e&&e.target&&e.target.closest?e.target.closest('.pt-native-haptic-lbl'):null;
+        if(!nativeLabel&&e&&e.preventDefault)e.preventDefault();
         if(!introGateActive)return;
         introGateActive=false;
         if(gate)gate.hidden=true;
