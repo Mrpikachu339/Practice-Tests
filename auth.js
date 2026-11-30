@@ -90,42 +90,44 @@ var THEME_CATEGORIES=[
   {label:'Anime & Fun',ids:['spiderverse','edgerunner','demonslayer','naruto','sith','sakura','synthwave','forest','bigpoop','goldenhour']}
 ];
 var CUSTOM_THEME_CAT='MY CUSTOM THEMES';
-/* Ultra-low-opacity, pure-CSS background textures. Every built-in theme gets a
-   unique background-image value (alpha 0.035–0.06) layered above the ambient
-   glows; the Background Patterns toggle simply removes this first layer. */
-function ptThemePattern(id,size,body){
-  var svg='<svg xmlns=\'http://www.w3.org/2000/svg\' width=\''+size+'\' height=\''+size+'\' viewBox=\'0 0 '+size+' '+size+'\'><g fill=\'none\' stroke-linejoin=\'round\' opacity=\'.055\'>'+body+'</g></svg>';
+/* Rich, unmistakable, multi-element SVG artwork for all 27 themes. Each tile
+   carries its own theme id, so no two background-image values can collide.
+   Opacity stays in the 0.10–0.16 band behind high-contrast surface cards. */
+function ptThemePattern(id,size,body,opacity){
+  var o=opacity||'.14';
+  var svg='<svg xmlns=\'http://www.w3.org/2000/svg\' width=\''+size+'\' height=\''+size+'\' viewBox=\'0 0 '+size+' '+size+'\' data-pt-theme="'+id+'"><g fill=\'none\' stroke-linejoin=\'round\' stroke-linecap=\'round\' opacity=\''+o+'\'>'+body+'</g></svg>';
   return 'url(\"data:image/svg+xml,'+svg.replace(/#/g,'%23').replace(/"/g,'%22').replace(/</g,'%3C').replace(/>/g,'%3E')+'\")';
 }
 var THEME_PATTERNS={
-  ember:ptThemePattern('ember',32,'<path d="M3 12q5-8 6-3t-3 5q6-2 9-9-2 10-8 13-4 2-4-6" stroke="#ff5544" stroke-width="1.2"/><path d="M20 20q5-7 6-2t-2 4q5-1 7-7" stroke="#ff9955" stroke-width="1"/><path d="M0 29q8-6 16 0t16 0" stroke="#ffcc66" stroke-width=".8"/>'),
-  midnight:ptThemePattern('midnight',40,'<path d="M0 0h40v40H0zM0 20h40M20 0v40M0 10h40M0 30h40M10 0v40M30 0v40" stroke="#8899ff" stroke-width=".8"/><path d="M0 40L40 0" stroke="#44ccff" stroke-width=".7"/>'),
-  light:ptThemePattern('light',24,'<circle cx="6" cy="6" r="1.1" fill="#3355cc" stroke="none"/><circle cx="18" cy="6" r="1.1" fill="#3355cc" stroke="none"/><circle cx="6" cy="18" r="1.1" fill="#3355cc" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="#3355cc" stroke="none"/><path d="M0 12h24M12 0v24" stroke="#7799bb" stroke-width=".5"/>'),
-  minimal:ptThemePattern('minimal',14,'<path d="M3 0v14M10 0v14" stroke="#ffffff" stroke-width="1"/>'),
-  nordic:ptThemePattern('nordic',32,'<path d="M8 1l7 4v8L8 17 1 13V5zM24 1l7 4v8l-7 4-7-4V5zM16 17l7 4v8l-7 4-7-4v-8z" stroke="#77ddff" stroke-width="1"/><path d="M8 1v16M1 5l7 4 7-4M24 1v16M17 5l7 4 7-4M16 17v16M9 21l7 4 7-4" stroke="#99ffee" stroke-width=".6"/>'),
-  'shades-red':ptThemePattern('shades-red',28,'<path d="M-4 8L10-6M-2 18L18-2M2 28L28 2M10 32L32 10M20 34L34 20" stroke="#ff4444" stroke-width="1.1"/><path d="M-4 14L4 6M24 36L36 24" stroke="#ffaa66" stroke-width=".8"/>'),
-  'shades-blue':ptThemePattern('shades-blue',30,'<path d="M15 1l13 7v14l-13 7-13-7V8zM15 1v14M2 8l13 7 13-7M15 15v14" stroke="#66aaff" stroke-width=".9"/><path d="M15 1L2 8M15 15L2 8M15 15l13-7M15 29l13-7" stroke="#aaccff" stroke-width=".6"/>'),
-  'shades-green':ptThemePattern('shades-green',32,'<path d="M0 0l16 16L0 32M32 0L16 16l16 16M8 0l16 16L8 32M24 0L8 16l16 16" stroke="#44dd77" stroke-width=".8"/>'),
-  'shades-purple':ptThemePattern('shades-purple',30,'<path d="M0 8l8-8 8 8-8 8zM16 8l8-8 8 8-8 8zM8 16l8-8 8 8-8 8zM-8 16l8-8 8 8-8 8zM24 16l8-8 8 8-8 8zM8 24l8-8 8 8-8 8z" stroke="#bb88ff" stroke-width=".8"/>'),
-  'shades-orange':ptThemePattern('shades-orange',36,'<path d="M0 6q9-6 18 0t18 0M0 14q9-6 18 0t18 0M0 22q9-6 18 0t18 0M0 30q9-6 18 0t18 0M0 36q9-6 18 0t18 0" stroke="#ff9933" stroke-width=".9"/>'),
-  'shades-pink':ptThemePattern('shades-pink',28,'<path d="M0 8q7-6 14 0t14 0M0 14q7-6 14 0t14 0M0 20q7-6 14 0t14 0M0 26q7-6 14 0t14 0" stroke="#ff66aa" stroke-width=".8"/><path d="M0 4q7 5 14 0t14 0M0 30q7 5 14 0t14 0" stroke="#ffbbdd" stroke-width=".6"/>'),
-  amongus:ptThemePattern('amongus',32,'<path d="M16 1l13 7v16l-13 7L3 24V8zM16 1v30M3 8l13 7 13-7M3 24l13-7 13 7" stroke="#66ccff" stroke-width="1"/><circle cx="16" cy="16" r="3" stroke="#ff6666" stroke-width="1"/>'),
-  persona5:ptThemePattern('persona5',36,'<path d="M2 34V12q0-10 16-10t16 10v22M8 34V14q0-6 8-6t8 6v20M0 34h36" stroke="#ff3355" stroke-width="1"/><path d="M18 2v30" stroke="#ffcc44" stroke-width=".7"/>'),
-  gta6:ptThemePattern('gta6',40,'<path d="M4 4l8 8-8 8M16 4l8 8-8 8M4 20l8 8-8 8M16 20l8 8-8 8" stroke="#ff8844" stroke-width="1"/><path d="M8 4v16M20 4v16M8 20v16M20 20v16M10 8h4M22 8h4M10 24h4M22 24h4" stroke="#ffcc66" stroke-width=".7"/>'),
-  vicecity:ptThemePattern('vicecity',32,'<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6zM24 16l1.6 4.4L30 22l-4.4 1.6L24 28l-1.6-4.4L18 22l4.4-1.6zM14 22l1.2 3.3L18.5 26.5l-3.3 1.2L14 31l-1.2-3.3-3.3-1.2 3.3-1.2z" stroke="#ff55cc" stroke-width=".8"/><circle cx="24" cy="7" r="1.5" fill="#44dddd" stroke="none"/><circle cx="7" cy="25" r="1.5" fill="#44dddd" stroke="none"/>'),
-  minecraft:ptThemePattern('minecraft',32,'<path d="M0 0h14v8H8v8H0zM16 0h16v16h-8v-8h-8zM0 18h8v14H0zM10 18h22v14H10z" stroke="#44cc66" stroke-width="1"/><path d="M0 8h8M16 16h8M10 32v-8" stroke="#88ff99" stroke-width=".7"/>'),
-  zelda:ptThemePattern('zelda',34,'<path d="M2 6l15 26L32 6zM2 6h30M9.5 19h15" stroke="#44ddcc" stroke-width="1.1"/><path d="M17 6v26M9.5 19l7.5-13 7.5 13" stroke="#ffcc44" stroke-width=".8"/>'),
-  spiderverse:ptThemePattern('spiderverse',36,'<circle cx="18" cy="18" r="14" stroke="#ff4455" stroke-width="1.2"/><path d="M18 4v28M4 18h28" stroke="#44ccdd" stroke-width="1"/><path d="M8 8l20 20M28 8L8 28" stroke="#cc66ff" stroke-width=".8"/>'),
-  edgerunner:ptThemePattern('edgerunner',34,'<path d="M4 4h10v6h6v6h10M4 30h8v-6h6v-6h12M26 4v6M8 30v-6" stroke="#ffcc33" stroke-width="1"/><circle cx="14" cy="10" r="2" stroke="#33ddcc" stroke-width=".8"/><circle cx="18" cy="18" r="2" stroke="#33ddcc" stroke-width=".8"/>'),
-  demonslayer:ptThemePattern('demonslayer',34,'<circle cx="7" cy="7" r="1.2" fill="#22cc88" stroke="none"/><circle cx="17" cy="7" r="1.2" fill="#22cc88" stroke="none"/><circle cx="27" cy="7" r="1.2" fill="#22cc88" stroke="none"/><circle cx="7" cy="17" r="1.2" fill="#22cc88" stroke="none"/><circle cx="17" cy="17" r="1.2" fill="#22cc88" stroke="none"/><circle cx="27" cy="17" r="1.2" fill="#22cc88" stroke="none"/><circle cx="7" cy="27" r="1.2" fill="#22cc88" stroke="none"/><circle cx="17" cy="27" r="1.2" fill="#22cc88" stroke="none"/><circle cx="27" cy="27" r="1.2" fill="#22cc88" stroke="none"/>'),
-  naruto:ptThemePattern('naruto',44,'<path d="M22 22m0-3a3 3 0 1 1-.1 0m3 6a6 6 0 1 0-.1 0m6 9a9 9 0 1 1-.1 0m9 12a12 12 0 1 0-.1 0" stroke="#ff8833" stroke-width="1"/><path d="M0 22h11M33 22h11" stroke="#44bbff" stroke-width=".8"/>'),
-  sith:ptThemePattern('sith',38,'<path d="M0 0h38v38H0z" stroke="#cc3333" stroke-width=".8"/><path d="M19 0v38M0 19h38M19 0L6 19l13 19 13-19z" stroke="#aa55ff" stroke-width=".8"/><circle cx="19" cy="19" r="6" stroke="#ff5555" stroke-width=".9"/>'),
-  sakura:ptThemePattern('sakura',36,'<path d="M18 18q-9-12-3-14 6-1 3 10 3-11 9-7 4 5-9 11 11-2 12 4 0 6-12 0 9 8 3 12-6 3-3-9-3 12-9 7-4-5 9-11-11 2-12-4 0-6 12 0z" stroke="#ff5599" stroke-width=".9"/><circle cx="18" cy="18" r="2.5" stroke="#ff99bb" stroke-width=".8"/>'),
-  goldenhour:ptThemePattern('goldenhour',40,'<circle cx="20" cy="20" r="6" stroke="#ffcc44" stroke-width="1"/><path d="M20 0v10M20 30v10M0 20h10M30 20h10M6 6l7 7M27 27l7 7M34 6l-7 7M13 27l-7 7" stroke="#ff9955" stroke-width=".8"/>'),
-  synthwave:ptThemePattern('synthwave',40,'<path d="M0 39h40M0 31h40M0 23h40M20 0L6 40M20 0l14 40" stroke="#ff44cc" stroke-width=".9"/><path d="M0 15h40" stroke="#22dddd" stroke-width=".7"/>'),
-  forest:ptThemePattern('forest',36,'<path d="M2 2q14 2 14 14Q2 15 2 2M18 2q14 1 14 14Q18 16 18 2M18 18q14-1 14-14Q32 18 18 18M18 18q-1 14-14 14Q4 18 18 18" stroke="#33cc88" stroke-width="1"/>'),
-  bigpoop:ptThemePattern('bigpoop',42,'<circle cx="6" cy="7" r=".9" fill="#ffaa44" stroke="none"/><circle cx="18" cy="4" r=".7" fill="#ffdd88" stroke="none"/><circle cx="31" cy="9" r="1" fill="#ffaa44" stroke="none"/><circle cx="10" cy="19" r=".6" fill="#bb7700" stroke="none"/><circle cx="23" cy="17" r=".9" fill="#ffdd88" stroke="none"/><circle cx="36" cy="21" r=".7" fill="#ffaa44" stroke="none"/><circle cx="5" cy="32" r=".8" fill="#ffdd88" stroke="none"/><circle cx="17" cy="29" r=".6" fill="#bb7700" stroke="none"/><circle cx="29" cy="34" r="1" fill="#ffaa44" stroke="none"/><path d="M13 11h4M15 9v4M27 27h4M29 25v4" stroke="#ffcc66" stroke-width=".7"/>')
+  ember:ptThemePattern('ember',48,'<path d="M10 38c-8-8-3-15-1-22 2 6 6 8 5 13 4-3 6-8 5-14 8 9 11 17 5 24-3 4-10 5-14-1z" fill="#ff5a3c" stroke="none"/><path d="M31 40c-5-6-2-11 0-16 1 4 4 6 3 10 3-2 4-6 3-10 5 7 6 13 2 17-2 2-6 3-8-1z" fill="#ffb347" stroke="none"/><circle cx="6" cy="8" r="1.4" fill="#ffcc66" stroke="none"/><circle cx="40" cy="12" r="1" fill="#ff7744" stroke="none"/><path d="M0 44q12-5 24 0t24 0" stroke="#ff8a3d" stroke-width="1.2"/>','.15'),
+  midnight:ptThemePattern('midnight',64,'<path d="M44 6a16 16 0 1 0 12 26A18 18 0 0 1 44 6z" fill="#8fb6ff" stroke="none"/><path d="M12 10l1.6 4.4L18 16l-4.4 1.6L12 22l-1.6-4.4L6 16l4.4-1.6z" fill="#cfe4ff" stroke="none"/><circle cx="30" cy="8" r="1.2" fill="#ffffff" stroke="none"/><circle cx="52" cy="44" r="1.4" fill="#7dd3fc" stroke="none"/><path d="M0 50q8-5 16 0t16 0 16 0 16 0M0 58q8-5 16 0t16 0 16 0 16 0" stroke="#5b8cff" stroke-width="1"/>','.14'),
+  light:ptThemePattern('light',40,'<circle cx="30" cy="10" r="5" fill="#fbbf24" stroke="none"/><path d="M30 1v4M30 15v4M21 10h4M35 10h4M24 4l3 3M33 13l3 3M36 4l-3 3M27 13l-3 3" stroke="#f59e0b" stroke-width="1"/><circle cx="7" cy="7" r="1.2" fill="#3b82f6" stroke="none"/><circle cx="20" cy="7" r="1.2" fill="#3b82f6" stroke="none"/><circle cx="7" cy="20" r="1.2" fill="#3b82f6" stroke="none"/><path d="M0 33h40M33 0v40" stroke="#94a3b8" stroke-width=".8"/>','.10'),
+  minimal:ptThemePattern('minimal',32,'<path d="M0 0h32v32H0zM0 16h32M16 0v32" stroke="#ffffff" stroke-width=".7"/><rect x="10" y="10" width="12" height="12" fill="none" stroke="#ffffff" stroke-width="1"/>','.12'),
+  synthwave:ptThemePattern('synthwave',64,'<circle cx="32" cy="26" r="14" fill="#ec4899" stroke="none"/><path d="M18 26h28M18 31h28M18 36h28" stroke="#0d0618" stroke-width="2"/><path d="M0 44h64M0 52h64M0 60h64M32 40L8 64M32 40l24 24M32 40L20 64M32 40l12 24" stroke="#22d3ee" stroke-width="1"/>','.15'),
+  forest:ptThemePattern('forest',56,'<path d="M8 48C6 32 14 20 28 14C26 30 20 42 8 48z" fill="#34d399" stroke="none"/><path d="M48 48C50 32 42 20 28 14C30 30 36 42 48 48z" fill="#10b981" stroke="none"/><path d="M28 14v34M24 30h8M24 40h8" stroke="#6ee7b7" stroke-width="1"/><circle cx="10" cy="10" r="1.4" fill="#fbbf24" stroke="none"/>','.14'),
+  bigpoop:ptThemePattern('bigpoop',56,'<rect x="5" y="6" width="18" height="18" rx="2" fill="#f59e0b" stroke="none"/><path d="M14 10a4 4 0 1 0 3 7l-3 4" stroke="#3f281c" stroke-width="2"/><circle cx="17" cy="13" r="1.4" fill="#3f281c" stroke="none"/><circle cx="42" cy="14" r="8" fill="#facc15" stroke="none"/><path d="M42 10v8M38 14h8" stroke="#b45309" stroke-width="1.5"/><path d="M0 34h56v8H0zM0 46h18v8H0zM26 46h18v8H26zM50 46h6v8h-6z" fill="#8b5a2b" stroke="none"/><path d="M28 34v8M42 34v8M0 38h56M18 46v8M44 46v8" stroke="#f8b26a" stroke-width="1"/>','.15'),
+  goldenhour:ptThemePattern('goldenhour',56,'<circle cx="28" cy="24" r="10" fill="#fbbf24" stroke="none"/><path d="M28 2v8M28 38v8M6 24h8M42 24h8M12 8l6 6M38 34l6 6M44 8l-6 6M18 34l-6 6" stroke="#f97316" stroke-width="1.4"/><path d="M0 48q14-6 28 0t28 0M0 54q14-6 28 0t28 0" stroke="#fb7185" stroke-width="1"/>','.15'),
+  amongus:ptThemePattern('amongus',52,'<path d="M12 4c7 0 11 5 11 13v18c0 5-4 9-11 9S1 40 1 35V17C1 9 5 4 12 4z" fill="#ef4444" stroke="none"/><rect x="12" y="12" width="13" height="8" rx="3" fill="#67e8f9" stroke="none"/><path d="M3 31h18" stroke="#7f1d1d" stroke-width="2"/><path d="M39 8c5 0 8 4 8 10v14c0 4-3 7-8 7s-8-3-8-7V18c0-6 3-10 8-10z" fill="#a855f7" stroke="none"/><rect x="36" y="15" width="9" height="6" rx="2" fill="#67e8f9" stroke="none"/><path d="M30 44l6-6 6 6" stroke="#facc15" stroke-width="1.5"/>','.15'),
+  persona5:ptThemePattern('persona5',56,'<path d="M-4 14L28 2M-4 26L28 8M-4 38L28 14M60 14L28 2M60 26L28 8M60 38L28 14" stroke="#ff2a55" stroke-width="1"/><circle cx="28" cy="38" r="13" fill="none" stroke="#fbbf24" stroke-width="1.5"/><path d="M18 34q10-8 20 0l-3 12q-7 5-14 0z" fill="#ffffff" stroke="none"/><path d="M19 36q9 5 18 0M22 42q6 3 12 0" stroke="#e11d48" stroke-width="1.4"/><circle cx="10" cy="48" r="1.2" fill="#ff2a55" stroke="none"/><circle cx="46" cy="48" r="1.2" fill="#ff2a55" stroke="none"/>','.15'),
+  gta6:ptThemePattern('gta6',64,'<path d="M12 52V30M12 30q-10-10-8-18 8 4 8 12 0-10 10-14 0 10-10 20M12 30q12-8 18 0-10 0-18 4" stroke="#22d3ee" stroke-width="1.6" fill="none"/><circle cx="48" cy="18" r="10" fill="#fb923c" stroke="none"/><path d="M0 30h64M0 36h64M0 42h64" stroke="#f43f5e" stroke-width="1.4"/><path d="M20 64L32 46l12 18" stroke="#fde047" stroke-width="1.2"/>','.15'),
+  vicecity:ptThemePattern('vicecity',60,'<path d="M6 54V28Q6 10 30 10t24 18v26M14 54V30q0-10 16-10t16 10v24" fill="none" stroke="#ec4899" stroke-width="1.5"/><path d="M0 48h60M0 56h60M30 10v44" stroke="#22d3ee" stroke-width="1"/><path d="M48 44V26M48 26q-8-6-6-12 5 3 6 8 1-7 8-9-1 8-8 13" stroke="#fde047" stroke-width="1.2" fill="none"/>','.15'),
+  minecraft:ptThemePattern('minecraft',56,'<path d="M2 2h24v24H2zM30 2h24v16H30zM2 30h16v24H2zM22 30h32v24H22z" fill="#22c55e" stroke="none" opacity=".45"/><path d="M2 2h24v24H2zM30 2h24v16H30zM2 30h16v24H2zM22 30h32v24H22z" stroke="#86efac" stroke-width="1.2" fill="none"/><path d="M28 36v8M22 42h6M40 36v8M46 42h-6" stroke="#14532d" stroke-width="2"/><path d="M30 50h12v6H30z" stroke="#14532d" stroke-width="2" fill="none"/>','.15'),
+  zelda:ptThemePattern('zelda',60,'<path d="M30 6l9 16H21zM21 26l9 16-9-16zM39 26l9 16h-18z" fill="#fde047" stroke="none"/><path d="M30 6l9 16-9 16-9-16z" fill="none" stroke="#2dd4bf" stroke-width="1.5"/><path d="M8 54l8-24M52 54l-8-24M14 36l4 4M46 36l-4 4" stroke="#e2e8f0" stroke-width="1.5"/><circle cx="30" cy="50" r="4" fill="none" stroke="#facc15" stroke-width="1.5"/>','.15'),
+  spiderverse:ptThemePattern('spiderverse',60,'<circle cx="30" cy="30" r="24" stroke="#f43f5e" stroke-width="1.5" fill="none"/><path d="M30 6v48M6 30h48M13 13l34 34M47 13L13 47M30 30L6 18M30 30l24-12M30 30L18 54M30 30l12 24" stroke="#22d3ee" stroke-width=".9"/><circle cx="30" cy="30" r="14" stroke="#a855f7" stroke-width="1" fill="none"/><circle cx="44" cy="16" r="4" fill="#facc15" stroke="none"/><path d="M44 12v8M40 16h8" stroke="#ffffff" stroke-width="1"/><circle cx="14" cy="46" r="2" fill="#f43f5e" stroke="none"/>','.15'),
+  edgerunner:ptThemePattern('edgerunner',56,'<path d="M2 12h12v8h8v10h10M54 8H42v10h-8v12H24M2 46h10v-8h8V28" stroke="#eab308" stroke-width="1.4" fill="none"/><circle cx="22" cy="20" r="2.5" stroke="#14b8a6" stroke-width="1.2"/><circle cx="34" cy="38" r="2.5" stroke="#14b8a6" stroke-width="1.2"/><path d="M0 30h56M0 34h56M0 38h56" stroke="#fb7185" stroke-width=".7"/><path d="M44 40l8-8v8l-8 8z" fill="none" stroke="#eab308" stroke-width="1.2"/>','.15'),
+  demonslayer:ptThemePattern('demonslayer',56,'<path d="M-4 20L40 4M-4 32L46 10M-4 44L52 16M60 20L16 4M60 32L14 10M60 44L8 16" stroke="#0ea5e9" stroke-width="1"/><path d="M6 52q22-30 44-44" stroke="#f97316" stroke-width="2.5"/><path d="M10 48q20-24 38-36" stroke="#ecfdf5" stroke-width="1"/><circle cx="14" cy="14" r="1.2" fill="#10b981" stroke="none"/><circle cx="42" cy="44" r="1.2" fill="#10b981" stroke="none"/>','.15'),
+  naruto:ptThemePattern('naruto',56,'<path d="M28 28m0-4a4 4 0 1 1-.1 0m4 8a8 8 0 1 0-.1 0m8 12a12 12 0 1 1-.1 0" stroke="#f97316" stroke-width="1.5" fill="none"/><path d="M0 28h12M44 28h12" stroke="#38bdf8" stroke-width="1.2"/><path d="M6 48q10 8 20 0" stroke="#facc15" stroke-width="1.5" fill="none"/><path d="M10 44h16v6H10z" stroke="#f97316" stroke-width="1" fill="none"/>','.15'),
+  sith:ptThemePattern('sith',56,'<path d="M10 4l8 5v10l-8 5-8-5V9zM46 4l8 5v10l-8 5-8-5V9zM28 32l8 5v10l-8 5-8-5v-10z" stroke="#9333ea" stroke-width="1.2" fill="none"/><path d="M28 0v24" stroke="#dc2626" stroke-width="3"/><path d="M28 24v6" stroke="#f87171" stroke-width="1.5"/><circle cx="28" cy="34" r="5" fill="none" stroke="#ef4444" stroke-width="1.2"/>','.16'),
+  sakura:ptThemePattern('sakura',56,'<path d="M16 16q-8-10-2-12 5-1 2 9 3-10 9-6 3 5-9 9 10-2 11 3 0 5-11 0 8 7 2 10-5 2-2-8-3 10-9 6-3-5 9-9-10 2-11-3 0-5 11 0z" fill="#f9a8d4" stroke="none"/><path d="M42 34q-6-8-1-9 4 0 1 7 2-8 7-5 2 4-7 7 8-1 8 3 0 4-8 0 6 5 1 8-4 1-1-6-2 8-7 5-2-4 7-7-8 1-8-3 0-4 8 0z" fill="#fb7185" stroke="none"/><path d="M0 28h56M28 0v56M0 0l56 56M56 0L0 56M14 0l14 14L42 0M0 14l14 14L0 42M56 14L42 28l14 14M14 56l14-14 14 14" stroke="#db2777" stroke-width=".6"/>','.11'),
+  nordic:ptThemePattern('nordic',56,'<path d="M14 4v20M4 14h20M7 7l14 14M21 7L7 21M42 30v20M32 40h20M35 33l14 14M49 33L35 47" stroke="#7dd3fc" stroke-width="1.2"/><path d="M14 4l-3 3M14 4l3 3M34 14h20M24 4l20 20M44 4L24 24" stroke="#a5f3fc" stroke-width=".8"/><circle cx="14" cy="14" r="2" fill="#e0f2fe" stroke="none"/><circle cx="42" cy="40" r="2" fill="#e0f2fe" stroke="none"/>','.14'),
+  'shades-red':ptThemePattern('shades-red',52,'<path d="M-6 10L10-6M-6 26L26-6M10 52L52 10M26 52L52 26" stroke="#ef4444" stroke-width="2"/><path d="M0 38l13 13M26 0l26 26" stroke="#f87171" stroke-width="1.2"/><path d="M0 48l4 4M4 48l4 4M44 0l4 4M48 0l4 4" stroke="#fca5a5" stroke-width="1"/>','.15'),
+  'shades-blue':ptThemePattern('shades-blue',56,'<path d="M0 14q7-6 14 0t14 0 14 0 14 0M0 28q7-6 14 0t14 0 14 0 14 0M0 42q7-6 14 0t14 0 14 0 14 0" stroke="#3b82f6" stroke-width="1.4"/><path d="M0 0h56v56H0zM0 7h56M0 21h56M0 35h56M0 49h56M14 0v56M28 0v56M42 0v56" stroke="#60a5fa" stroke-width=".6"/><circle cx="14" cy="14" r="2" fill="#93c5fd" stroke="none"/>','.15'),
+  'shades-green':ptThemePattern('shades-green',56,'<path d="M-4 16q14-12 28 0t28 0M-4 28q14-12 28 0t28 0M-4 40q14-12 28 0t28 0M-4 52q14-12 28 0t28 0" stroke="#22c55e" stroke-width="1"/><path d="M12 8l8 5v10l-8 5-8-5V13zM12 8v10m0 10v-10m8-5l-8 5 8 5m-16-10l8 5-8 5" stroke="#4ade80" stroke-width=".9" fill="none"/><circle cx="44" cy="44" r="3" stroke="#86efac" stroke-width="1" fill="none"/>','.15'),
+  'shades-purple':ptThemePattern('shades-purple',56,'<path d="M28 0l14 14-14 14L14 14zM28 28l14 14-14 14L14 42zM0 14l14 14L0 42M56 14L42 28l14 14" stroke="#a855f7" stroke-width="1"/><path d="M14 4l1.5 4.5L20 10l-4.5 1.5L14 16l-1.5-4.5L8 10l4.5-1.5zM44 34l1.5 4.5L50 40l-4.5 1.5L44 46l-1.5-4.5L38 40l4.5-1.5z" fill="#c084fc" stroke="none"/>','.15'),
+  'shades-orange':ptThemePattern('shades-orange',56,'<circle cx="8" cy="48" r="2" fill="#fb923c" stroke="none"/><circle cx="18" cy="36" r="1.6" fill="#f97316" stroke="none"/><circle cx="30" cy="24" r="1.3" fill="#fdba74" stroke="none"/><circle cx="42" cy="12" r="1" fill="#fed7aa" stroke="none"/><circle cx="50" cy="6" r="1.4" fill="#fb923c" stroke="none"/><circle cx="48" cy="44" r="5" fill="none" stroke="#f97316" stroke-width="1.5"/><rect x="4" y="6" width="10" height="10" fill="none" stroke="#fdba74" stroke-width="1.2"/><path d="M28 52h24" stroke="#fb923c" stroke-width="1.2"/>','.15'),
+  'shades-pink':ptThemePattern('shades-pink',56,'<path d="M4 56V26a24 24 0 0 1 48 0v30M14 56V28a14 14 0 0 1 28 0v28M24 56V32a4 4 0 0 1 8 0v24" fill="none" stroke="#ec4899" stroke-width="1.3"/><path d="M0 8l8 8 8-8M40 8l8 8 8-8M0 20l8 8 8-8M40 20l8 8 8-8" stroke="#f472b6" stroke-width="1"/><circle cx="28" cy="18" r="2" fill="#f9a8d4" stroke="none"/>','.14')
 };
+window.__ptThemePatterns=THEME_PATTERNS;
 function validHex(v){return /^#[0-9a-f]{6}$/i.test(String(v==null?'':v).trim())}
 function hexRGB(h){
   h=String(h||'#000000').trim().replace('#','');
@@ -139,15 +141,79 @@ function mixHex(a,b,p){
   return '#'+ch(x.r+(y.r-x.r)*q)+ch(x.g+(y.g-x.g)*q)+ch(x.b+(y.b-x.b)*q);
 }
 function yiqLight(h){var c=hexRGB(h);return (c.r*299+c.g*587+c.b*114)/1000>=150}
-function customThemeDefaults(){return {name:'My Custom Theme',bg:'#0f172a',surface:'#1e293b',accent:'#38bdf8'}}
-function readCustomTheme(){
+function customThemeDefaults(){return {name:'My Custom Theme',bg:'#0f172a',surface:'#1e293b',accent:'#38bdf8',idea:''}}
+var CUSTOM_THEME_LIST_KEY='pt_custom_themes';
+var DEFAULT_CUSTOM_PATTERN='radial-gradient(circle,rgba(148,163,184,.05) 1px,transparent 1.6px)';
+var PATTERN_PRESETS={
+  stars:{label:'✦ Starfield',svg:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><g fill="#ffffff" fill-opacity=".16"><circle cx="12" cy="18" r="1.6"/><circle cx="44" cy="9" r="1.1"/><circle cx="76" cy="24" r="1.8"/><circle cx="105" cy="12" r="1.2"/><circle cx="27" cy="51" r="1.1"/><circle cx="61" cy="44" r="1.7"/><circle cx="93" cy="58" r="1.4"/><circle cx="14" cy="86" r="1.5"/><circle cx="49" cy="78" r="1.2"/><circle cx="82" cy="94" r="1.8"/><circle cx="111" cy="81" r="1.1"/></g></svg>'},
+  circuit:{label:'⌁ Circuit',svg:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><g fill="none" stroke="#ffffff" stroke-opacity=".13" stroke-width="1.4"><path d="M0 20h28l12 12h32l12-12h36M0 62h36l14 14h26l14-14h30M0 104h22l18-18h40l18 18h22"/><circle cx="40" cy="32" r="3"/><circle cx="50" cy="76" r="3"/><circle cx="76" cy="102" r="3"/></g></svg>'},
+  waves:{label:'≈ Aurora',svg:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><g fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"><path d="M-10 24 Q20 4 50 24 T110 24 T170 24"/><path d="M-10 60 Q20 40 50 60 T110 60 T170 60"/><path d="M-10 96 Q20 76 50 96 T110 96 T170 96"/></g></svg>'},
+  bolts:{label:'⚡ Volts',svg:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><g fill="#ffffff" fill-opacity=".11"><path d="M18 0h8l-12 34h10L14 64l4-30H8zM72 18h8L64 58h10L62 92l6-32H58zM104 62h6l-9 24h7l-10 28 3-26h-7z"/></g></svg>'}
+};
+function customPatternCSS(t){
+  var raw=String((t&&(t.svg||t.pattern))||'').trim();
+  if(!raw)return DEFAULT_CUSTOM_PATTERN;
+  if(raw.charAt(0)==='<')return 'url("data:image/svg+xml;utf8,'+encodeURIComponent(raw)+'")';
+  if(/^data:image\/svg\+xml/i.test(raw))return 'url("'+raw.replace(/["\\]/g,'\\$&')+'")';
+  return DEFAULT_CUSTOM_PATTERN;
+}
+function hashPattern(s){
+  var h=0,v=String(s||'');
+  for(var i=0;i<v.length;i++)h=(h*31+v.charCodeAt(i))|0;
+  return (h>>>0).toString(36);
+}
+/* Pattern requests live inside the user's existing settings JSONB record,
+   so Admin can read them from app_users without any new database column. */
+function parseThemeStorage(raw){
   try{
-    var t=JSON.parse(lsGet('pt_custom_theme')||'null');
-    if(t&&validHex(t.bg)&&validHex(t.surface)&&validHex(t.accent)){
-      return {name:String(t.name||'My Custom Theme').trim()||'My Custom Theme',bg:t.bg.trim(),surface:t.surface.trim(),accent:t.accent.trim()};
-    }
-  }catch(e){}
-  return null;
+    var t=typeof raw==='string'?JSON.parse(raw||'null'):raw;
+    if(!t||!validHex(t.bg)||!validHex(t.surface)||!validHex(t.accent))return null;
+    var clean={name:String(t.name||'My Custom Theme').trim()||'My Custom Theme',bg:t.bg.trim(),surface:t.surface.trim(),accent:t.accent.trim(),
+      idea:String(t.idea||'').trim().slice(0,240),svg:String(t.svg||'').trim().slice(0,20000),pattern:String(t.pattern||'').trim().slice(0,20000)};
+    if(t.patternRequest&&typeof t.patternRequest==='object')clean.patternRequest=t.patternRequest;
+    if(t.deliveredAt)clean.deliveredAt=String(t.deliveredAt);
+    return clean;
+  }catch(e){return null}
+}
+function readThemeStorage(){return parseThemeStorage(lsGet('pt_custom_theme'))}
+function readCustomTheme(){
+  var t=readThemeStorage();
+  if(!t)return null;
+  return {name:t.name,bg:t.bg,surface:t.surface,accent:t.accent,idea:t.idea,svg:t.svg||'',pattern:t.pattern||''};
+}
+function readCustomThemeList(){
+  var raw=lsGet(CUSTOM_THEME_LIST_KEY),arr=[];
+  try{var parsed=typeof raw==='string'?JSON.parse(raw||'[]'):raw;if(Array.isArray(parsed))arr=parsed}catch(e){}
+  var out=[];
+  arr.forEach(function(x){var t=parseThemeStorage(x);if(t)out.push(t)});
+  return out;
+}
+function writeCustomThemeList(list){lsSet(CUSTOM_THEME_LIST_KEY,JSON.stringify(list||[]))}
+function upsertCustomTheme(t){
+  var clean=parseThemeStorage(t);if(!clean)return readCustomThemeList();
+  var list=readCustomThemeList(),key=norm(clean.name),found=-1;
+  list.forEach(function(x,i){if(norm(x.name)===key)found=i});
+  if(found>=0)list[found]=clean;else list.push(clean);
+  if(list.length>24)list=list.slice(-24);
+  writeCustomThemeList(list);
+  return list;
+}
+function customThemeListFromProfile(row){
+  var raw=profileValue(row,'customThemes'),arr=[];
+  try{var parsed=typeof raw==='string'?JSON.parse(raw||'[]'):raw;if(Array.isArray(parsed))arr=parsed}catch(e){}
+  var out=[];
+  arr.forEach(function(x){var t=parseThemeStorage(x);if(t)out.push(t)});
+  return out;
+}
+function makePatternRequest(t,u){
+  var idea=String(t&&t.idea||'').trim().slice(0,240);
+  if(!idea)return null;
+  var uid=norm(u||currentUserId());
+  return {id:'ptpr_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),
+    userName:displayNickname(uid),userEmail:'',uid:uid,
+    themeName:String(t.name||'My Custom Theme').trim()||'My Custom Theme',
+    accentColor:t.accent,bgColor:t.bg,patternIdea:idea,
+    createdAt:new Date().toISOString(),status:'new'};
 }
 function deriveCustomTheme(t){
   var light=yiqLight(t.bg),accentLight=yiqLight(t.accent);
@@ -165,15 +231,20 @@ function deriveCustomTheme(t){
     input:light?'#ffffff':mixHex(t.bg,'#ffffff',0.05),
     ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52,211,153,.12)',badSoft:'rgba(251,113,133,.12)',
     scheme:light?'light':'dark',
-    pattern:'radial-gradient(circle,rgba(148,163,184,.05) 1px,transparent 1.6px)'
+    pattern:customPatternCSS(t)
   };
 }
 function customTheme(){var t=readCustomTheme();return deriveCustomTheme(t||customThemeDefaults())}
-function themeCode(t){return t.name+'|'+t.bg+'|'+t.surface+'|'+t.accent}
+function themeCode(t){
+  var base=t.name+'|'+t.bg+'|'+t.surface+'|'+t.accent;
+  return t.idea?base+'|'+encodeURIComponent(t.idea):base;
+}
 function parseThemeCode(code){
   var p=String(code==null?'':code).split('|').map(function(x){return String(x).trim()});
-  if(p.length!==4||!validHex(p[1])||!validHex(p[2])||!validHex(p[3]))return null;
-  return {name:p[0]||'My Custom Theme',bg:p[1],surface:p[2],accent:p[3]};
+  if((p.length!==4&&p.length!==5)||!validHex(p[1])||!validHex(p[2])||!validHex(p[3]))return null;
+  var idea='';
+  if(p.length===5){try{idea=decodeURIComponent(p[4]).trim().slice(0,240)}catch(e){idea=p[4].trim().slice(0,240)}}
+  return {name:p[0]||'My Custom Theme',bg:p[1],surface:p[2],accent:p[3],idea:idea};
 }
 function themeLabel(id){return id==='custom'?customTheme().label:(THEME_LABELS[id]||id)}
 var FONT_SCALES={compact:'0.9',normal:'1',large:'1.15'};
@@ -244,9 +315,38 @@ function setBgPatterns(on){
 var THEMES=window.PT_THEME_PRESETS||THEME_FALLBACK;
 var progressRegistry={};
 
-var mem={}, session=null, pendingUser=null, booted=false, gate=null, bar=null, adminModal=null, adminKeyHandler=null;
+var mem={}, session=null, pendingUser=null, booted=false, gate=null, bar=null, adminModal=null, patternModal=null, adminKeyHandler=null;
 var settingsModal=null, settingsKeyHandler=null;
 var profileCache=null, ptHadThemeAtBoot=false;
+/* app_users has only its original SQL columns. Everything introduced after
+   v1.6.1 (emoji, nickname, theme, custom_theme, intro_sound, onboarded,
+   patternIdea, …) lives inside the existing settings JSONB column. Older rows
+   are still readable via the legacy top-level fallbacks below, but they are
+   never selected or written as SQL columns. */
+function jsonObj(v){
+  if(v&&typeof v==='object')return v;
+  try{var o=typeof v==='string'?JSON.parse(v||'null'):null;return o&&typeof o==='object'?o:{}}catch(e){return {}}
+}
+function profileSettings(row){return jsonObj(row&&row.settings)}
+function legacyProfileValue(row,key){return row&&Object.prototype.hasOwnProperty.call(row,key)?row[key]:undefined}
+function profileValue(row,key){
+  if(!row)return undefined;
+  var s=profileSettings(row);
+  return Object.prototype.hasOwnProperty.call(s,key)?s[key]:legacyProfileValue(row,key);
+}
+function mergeProfileCache(patch,baseRow){
+  var u=currentUserId();if(!u||!patch)return null;
+  profileCache=baseRow||profileCache||{username:u};
+  var s=profileSettings(profileCache);
+  Object.keys(patch).forEach(function(k){s[k]=patch[k];profileCache[k]=patch[k]});
+  profileCache.settings=JSON.stringify(s);
+  return profileCache;
+}
+function settingsPatchFor(row,patch){
+  var s=profileSettings(row);
+  Object.keys(patch||{}).forEach(function(k){s[k]=patch[k]});
+  return {settings:JSON.stringify(s)};
+}
 var ptTopbarShell=null,ptTopbarScroll=null,ptTopbarLeft=null,ptTopbarRight=null,ptTopbarRO=null,ptTestPillsReady=false;
 var callbacks={unlock:[],lock:[]};
 
@@ -289,11 +389,13 @@ function profileBadgeText(user){
 }
 function persistProfilePatch(patch){
   var u=currentUserId();if(!u||!patch)return;
-  profileCache=profileCache||{username:u};
-  Object.keys(patch).forEach(function(k){profileCache[k]=patch[k]});
+  mergeProfileCache(patch);
+  /* Only original SQL columns are sent. All display/profile preferences are
+     nested in settings, so no invented top-level column is ever patched. */
+  var body=settingsPatchFor(profileCache,{});
   sb('app_users?username=eq.'+enc(u),{
-    method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(patch)
-  }).catch(function(){});
+    method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)
+  }).catch(function(err){console.warn('[PTAuth] Profile settings sync failed:',(err&&err.message)||err)});
 }
 function setProfileEmoji(v,quiet){
   var emoji=firstEmojiGrapheme(v);
@@ -426,7 +528,7 @@ function injectCSS(){
 
     '/* full-screen login gate */',
     'html body #pt-auth-gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:radial-gradient(820px 620px at 12% -8%,var(--pt-glow-1),transparent 62%),radial-gradient(700px 540px at 92% 18%,var(--pt-glow-2),transparent 62%),var(--pt-bg);padding:16px;overflow:auto;color:var(--pt-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}',
-    'html body #pt-auth-gate *,html body #pt-auth-bar *,html body #pt-auth-admin-modal *{box-sizing:border-box}',
+    'html body #pt-auth-gate *,html body #pt-auth-bar *,html body .pt-auth-admin-modal *{box-sizing:border-box}',
     'html body #pt-auth-gate .pt-auth-card{max-width:420px;width:100%;background:var(--pt-surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--pt-border);border-radius:20px;padding:30px;box-shadow:0 0 28px var(--pt-glow-1),0 12px 32px rgba(0,0,0,0.45);animation:fadeSlideUp .55s var(--pt-ease) backwards;transition:transform .35s var(--pt-ease),box-shadow .35s var(--pt-ease)}',
     'html body #pt-auth-gate .pt-auth-card:hover{transform:translateY(-3px);box-shadow:0 0 36px var(--pt-glow-2),0 16px 38px var(--pt-shadow)}',
     'html body #pt-auth-gate .pt-auth-mark{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.5px;margin-bottom:18px;box-shadow:0 8px 24px var(--pt-glow-1)}',
@@ -451,15 +553,15 @@ function injectCSS(){
     '@keyframes pt-auth-spin{to{transform:rotate(360deg)}}',
 
     '/* logged-in top bar: one horizontally scrollable row with edge arrows */',
-    'html body .pt-topbar-shell{display:none;position:sticky;top:0;z-index:9000;align-items:center;gap:2px;padding:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 6px) 6px 6px;background:var(--pt-surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--pt-border);color:var(--pt-text);box-shadow:0 8px 26px var(--pt-shadow)}',
+    'html body .pt-topbar-shell{display:none;position:sticky;top:0;z-index:9000;align-items:center;gap:2px;padding:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 6px) 6px 6px;background:var(--pt-surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:none!important;box-shadow:none!important;overflow:hidden;scrollbar-width:none!important;-ms-overflow-style:none!important;color:var(--pt-text)}',
     'html body .pt-topbar-shell.pt-topbar-on{display:flex}',
-    'html body .pt-topbar-scroll{flex:1 1 auto;width:100%;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain}',
-    'html body .pt-topbar-scroll::-webkit-scrollbar{display:none}',
+    'html body .pt-topbar-scroll{flex:1 1 auto;width:100%;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:none!important;-ms-overflow-style:none!important;overscroll-behavior-x:contain}',
+    'html body .pt-topbar-shell::-webkit-scrollbar,html body .pt-topbar-scroll::-webkit-scrollbar,html body #pt-auth-bar::-webkit-scrollbar,html body #pt-auth-bar *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;background:transparent!important;-webkit-appearance:none!important;appearance:none!important}',
     'html body .pt-topbar-scroll > *{flex:0 0 auto;white-space:nowrap}',
     'html body .pt-topbar-shell button.pt-scroll-arrow{flex:0 0 auto;display:none;width:28px;height:34px;padding:0;border:1px solid var(--pt-border);border-radius:999px;background:var(--pt-surface-2);color:var(--pt-accent-primary);font:800 1.15rem/1 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     'html body .pt-topbar-shell button.pt-scroll-arrow.pt-scroll-visible{display:inline-flex}',
     'html body .pt-topbar-shell button.pt-scroll-arrow:active{transform:scale(.94)}',
-    'html body #pt-auth-bar{position:relative;top:auto;z-index:9000;display:none;align-items:center;justify-content:flex-start;gap:8px;flex:1 0 auto;width:max-content;min-width:100%;flex-wrap:nowrap;padding:0;background:transparent;color:var(--pt-text);font-size:.8rem;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+    'html body #pt-auth-bar{position:relative;top:auto;z-index:9000;display:none;align-items:center;justify-content:flex-start;gap:8px;flex:1 0 auto;width:max-content;min-width:100%;flex-wrap:nowrap;padding:0;background:transparent;border-bottom:none!important;color:var(--pt-text);font-size:.8rem;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
     'html body #pt-auth-bar.pt-auth-on{display:flex}',
     'html body #pt-auth-bar > *{flex:0 0 auto;white-space:nowrap}',
     'html body #pt-auth-bar .pt-topbar-left-group,html body #pt-auth-bar .pt-topbar-right-group{display:flex;flex:0 0 auto;align-items:center;gap:8px;min-width:0;white-space:nowrap}',
@@ -468,13 +570,16 @@ function injectCSS(){
     'html body #pt-auth-bar [hidden]{display:none!important}',
     'html body #pt-auth-bar .pt-auth-sync{padding:5px 10px;border-radius:999px;background:var(--pt-ok-soft);border:1px solid var(--pt-border);color:var(--pt-ok);white-space:nowrap;font-weight:700;transition:background .3s var(--pt-ease),border-color .3s var(--pt-ease)}',
     'html body #pt-auth-bar .pt-auth-sync.pt-auth-warn{background:var(--pt-bad-soft);border-color:var(--pt-bad);color:var(--pt-bad)}',
-    'html body #pt-auth-bar .pt-auth-user-badge{max-width:min(34vw,190px);overflow:hidden;text-overflow:ellipsis;padding:5px 11px;border-radius:999px;background:var(--pt-surface-2);border:1px solid var(--pt-border);color:var(--pt-text);font-weight:800;white-space:nowrap}',
+    'html body #pt-auth-bar .pt-auth-user-badge{max-width:min(34vw,190px);overflow:hidden;text-overflow:ellipsis;padding:5px 11px;border-radius:999px;background:var(--pt-surface-2);border:1px solid var(--pt-border);color:var(--pt-text);font-weight:800;white-space:nowrap;cursor:pointer}',
     'html body #pt-auth-bar button.pt-auth-btn{padding:6px 12px;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;font-family:inherit;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease),box-shadow .25s var(--pt-ease),background .25s var(--pt-ease)}',
     'html body #pt-auth-bar button.pt-auth-btn:hover{border-color:var(--pt-accent-primary);box-shadow:0 0 0 1px var(--pt-accent-soft),0 6px 18px var(--pt-shadow)}',
     'html body #pt-auth-bar button.pt-auth-btn:active{transform:scale(.98)}',
     'html body #pt-auth-bar button.pt-updates-btn{position:relative;display:inline-flex;align-items:center;gap:6px;color:var(--pt-text)}',
     'html body #pt-auth-bar button.pt-settings-btn{min-width:34px;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;padding:5px 10px}',
     'html body #pt-auth-bar .pt-update-new{position:absolute;top:-7px;right:-8px;padding:2px 6px;border-radius:999px;background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);font-size:.6rem;font-weight:800;letter-spacing:.04em;animation:ptNewPulse 1.8s ease-in-out infinite}',
+    'html body #pt-auth-bar button.pt-pattern-requests-btn{position:relative;display:inline-flex;align-items:center;gap:6px;color:var(--pt-text)}',
+    'html body #pt-auth-bar button.pt-pattern-requests-btn[hidden]{display:none!important}',
+    'html body #pt-auth-bar .pt-pattern-top-badge{position:absolute;top:-7px;right:-8px;min-width:17px;padding:1px 5px;border-radius:999px;background:linear-gradient(135deg,#f472b6,#a855f7);color:#fff;font-size:.6rem;font-weight:900;line-height:1.3;text-align:center;box-shadow:0 0 10px rgba(244,114,182,.5)}',
 
     '/* in-test auth controls */',
     'html body .pt-auth-act{flex-wrap:wrap}',
@@ -499,6 +604,12 @@ function injectCSS(){
     'html body #pt-confetti{position:fixed;inset:0;pointer-events:none;z-index:100005}',
     'html body .pt-toast{position:fixed;left:50%;top:72px;z-index:100006;transform:translateX(-50%);padding:9px 16px;border-radius:999px;background:rgba(15,23,42,.86);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(251,191,36,.36);color:#fde68a;font-size:.85rem;font-weight:800;white-space:nowrap;box-shadow:0 12px 34px rgba(2,6,23,.5),0 0 24px rgba(251,191,36,.16);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;animation:ptToastIn .35s var(--pt-ease) backwards}',
     'html body .pt-toast.pt-toast-out{animation:ptToastOut .4s var(--pt-ease) forwards}',
+    'html body #pt-theme-delivery-notice{position:fixed;left:50%;top:76px;z-index:100010;width:min(560px,calc(100vw - 24px));box-sizing:border-box;transform:translateX(-50%);display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:rgba(15,23,42,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(168,85,247,.5);color:#f8fafc;box-shadow:0 18px 50px rgba(2,6,23,.6),0 0 28px rgba(168,85,247,.24);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;animation:ptToastIn .35s var(--pt-ease) backwards}',
+    'html body #pt-theme-delivery-notice .pt-delivery-text{flex:1 1 240px;font-size:.82rem;font-weight:750;line-height:1.45;word-break:break-word}',
+    'html body #pt-theme-delivery-notice .pt-delivery-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}',
+    'html body #pt-theme-delivery-notice button{border-radius:9px;padding:7px 11px;font:inherit;font-size:.74rem;font-weight:800;cursor:pointer;white-space:nowrap}',
+    'html body #pt-theme-delivery-notice button.pt-delivery-apply{border:1px solid transparent;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;box-shadow:0 6px 18px rgba(168,85,247,.35)}',
+    'html body #pt-theme-delivery-notice button.pt-delivery-close{border:1px solid rgba(148,163,184,.24);background:rgba(30,41,59,.7);color:#cbd5e1}',
 
     '/* score breakdown / retry UI (shared by menu and tests) */',
     'html body .pt-stats-card{background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(148,163,184,.14);border-radius:16px;padding:14px;margin-top:14px;color:#f1f5f9}',
@@ -615,6 +726,8 @@ function injectCSS(){
     'html body #pt-settings-modal button.pt-theme-swatch{min-width:0;display:flex;align-items:center;gap:9px;padding:9px;border-radius:13px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-family:inherit;font-size:.78rem;font-weight:700;text-align:left;cursor:pointer;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease),box-shadow .25s var(--pt-ease)}',
     'html body #pt-settings-modal button.pt-theme-swatch:hover{transform:translateY(-2px);border-color:var(--pt-accent-primary)}',
     'html body #pt-settings-modal button.pt-theme-swatch.selected{border-color:var(--pt-accent-primary);box-shadow:0 0 0 1px var(--pt-accent-soft),0 8px 22px var(--pt-shadow)}',
+    'html body #pt-settings-modal button.pt-theme-swatch[data-theme="custom"]{flex-wrap:wrap}',
+    'html body #pt-settings-modal .pt-theme-idea{flex:1 1 100%;margin-top:2px;color:var(--pt-text-muted);font-size:.66rem;font-weight:600;line-height:1.35;white-space:normal}',
     'html body #pt-settings-modal .pt-theme-preview{position:relative;flex:0 0 auto;width:44px;height:38px;border-radius:9px;border:1px solid var(--pt-border);display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:0 0 7px;overflow:hidden}',
     'html body #pt-settings-modal .pt-theme-preview i{width:8px;height:8px;border-radius:50%;display:block;box-shadow:0 0 8px currentColor}',
     'html body #pt-settings-modal .pt-settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--pt-border)}',
@@ -645,9 +758,10 @@ function injectCSS(){
     'html body #pt-settings-modal button.pt-settings-surprise:hover{transform:translateY(-2px);border-color:var(--pt-accent-primary)}',
     'html body #pt-settings-modal .pt-custom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:10px}',
     'html body #pt-settings-modal .pt-custom-field{min-width:0;display:flex;flex-direction:column;gap:5px;color:var(--pt-text-muted);font-size:.74rem;font-weight:700}',
-    'html body #pt-settings-modal .pt-custom-field.name{grid-column:1/-1}',
+    'html body #pt-settings-modal .pt-custom-field.name,html body #pt-settings-modal .pt-custom-field.idea{grid-column:1/-1}',
     'html body #pt-settings-modal .pt-custom-field input{width:100%;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:.82rem}',
     'html body #pt-settings-modal .pt-custom-field input[type="color"]{height:40px;padding:3px;cursor:pointer}',
+    'html body #pt-settings-modal .pt-custom-idea-help{margin:9px 0 0;color:var(--pt-text-muted);font-size:.68rem;font-weight:600;line-height:1.45}',
     'html body #pt-settings-modal input#pt-custom-code{width:100%;min-width:0;margin:10px 0 0;padding:9px 11px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem}',
     'html body #pt-settings-modal .pt-emoji-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;flex:1 1 320px;min-width:0}',
     'html body #pt-settings-modal .pt-emoji-controls input#pt-profile-emoji{flex:1 1 120px;min-width:90px;max-width:170px;padding:8px 11px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:1rem;text-align:center}',
@@ -749,33 +863,73 @@ function injectCSS(){
     '@media (max-width:420px){html body #pt-settings-modal .pt-shortcut-grid{grid-template-columns:1fr}}',
 
     '/* admin / user management modal */',
-    'html body #pt-auth-admin-modal{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,11,20,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#f1f5f9;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
-    'html body #pt-auth-admin-modal .pt-auth-admin-card{width:min(680px,100%);max-height:min(86vh,760px);overflow:auto;background:rgba(15,23,42,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(148,163,184,.16);border-radius:20px;padding:22px;box-shadow:0 24px 70px rgba(2,6,23,.65);animation:ptModalIn .4s var(--pt-ease) backwards}',
-    'html body #pt-auth-admin-modal .pt-auth-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px}',
-    'html body #pt-auth-admin-modal .pt-auth-admin-head h2{margin:0;font-size:1.2rem;color:#f8fafc}',
-    'html body #pt-auth-admin-modal .pt-auth-admin-head button{background:rgba(30,41,59,.65);border:1px solid rgba(148,163,184,.16);border-radius:999px;color:#e2e8f0;padding:6px 10px;cursor:pointer;font-family:inherit}',
-    'html body #pt-auth-admin-modal .pt-auth-admin-head button:hover{border-color:rgba(56,189,248,.5)}',
-    'html body #pt-auth-admin-modal .pt-auth-admin-sub{color:#94a3b8;margin:5px 0 12px;font-size:.85rem}',
-    'html body #pt-auth-admin-modal .pt-auth-admin-msg{font-size:.85rem;color:#94a3b8;min-height:1.2em;margin:0 0 12px}',
-    'html body #pt-auth-admin-modal .pt-auth-admin-msg.pt-auth-bad{color:#fca5a5}',
-    'html body #pt-auth-admin-modal form.pt-auth-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}',
-    'html body #pt-auth-admin-modal input.pt-auth-input{flex:1 1 190px;min-width:0;padding:10px 12px;border-radius:10px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.18);color:#f1f5f9;font:inherit;transition:border-color .3s var(--pt-ease),box-shadow .3s var(--pt-ease)}',
-    'html body #pt-auth-admin-modal input.pt-auth-input:focus{outline:none;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.16)}',
-    'html body #pt-auth-admin-modal .pt-auth-role-tag{font-size:.75rem;color:#94a3b8;border:1px solid rgba(148,163,184,.2);border-radius:999px;padding:5px 10px;white-space:nowrap}',
-    'html body #pt-auth-admin-modal button.pt-auth-btn-small{padding:8px 12px;border-radius:10px;border:1px solid transparent;background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;transition:transform .25s var(--pt-ease),filter .25s var(--pt-ease)}',
-    'html body #pt-auth-admin-modal button.pt-auth-btn-small:hover{filter:brightness(1.12)}',
-    'html body #pt-auth-admin-modal button.pt-auth-btn-small:active{transform:scale(.98)}',
-    'html body #pt-auth-admin-modal button[data-act]{padding:7px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.16);background:rgba(30,41,59,.6);color:#e2e8f0;font-size:.78rem;cursor:pointer;white-space:nowrap;font-family:inherit;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
-    'html body #pt-auth-admin-modal button[data-act]:hover{border-color:rgba(56,189,248,.5);color:#fff}',
-    'html body #pt-auth-admin-modal button[data-act]:active{transform:scale(.98)}',
-    'html body #pt-auth-admin-modal .pt-auth-table-wrap{overflow:auto;border:1px solid rgba(148,163,184,.14);border-radius:12px}',
-    'html body #pt-auth-admin-modal table.pt-auth-table{width:100%;border-collapse:collapse;font-size:.82rem}',
-    'html body #pt-auth-admin-modal table.pt-auth-table th,html body #pt-auth-admin-modal table.pt-auth-table td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(148,163,184,.12);white-space:nowrap;color:#cbd5e1}',
-    'html body #pt-auth-admin-modal table.pt-auth-table th{color:#94a3b8;font-weight:600;background:rgba(2,6,23,.35)}',
-    'html body #pt-auth-admin-modal table.pt-auth-table tr:last-child td{border-bottom:0}',
-    'html body #pt-auth-admin-modal .pt-auth-password{display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.18);color:#bfdbfe;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem}',
-    'html body #pt-auth-admin-modal .pt-auth-muted{color:#64748b}',
-    'html body #pt-auth-admin-modal table.pt-auth-table td.pt-auth-actions{display:flex;gap:6px}',
+    'html body .pt-auth-admin-modal{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,11,20,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#f1f5f9;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-card{width:min(680px,100%);max-height:min(86vh,760px);overflow:auto;background:rgba(15,23,42,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(148,163,184,.16);border-radius:20px;padding:22px;box-shadow:0 24px 70px rgba(2,6,23,.65);animation:ptModalIn .4s var(--pt-ease) backwards}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-head h2{margin:0;font-size:1.2rem;color:#f8fafc}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-head button{background:rgba(30,41,59,.65);border:1px solid rgba(148,163,184,.16);border-radius:999px;color:#e2e8f0;padding:6px 10px;cursor:pointer;font-family:inherit}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-head button:hover{border-color:rgba(56,189,248,.5)}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-sub{color:#94a3b8;margin:5px 0 12px;font-size:.85rem}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-msg{font-size:.85rem;color:#94a3b8;min-height:1.2em;margin:0 0 12px}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-msg.pt-auth-bad{color:#fca5a5}',
+    'html body .pt-auth-admin-modal form.pt-auth-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}',
+    'html body .pt-auth-admin-modal input.pt-auth-input{flex:1 1 190px;min-width:0;padding:10px 12px;border-radius:10px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.18);color:#f1f5f9;font:inherit;transition:border-color .3s var(--pt-ease),box-shadow .3s var(--pt-ease)}',
+    'html body .pt-auth-admin-modal input.pt-auth-input:focus{outline:none;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.16)}',
+    'html body .pt-auth-admin-modal .pt-auth-role-tag{font-size:.75rem;color:#94a3b8;border:1px solid rgba(148,163,184,.2);border-radius:999px;padding:5px 10px;white-space:nowrap}',
+    'html body .pt-auth-admin-modal button.pt-auth-btn-small{padding:8px 12px;border-radius:10px;border:1px solid transparent;background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;transition:transform .25s var(--pt-ease),filter .25s var(--pt-ease)}',
+    'html body .pt-auth-admin-modal button.pt-auth-btn-small:hover{filter:brightness(1.12)}',
+    'html body .pt-auth-admin-modal button.pt-auth-btn-small:active{transform:scale(.98)}',
+    'html body .pt-auth-admin-modal button[data-act]{padding:7px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.16);background:rgba(30,41,59,.6);color:#e2e8f0;font-size:.78rem;cursor:pointer;white-space:nowrap;font-family:inherit;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
+    'html body .pt-auth-admin-modal button[data-act]:hover{border-color:rgba(56,189,248,.5);color:#fff}',
+    'html body .pt-auth-admin-modal button[data-act]:active{transform:scale(.98)}',
+    'html body .pt-auth-admin-modal .pt-auth-table-wrap{overflow:auto;border:1px solid rgba(148,163,184,.14);border-radius:12px}',
+    'html body .pt-auth-admin-modal table.pt-auth-table{width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse;font-size:.82rem}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(1),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(1){width:22%}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(2),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(2){width:14%}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(3),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(3){width:28%}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(4),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(4){width:36%}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th,html body .pt-auth-admin-modal table.pt-auth-table td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(148,163,184,.12);white-space:nowrap;color:#cbd5e1}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th{color:#94a3b8;font-weight:600;background:rgba(2,6,23,.35)}',
+    'html body .pt-auth-admin-modal table.pt-auth-table tr:last-child td{border-bottom:0}',
+    'html body .pt-auth-admin-modal .pt-auth-password{display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.18);color:#bfdbfe;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem}',
+    'html body .pt-auth-admin-modal .pt-auth-muted{color:#64748b}',
+    'html body .pt-auth-admin-modal .pt-auth-actions{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
+    'html body #pt-settings-admin{position:relative;display:inline-flex;align-items:center;gap:6px}',
+    'html body #pt-settings-admin .pt-pattern-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:linear-gradient(135deg,#f472b6,#a855f7);color:#fff;font-size:.64rem;font-weight:900;line-height:1;box-shadow:0 0 12px rgba(244,114,182,.45)}',
+    'html body .pt-auth-admin-modal .pt-pattern-requests{margin:0 0 16px;padding:14px;border:1px solid rgba(148,163,184,.16);border-radius:14px;background:rgba(2,6,23,.35)}',
+    'html body .pt-auth-admin-modal .pt-pattern-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}',
+    'html body .pt-auth-admin-modal .pt-pattern-head h3{margin:0;font-size:.95rem;color:#f8fafc}',
+    'html body .pt-auth-admin-modal .pt-pattern-head p{margin:0;color:#94a3b8;font-size:.74rem}',
+    'html body .pt-auth-admin-modal .pt-pattern-count{padding:3px 8px;border-radius:999px;background:rgba(244,114,182,.16);border:1px solid rgba(244,114,182,.36);color:#f9a8d4;font-size:.68rem;font-weight:800}',
+    'html body .pt-auth-admin-modal #pt-pattern-rows{display:grid;gap:9px;max-height:230px;overflow:auto;padding-right:4px;overscroll-behavior:contain}',
+    'html body #pt-pattern-modal #pt-pattern-rows{max-height:min(58vh,520px)}',
+    'html body .pt-auth-admin-modal .pt-pattern-card{padding:11px 12px;border:1px solid rgba(148,163,184,.14);border-radius:11px;background:rgba(30,41,59,.55)}',
+    'html body .pt-auth-admin-modal .pt-pattern-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}',
+    'html body .pt-auth-admin-modal .pt-pattern-user{font-size:.82rem;font-weight:800;color:#e2e8f0}',
+    'html body .pt-auth-admin-modal .pt-pattern-meta{font-size:.68rem;color:#94a3b8}',
+    'html body .pt-auth-admin-modal .pt-pattern-swatches{display:inline-flex;gap:5px;align-items:center;margin:7px 0}',
+    'html body .pt-auth-admin-modal .pt-pattern-swatch{width:15px;height:15px;border-radius:5px;border:1px solid rgba(255,255,255,.35);box-shadow:0 0 0 1px rgba(2,6,23,.35)}',
+    'html body .pt-auth-admin-modal .pt-pattern-swatch-label{font-size:.66rem;color:#94a3b8}',
+    'html body .pt-auth-admin-modal .pt-pattern-idea{margin:0 0 9px;color:#cbd5e1;font-size:.8rem;line-height:1.45;white-space:pre-wrap;word-break:break-word}',
+    'html body .pt-auth-admin-modal .pt-pattern-empty{padding:14px;text-align:center;color:#94a3b8;font-size:.8rem;border:1px dashed rgba(148,163,184,.2);border-radius:11px}',
+    'html body .pt-auth-admin-modal .pt-pattern-status{padding:3px 8px;border-radius:999px;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.36);color:#bae6fd;font-size:.65rem;font-weight:800;white-space:nowrap}',
+    'html body .pt-auth-admin-modal .pt-pattern-status.delivered{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.4);color:#a7f3d0}',
+    'html body .pt-auth-admin-modal .pt-pattern-actions{display:flex;gap:7px;flex-wrap:wrap}',
+    'html body .pt-auth-admin-modal .pt-pattern-builder{margin-top:9px;padding:10px;border:1px solid rgba(56,189,248,.24);border-radius:10px;background:rgba(2,6,23,.42);display:grid;gap:8px}',
+    'html body .pt-auth-admin-modal .pt-pattern-builder[hidden]{display:none!important}',
+    'html body .pt-auth-admin-modal .pt-pattern-builder label{display:grid;gap:4px;font-size:.68rem;color:#94a3b8}',
+    'html body .pt-auth-admin-modal .pt-pattern-builder input,html body .pt-auth-admin-modal .pt-pattern-builder textarea{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;border:1px solid rgba(148,163,184,.2);background:rgba(2,6,23,.6);color:#e2e8f0;font:inherit;font-size:.75rem;resize:vertical}',
+    'html body .pt-auth-admin-modal .pt-pattern-builder textarea{min-height:72px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.4}',
+    'html body .pt-auth-admin-modal .pt-pattern-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+    'html body .pt-auth-admin-modal .pt-pattern-presets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.68rem;color:#94a3b8}',
+    'html body .pt-auth-admin-modal .pt-pattern-presets button{padding:4px 8px;border-radius:7px;border:1px solid rgba(148,163,184,.2);background:rgba(30,41,59,.6);color:#cbd5e1;font:inherit;font-size:.68rem;cursor:pointer}',
+    'html body .pt-auth-admin-modal button.pt-pattern-deliver{border-color:rgba(52,211,153,.45);color:#a7f3d0}',
+    'html body .pt-auth-admin-modal button[data-act="pattern-done"]{border-color:rgba(251,191,36,.4);color:#fde68a}',
+    'html body .pt-auth-admin-modal button[data-act="pattern-build"]{border-color:rgba(244,114,182,.42);color:#f9a8d4}',
+    'html body .pt-auth-admin-modal .pt-auth-password-cell{white-space:nowrap}',
+    'html body .pt-auth-admin-modal .pt-auth-password-wrap{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
+    'html body .pt-auth-admin-modal .pt-auth-password.revealed{max-width:240px;overflow:auto;color:#fde68a;border-color:rgba(251,191,36,.45);background:rgba(120,53,15,.3)}',
+    'html body .pt-auth-admin-modal button.pt-auth-password-toggle{padding:3px 7px;border-radius:7px;border:1px solid rgba(148,163,184,.2);background:rgba(30,41,59,.6);color:#bfdbfe;font-size:.68rem;line-height:1.4;cursor:pointer;font-family:inherit;white-space:nowrap}',
     '/* ultra-low-opacity themed background patterns (toggleable) */',
     'html[data-pt-theme] body{background-image:var(--pt-bg-pattern,none),radial-gradient(900px 620px at 4% -12%,var(--pt-glow-1),transparent 62%),radial-gradient(820px 600px at 96% 14%,var(--pt-glow-2),transparent 60%),radial-gradient(640px 480px at 52% 104%,var(--pt-glow-1),transparent 66%)!important;background-color:var(--pt-bg)!important;background-attachment:fixed!important}',
     'html.pt-bg-patterns-off[data-pt-theme] body{background-image:radial-gradient(900px 620px at 4% -12%,var(--pt-glow-1),transparent 62%),radial-gradient(820px 600px at 96% 14%,var(--pt-glow-2),transparent 60%),radial-gradient(640px 480px at 52% 104%,var(--pt-glow-1),transparent 66%)!important;background-color:var(--pt-bg)!important;background-attachment:fixed!important}',
@@ -785,8 +939,8 @@ function injectCSS(){
     '/* theme-aware overrides so every theme keeps crisp contrast */',
     'html[data-pt-theme] #pt-auth-gate{background:radial-gradient(760px 560px at 12% -8%,var(--pt-glow-1),transparent 62%),radial-gradient(700px 540px at 92% 18%,var(--pt-glow-2),transparent 62%),var(--pt-bg)!important;color:var(--pt-text)!important}',
     'html[data-pt-theme] #pt-auth-gate .pt-auth-card{background:var(--pt-surface)!important;border-color:var(--pt-border)!important;color:var(--pt-text)!important;box-shadow:0 0 28px var(--pt-glow-1),0 12px 32px rgba(0,0,0,0.45)!important}',
-    'html[data-pt-theme] #pt-auth-admin-modal .pt-auth-admin-card,html[data-pt-theme] #pt-stats-modal .pt-stats-modal-card,html[data-pt-theme] #pt-updates-modal .pt-updates-card{background:var(--pt-surface)!important;border-color:var(--pt-border)!important;color:var(--pt-text)!important;box-shadow:0 24px 70px var(--pt-shadow)!important}',
-    'html[data-pt-theme] #pt-auth-admin-modal,html[data-pt-theme] #pt-stats-modal,html[data-pt-theme] #pt-updates-modal,html[data-pt-theme] #pt-theme-onboard{background:var(--pt-overlay)!important;color:var(--pt-text)!important}',
+    'html[data-pt-theme] .pt-auth-admin-modal .pt-auth-admin-card,html[data-pt-theme] #pt-stats-modal .pt-stats-modal-card,html[data-pt-theme] #pt-updates-modal .pt-updates-card{background:var(--pt-surface)!important;border-color:var(--pt-border)!important;color:var(--pt-text)!important;box-shadow:0 24px 70px var(--pt-shadow)!important}',
+    'html[data-pt-theme] .pt-auth-admin-modal,html[data-pt-theme] #pt-stats-modal,html[data-pt-theme] #pt-updates-modal,html[data-pt-theme] #pt-theme-onboard{background:var(--pt-overlay)!important;color:var(--pt-text)!important}',
     'html[data-pt-theme] #pt-auth-gate h2,html[data-pt-theme] .pt-auth-admin-head h2,html[data-pt-theme] .pt-stats-modal-head h2,html[data-pt-theme] .pt-updates-head h2,html[data-pt-theme] .pt-stats-title{color:var(--pt-text)!important}',
     'html[data-pt-theme] #pt-auth-gate .pt-auth-lead,html[data-pt-theme] #pt-auth-gate .pt-auth-help,html[data-pt-theme] .pt-auth-admin-sub,html[data-pt-theme] .pt-auth-admin-msg,html[data-pt-theme] .pt-updates-head p,html[data-pt-theme] .pt-stats-num,html[data-pt-theme] .pt-stats-empty,html[data-pt-theme] .pt-auth-muted{color:var(--pt-text-muted)!important}',
     'html[data-pt-theme] #pt-auth-gate .pt-auth-chip,html[data-pt-theme] .pt-auth-role-tag{background:var(--pt-accent-soft)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-text)!important}',
@@ -796,11 +950,15 @@ function injectCSS(){
     'html[data-pt-theme] input.pt-auth-input:focus{border-color:var(--pt-accent-primary)!important;box-shadow:0 0 0 3px var(--pt-accent-soft),0 0 24px var(--pt-glow-2)!important}',
     'html[data-pt-theme] #pt-auth-gate .pt-auth-error{background:var(--pt-bad-soft)!important;border-color:var(--pt-bad)!important;color:var(--pt-bad)!important}',
     'html[data-pt-theme] button.pt-auth-back{color:var(--pt-accent-secondary)!important}',
-    'html[data-pt-theme] button.pt-auth-primary,html[data-pt-theme] #pt-auth-admin-modal button.pt-auth-btn-small,html[data-pt-theme] button.pt-stats-btn:not(.ghost),html[data-pt-theme] .pt-stats-retry-banner button{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary))!important;color:var(--pt-on-accent)!important;border-color:transparent!important}',
+    'html[data-pt-theme] button.pt-auth-primary,html[data-pt-theme] .pt-auth-admin-modal button.pt-auth-btn-small,html[data-pt-theme] button.pt-stats-btn:not(.ghost),html[data-pt-theme] .pt-stats-retry-banner button{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary))!important;color:var(--pt-on-accent)!important;border-color:transparent!important}',
     'html[data-pt-theme] button.pt-stats-btn.ghost{background:transparent!important;color:var(--pt-accent-primary)!important;border-color:var(--pt-accent-border)!important}',
     'html[data-pt-theme] button.pt-stats-btn:disabled{background:var(--pt-surface-2)!important;color:var(--pt-text-muted)!important;border-color:var(--pt-border)!important}',
-    'html[data-pt-theme] #pt-auth-admin-modal button[data-act],html[data-pt-theme] #pt-auth-admin-modal .pt-auth-admin-head button,html[data-pt-theme] #pt-stats-modal button.pt-stats-close,html[data-pt-theme] #pt-updates-modal button.pt-updates-close{background:var(--pt-surface-2)!important;border-color:var(--pt-border)!important;color:var(--pt-text)!important}',
-    'html[data-pt-theme] .pt-stats-card,html[data-pt-theme] .pt-topic-card,html[data-pt-theme] .pt-format-pill,html[data-pt-theme] button.pt-pill-retry,html[data-pt-theme] .pt-stats-retry-banner,html[data-pt-theme] button.pt-stats-grade,html[data-pt-theme] .pt-auth-table-wrap,html[data-pt-theme] .pt-auth-password{background:var(--pt-surface-2)!important;border-color:var(--pt-border)!important;color:var(--pt-text)!important}',
+    'html[data-pt-theme] .pt-auth-admin-modal button[data-act],html[data-pt-theme] .pt-auth-admin-modal .pt-auth-admin-head button,html[data-pt-theme] #pt-stats-modal button.pt-stats-close,html[data-pt-theme] #pt-updates-modal button.pt-updates-close{background:var(--pt-surface-2)!important;border-color:var(--pt-border)!important;color:var(--pt-text)!important}',
+    'html[data-pt-theme] .pt-stats-card,html[data-pt-theme] .pt-topic-card,html[data-pt-theme] .pt-format-pill,html[data-pt-theme] button.pt-pill-retry,html[data-pt-theme] .pt-stats-retry-banner,html[data-pt-theme] button.pt-stats-grade,html[data-pt-theme] .pt-auth-table-wrap,html[data-pt-theme] .pt-auth-password,html[data-pt-theme] .pt-pattern-requests,html[data-pt-theme] .pt-pattern-card{background:var(--pt-surface-2)!important;border-color:var(--pt-border)!important;color:var(--pt-text)!important}',
+    'html[data-pt-theme] .pt-pattern-head h3,html[data-pt-theme] .pt-pattern-user,html[data-pt-theme] .pt-pattern-idea{color:var(--pt-text)!important}',
+    'html[data-pt-theme] .pt-pattern-head p,html[data-pt-theme] .pt-pattern-meta,html[data-pt-theme] .pt-pattern-swatch-label,html[data-pt-theme] .pt-pattern-empty{color:var(--pt-text-muted)!important}',
+    'html[data-pt-theme] .pt-pattern-count{background:var(--pt-accent-soft)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important}',
+    'html[data-pt-theme] #pt-settings-admin .pt-pattern-badge{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary))!important;color:var(--pt-on-accent)!important}',
     'html[data-pt-theme] body .pt-flag-banner{background:var(--pt-surface)!important;border-color:var(--pt-accent-border)!important;box-shadow:0 10px 30px var(--pt-shadow),0 0 22px var(--pt-glow-1)!important}',
     'html[data-pt-theme] body .pt-flag-banner strong{color:var(--pt-accent-highlight)!important}',
     'html[data-pt-theme] .pt-format-pill.is-perfect,html[data-pt-theme] .pt-format-pill.has-miss{background:var(--pt-surface-2)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-text)!important}',
@@ -822,7 +980,7 @@ function injectCSS(){
     'html[data-pt-theme] .pt-auth-table td{border-color:var(--pt-border)!important}',
     'html[data-pt-theme] .pt-auth-table tr:last-child td{border-bottom:0}',
     'html[data-pt-theme] .pt-auth-password{color:var(--pt-text)!important}',
-    'html[data-pt-theme] #pt-auth-admin-modal .pt-auth-btn-small:hover{filter:brightness(1.1)}',
+    'html[data-pt-theme] .pt-auth-admin-modal .pt-auth-btn-small:hover{filter:brightness(1.1)}',
     'html[data-pt-theme] .pt-update-date{color:var(--pt-text-muted)!important}',
     'html[data-pt-theme] .pt-update-note{background:var(--pt-accent-soft)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important}',
     'html[data-pt-theme] .pt-update-version{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary))!important;color:var(--pt-on-accent)!important}',
@@ -833,7 +991,7 @@ function injectCSS(){
     'html[data-pt-theme] .pt-toast{background:var(--pt-surface)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important;box-shadow:0 12px 34px var(--pt-shadow)!important}',
     'html[data-pt-theme] #zo .zbar{background:var(--pt-surface-2)!important;border-bottom:1px solid var(--pt-border)!important;color:var(--pt-text)!important;box-shadow:0 2px 12px var(--pt-shadow)!important}',
     'html[data-pt-theme] #zm{background:var(--pt-overlay)!important}',
-    '@media (max-width:520px){html body #pt-auth-gate .pt-auth-card{padding:22px}html body #pt-auth-bar{gap:7px;padding:0}html body .pt-topbar-shell{gap:2px;padding-left:4px;padding-right:4px}html body #pt-auth-bar .pt-auth-sync{font-size:.7rem;padding:5px 8px}html body #pt-auth-bar .pt-auth-user-badge{font-size:.74rem;padding:5px 9px}html body #pt-auth-bar button.pt-auth-btn{padding:5px 9px;font-size:.74rem}html body #pt-auth-admin-modal .pt-auth-admin-card{padding:16px}}',
+    '@media (max-width:520px){html body #pt-auth-gate .pt-auth-card{padding:22px}html body #pt-auth-bar{gap:7px;padding:0}html body .pt-topbar-shell{gap:2px;padding-left:4px;padding-right:4px}html body #pt-auth-bar .pt-auth-sync{font-size:.7rem;padding:5px 8px}html body #pt-auth-bar .pt-auth-user-badge{font-size:.74rem;padding:5px 9px}html body #pt-auth-bar button.pt-auth-btn{padding:5px 9px;font-size:.74rem}html body .pt-auth-admin-modal .pt-auth-admin-card{padding:16px}}',
     '@media (prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}'
   ];
   var st=document.createElement('style');st.id='pt-auth-styles';st.textContent=css.join('\n');document.head.appendChild(st);
@@ -1106,7 +1264,7 @@ var PTCelebrate={
     burst(null,{force:true,x:window.innerWidth/2,y:window.innerHeight*0.34,
       count:28,power:1.1,spread:1.35,
       colors:['#fbbf24','#38bdf8','#34d399','#a78bfa','#f472b6']});
-    PTSound.chime();PTHaptics.tap();
+    PTSound.chime();
     return true;
   }
 };
@@ -1118,74 +1276,216 @@ window.PTCelebrate=PTCelebrate;
 
 var SOUND_KEY='pt_sounds',VOLUME_KEY='pt_sound_volume';
 var audioCtx=null,soundReady=false,soundArmed=false,audioLimiter=null;
+/* One AudioContext for the entire page. Replay and the automatic intro must
+   never end up with separate contexts, because a newly created one starts
+   suspended again and silently drops every note. */
+function sharedAudioCtx(){
+  if(!window._ptSharedAudioCtx){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return null;
+    try{window._ptSharedAudioCtx=new AC()}catch(e){return null}
+  }
+  audioCtx=window._ptSharedAudioCtx;
+  return audioCtx;
+}
+function resumeSharedAudioContext(){
+  var ctx=sharedAudioCtx();if(!ctx)return null;
+  if(ctx.state!=='running'&&typeof ctx.resume==='function'){
+    try{
+      var p=ctx.resume();
+      if(p&&typeof p.then==='function')p.then(function(){
+        if(introActive&&ctx.state==='running')flushIntroAudioPending();
+      }).catch(function(){});
+    }catch(e){}
+  }
+  return ctx;
+}
 function soundVolume(){var v=parseInt(lsGet(VOLUME_KEY),10);if(!isFinite(v))v=80;return Math.max(0,Math.min(100,v))}
 function soundEnabled(){return soundVolume()>0&&lsGet(SOUND_KEY)!=='off'}
-function soundScale(){return soundEnabled()?soundVolume()/100:0}
+/* Intro audio has its own toggle, so it must stay audible even when general
+   Sound Effects are muted; volume is still shared with the slider. */
+function soundScale(){return introAudioActive?(introSoundEnabled()?soundVolume()/100:0):(soundEnabled()?soundVolume()/100:0)}
 function armSound(){
   /* Called again on every unlock gesture: iOS leaves the context suspended
      until a physical tap, so the resume attempt must not be one-shot. */
   soundArmed=true;
   try{
-    var AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC)return;
-    if(!audioCtx)audioCtx=new AC();
-    if(audioCtx.state==='suspended'&&typeof audioCtx.resume==='function'){
-      var p=audioCtx.resume();if(p&&typeof p.catch==='function')p.catch(function(){});
+    var ctx=sharedAudioCtx();
+    if(!ctx)return null;
+    if(ctx.state!=='running'&&typeof ctx.resume==='function'){
+      var p=ctx.resume();if(p&&typeof p.catch==='function')p.catch(function(){});
     }
-    if(!audioLimiter&&audioCtx.createDynamicsCompressor){
+    if(!audioLimiter&&ctx.createDynamicsCompressor){
       try{
-        audioLimiter=audioCtx.createDynamicsCompressor();
+        audioLimiter=ctx.createDynamicsCompressor();
         audioLimiter.threshold.value=-12;audioLimiter.knee.value=12;audioLimiter.ratio.value=8;
         audioLimiter.attack.value=0.003;audioLimiter.release.value=0.12;
-        audioLimiter.connect(audioCtx.destination);
+        audioLimiter.connect(ctx.destination);
       }catch(e){audioLimiter=null}
     }
-    soundReady=!!audioCtx;
-  }catch(e){audioCtx=null;soundReady=false}
+    soundReady=!!ctx;
+    return ctx;
+  }catch(e){audioCtx=null;soundReady=false;return null}
+}
+/* Re-armable blessing for the FINAL password submit. Step 1 never consumes it.
+   The muted play is started inside the trusted gesture and deliberately left
+   running; playIntroAudioElement('charge') unmutes/restarts it cleanly later. */
+function preprimeIntroAudioElement(){
+  if(typeof introAudioMuted==='function'&&introAudioMuted())return null;
+  var el=ensureIntroAudioElement();if(!el||typeof el.play!=='function')return null;
+  /* Dedupe the pointerdown/submit pair inside one Step-2 gesture. Three
+     overlapping play() calls on one media element cause AbortError in Safari. */
+  var now=(window.performance&&performance.now)?performance.now():Date.now();
+  if(introPreprimeLastAt&&now-introPreprimeLastAt<500)return el;
+  introPreprimeLastAt=now;
+  if(introPreprimeTimer){clearTimeout(introPreprimeTimer);introPreprimeTimer=null}
+  introPreprimePlaying=false;
+  window.__ptIntroPreprimeCalls=(window.__ptIntroPreprimeCalls||0)+1;
+  try{
+    el.muted=true;
+    el.volume=Math.max(0.75,Math.min(1,soundVolume()/100));
+    /* One fresh muted play inside the trusted gesture. */
+    try{el.pause();el.currentTime=0}catch(e){}
+    var p=el.play();
+    window.__ptIntroPreprimePlays=(window.__ptIntroPreprimePlays||0)+1;
+    if(p&&typeof p.then==='function'){
+      p.then(function(){introPreprimePlaying=true},function(){introPreprimePlaying=false});
+    }else introPreprimePlaying=true;
+    /* Safety net only: if no intro follows, release the silent unlock later.
+       It never pauses immediately on play() resolution. */
+    introPreprimeTimer=setTimeout(function(){
+      introPreprimeTimer=null;
+      if(window.__ptIntroActive||introHtmlPlayAttempted)return;
+      introPreprimePlaying=false;
+      try{el.pause();el.currentTime=0}catch(e){}
+      try{el.muted=false}catch(e){}
+    },5000);
+  }catch(e){introPreprimePlaying=false}
+  return el;
+}
+/* A silent, looping buffer source keeps iOS/Chrome from re-suspending the shared
+   AudioContext while the two async sign-in fetches are in flight. Gain is zero,
+   so nothing is audible; it is released when the intro finishes. */
+function startIntroKeepAlive(){
+  var ctx=armSound()||window._ptSharedAudioCtx||sharedAudioCtx();
+  if(!ctx)return null;
+  if(ctx.state!=='running'&&typeof ctx.resume==='function'){
+    try{var p=ctx.resume();if(p&&typeof p.catch==='function')p.catch(function(){})}catch(e){}
+  }
+  if(introKeepAliveSource)return ctx;
+  try{
+    var len=Math.max(1,Math.floor(ctx.sampleRate/60));
+    var buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    var src=ctx.createBufferSource(),gain=ctx.createGain();
+    src.buffer=buf;src.loop=true;gain.gain.value=0;
+    src.connect(gain);gain.connect(audioLimiter||ctx.destination);
+    src.start(ctx.currentTime);
+    introKeepAliveSource=src;introKeepAliveGain=gain;
+    window.__ptIntroKeepAliveStarted=(window.__ptIntroKeepAliveStarted||0)+1;
+  }catch(e){}
+  return ctx;
+}
+function stopIntroKeepAlive(){
+  if(!introKeepAliveSource)return;
+  try{introKeepAliveSource.stop()}catch(e){}
+  try{introKeepAliveSource.disconnect()}catch(e){}
+  if(introKeepAliveGain){try{introKeepAliveGain.disconnect()}catch(e){}}
+  introKeepAliveSource=null;introKeepAliveGain=null;
+}
+/* Called synchronously inside every early gesture and on the first
+   interaction after an already-signed-in reload. The one-frame silent source
+   forces iOS to commit the shared context to 'running' before any await fetch.
+   Pass true only from the Step-2 Sign-In form so replay never gets muted. */
+function unlockIntroAudioContext(preprime){
+  if(typeof introAudioMuted==='function'&&introAudioMuted())return null;
+  if(preprime===true){
+    window.__ptAudioUnlockCalls=(window.__ptAudioUnlockCalls||0)+1;
+    window.__ptAudioUnlockAt=(window.performance&&performance.now)?performance.now():Date.now();
+    preprimeIntroAudioElement();
+    startIntroKeepAlive();
+    return window._ptSharedAudioCtx||sharedAudioCtx();
+  }
+  window.__ptAudioUnlockCalls=(window.__ptAudioUnlockCalls||0)+1;
+  window.__ptAudioUnlockAt=(window.performance&&performance.now)?performance.now():Date.now();
+  var ctx=armSound();
+  if(!ctx)return null;
+  if(ctx.state!=='running'&&typeof ctx.resume==='function'){
+    try{var p2=ctx.resume();if(p2&&typeof p2.catch==='function')p2.catch(function(){})}catch(e){}
+  }
+  try{
+    var len=Math.max(1,Math.floor(ctx.sampleRate/60));
+    var buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    var src=ctx.createBufferSource(),gain=ctx.createGain();
+    src.buffer=buf;gain.gain.value=0;
+    src.connect(gain);gain.connect(audioLimiter||ctx.destination);
+    src.start(ctx.currentTime);src.stop(ctx.currentTime+(len/ctx.sampleRate));
+  }catch(e){}
+  return ctx;
 }
 if(document.addEventListener){
-  document.addEventListener('pointerdown',armSound,{once:true,capture:true,passive:true});
-  document.addEventListener('keydown',armSound,{once:true,capture:true,passive:true});
+  /* Silent, repeatable unlock listeners: iOS can re-suspend the context, so
+     every gesture retries. No button or other intro UI is ever rendered. */
+  var unlockEvents=['pointerdown','touchstart','mousedown','keydown','click','submit'];
+  unlockEvents.forEach(function(type){
+    document.addEventListener(type,unlockIntroAudioContext,{capture:true,passive:true});
+  });
 }
 function playTone(freq,delay,dur,vol,type,endFreq){
+  var ctx=sharedAudioCtx();audioCtx=ctx;
   var peak=vol*2*soundScale(); /* base calls are ~0.10-0.14 -> ~0.20-0.28 at 100% */
-  if(peak<=0.0002||!soundReady||!audioCtx)return;
+  if(peak<=0.0002||!soundReady||!ctx)return;
   try{
-    var t0=audioCtx.currentTime+delay;
-    var osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    var t0=ctx.currentTime+delay;
+    var osc=ctx.createOscillator(),gain=ctx.createGain();
     osc.type=type||'sine';
     osc.frequency.setValueAtTime(freq,t0);
     if(endFreq)osc.frequency.exponentialRampToValueAtTime(endFreq,t0+dur);
     gain.gain.setValueAtTime(0.0001,t0);
     gain.gain.exponentialRampToValueAtTime(peak,t0+Math.min(0.015,dur/3));
     gain.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-    osc.connect(gain);gain.connect(audioLimiter||audioCtx.destination);
+    osc.connect(gain);gain.connect(audioLimiter||ctx.destination);
     osc.start(t0);osc.stop(t0+dur+0.02);
   }catch(e){}
 }
 function playNoise(delay,dur,vol,cutoff){
+  var ctx=sharedAudioCtx();audioCtx=ctx;
   var peak=vol*2*soundScale(); /* same volume curve as playTone */
-  if(peak<=0.0002||!soundReady||!audioCtx)return;
+  if(peak<=0.0002||!soundReady||!ctx)return;
   try{
-    var len=Math.max(1,Math.floor(audioCtx.sampleRate*dur));
-    var buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),data=buf.getChannelData(0);
+    var len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+    var buf=ctx.createBuffer(1,len,ctx.sampleRate),data=buf.getChannelData(0);
     for(var i=0;i<len;i++)data[i]=(Math.random()*2-1)*(1-i/len);
-    var src=audioCtx.createBufferSource();src.buffer=buf;
-    var filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=cutoff||1400;
-    var gain=audioCtx.createGain(),t0=audioCtx.currentTime+delay;
+    var src=ctx.createBufferSource();src.buffer=buf;
+    var filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=cutoff||1400;
+    var gain=ctx.createGain(),t0=ctx.currentTime+delay;
     gain.gain.setValueAtTime(0.0001,t0);
     gain.gain.exponentialRampToValueAtTime(peak,t0+0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-    src.connect(filter);filter.connect(gain);gain.connect(audioLimiter||audioCtx.destination);
+    src.connect(filter);filter.connect(gain);gain.connect(audioLimiter||ctx.destination);
     src.start(t0);src.stop(t0+dur+0.02);
   }catch(e){}
 }
+/* Every sound cue owns its matching haptic pulse. Audio follows the Sound
+   Effects toggle; haptics follow the separate Haptics toggle, so muting sound
+   never suppresses touch feedback (including on silent iPhones). */
+function soundHaptic(kind){
+  try{
+    if(kind==='correct'&&window.PTHaptics)PTHaptics.correct();
+    else if(kind==='wrong'&&window.PTHaptics)PTHaptics.wrong();
+    else if(kind==='streak'&&window.PTHaptics)PTHaptics.streak();
+    else if(window.PTHaptics)PTHaptics.tap();
+  }catch(e){}
+}
+function soundEvent(fn,kind){
+  try{fn()}catch(e){}
+  soundHaptic(kind);
+}
 var PTSound={
-  correct:function(){playTone(523,0,0.085,0.14,'sine');playTone(659,0.075,0.085,0.13,'sine')},
-  streak:function(){[523,659,784,1046].forEach(function(f,k){playTone(f,k*0.07,0.075,0.145,'sine')})},
-  wrong:function(){playTone(190,0,0.14,0.11,'triangle',140)},
-  flag:function(){playTone(700,0,0.035,0.10,'sine');playTone(900,0.035,0.035,0.09,'sine')},
-  pop:function(){playTone(420,0,0.04,0.10,'sine')},
+  correct:function(){soundEvent(function(){playTone(523,0,0.085,0.14,'sine');playTone(659,0.075,0.085,0.13,'sine')},'correct')},
+  streak:function(){soundEvent(function(){[523,659,784,1046].forEach(function(f,k){playTone(f,k*0.07,0.075,0.145,'sine')})},'streak')},
+  wrong:function(){soundEvent(function(){playTone(190,0,0.14,0.11,'triangle',140)},'wrong')},
+  flag:function(){soundEvent(function(){playTone(700,0,0.035,0.10,'sine');playTone(900,0.035,0.035,0.09,'sine')},'tap')},
+  pop:function(){soundEvent(function(){playTone(420,0,0.04,0.10,'sine')},'tap')},
   enabled:soundEnabled,
   volume:soundVolume,
   setVolume:function(v){setSoundVolume(v,false)},
@@ -1194,7 +1494,7 @@ var PTSound={
   toggleMute:function(){if(soundEnabled()){PTSound.mute();return false}PTSound.unmute();return true},
   setEnabled:function(on){if(on)PTSound.unmute();else PTSound.mute()},
   toggle:function(){return PTSound.toggleMute()},
-  preview:function(){if(soundEnabled())PTSound.pop()},
+  preview:function(){PTSound.pop()},
   chime:function(){PTSound.streak()},
   introCharge:function(){
     playTone(90,0,0.58,0.055,'sawtooth',250);
@@ -1235,7 +1535,7 @@ function vibrate(pattern){
 /* iOS 17.4+ Safari/Chrome expose the Taptic Engine only when a real, sized
    switch control is activated synchronously inside a user gesture. WebKit skips
    display:none / 0x0 controls and drops taps delivered from setTimeout. */
-var ptTaptic=null,ptLastGesture=0,ptHapticOverlay=null,ptHapticPending=null,ptHapticOverlayBound=false;
+var ptTaptic=null,ptLastGesture=0,ptHapticOverlay=null,ptHapticPending=null,ptHapticOverlayBound=false,isForwardingClick=false;
 function ptGestureRecent(){return ptLastGesture>0&&(performance.now()-ptLastGesture)<10000}
 function ensureTapticSwitch(){
   if(ptTaptic)return ptTaptic;
@@ -1290,6 +1590,7 @@ function hapticPattern(pattern,count){
 }
 var ptLastHaptic=0,ptLastHapticTarget=null;
 function ptGestureHaptic(e){
+  if(isForwardingClick)return; /* native label tap already supplied the pulse */
   var t=e&&e.target&&e.target.closest?e.target.closest('.opt,button,[role="button"],a,a [role="button"]'):null;
   if(!t)return;
   var now=performance.now();
@@ -1333,10 +1634,13 @@ function ptIsTouchDevice(){
   try{if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)return true}catch(e){}
   try{return (navigator.maxTouchPoints||0)>0}catch(e){return false}
 }
-function ptHapticOverlayWanted(){return hapticsEnabled()&&ptIsTouchDevice()}
+function ptHapticOverlayWanted(){return hapticsEnabled()&&ptIsTouchDevice()&&!window.__ptIntroActive}
 function ptInteractiveTarget(el){
   if(!el||!el.closest)return null;
-  var t=el.closest('.opt,button,[role="button"],a,[data-theme],[data-emoji],[data-font-scale],[data-fx-level],[data-daily-goal],label[for="pt-haptic-switch"]');
+  /* Text entry and the native Test Haptics label must receive the real first
+     tap directly — no transparent label interception. */
+  if(el.closest('input,textarea,select,label[for="pt-haptic-switch"]'))return null;
+  var t=el.closest('.opt,button,[role="button"],a,[data-theme],[data-emoji],[data-font-scale],[data-fx-level],[data-daily-goal]');
   if(!t||t.id==='pt-haptic-touch-label'||t.id==='pt-haptic-switch')return null;
   return t;
 }
@@ -1372,13 +1676,26 @@ function ensureHapticOverlay(){
   document.body.appendChild(ptHapticOverlay);
   window.__ptTapticLabel=ptHapticOverlay;
   ptHapticOverlay.addEventListener('click',function(e){
-    var target=ptHapticPending&&ptHapticPending.isConnected?ptHapticPending:ptResolveHapticTarget(e.clientX,e.clientY);
-    var id=target&&target.id?target.id:'';
+    if(isForwardingClick)return;
+    var cached=ptHapticPending&&ptHapticPending.isConnected?ptHapticPending:null;
+    var x=e&&e.clientX||0,y=e&&e.clientY||0;
     ptHapticPending=null;
-    if(target&&id!=='pt-haptic-switch'){
+    isForwardingClick=true;
+    /* Drop the transparent label for this one forwarded click so it cannot
+       swallow or re-trigger the action underneath. */
+    var old=ptHapticOverlay.style.pointerEvents;
+    ptHapticOverlay.style.pointerEvents='none';
+    var target=ptResolveHapticTarget(x,y)||cached;
+    if(target&&target.id!=='pt-haptic-switch'){
       try{target.click()}catch(err){}
     }
-    setTimeout(ptHideHapticOverlay,0);
+    ptHapticOverlay.style.pointerEvents=old;
+    /* Ready again on the very next frame: the next physical tap vibrates and
+       forwards in one step instead of needing a second tap. */
+    var restore=function(){ptHideHapticOverlay();isForwardingClick=false};
+    if(window.requestAnimationFrame)requestAnimationFrame(restore);
+    else if(window.Promise)Promise.resolve().then(restore);
+    else restore();
   },false);
   ptHapticOverlay.addEventListener('touchend',function(e){
     var t=e&&e.changedTouches&&e.changedTouches[0];
@@ -1433,8 +1750,8 @@ function setHaptics(on){
 /* ---------- Smash-style Thunderbolt intro (home page only) ----------
    The overlay is built lazily so test pages never pay for it. Every frame is
    derived from one timeline value, which also gates the haptic/audio cues. */
-var INTRO_KEY='pt_intro_enabled',INTRO_DURATION=3.2;
-var introOverlay=null,introRaf=0,introActive=false,introStart=0,introFired=null,introSparks=[],introCueTimers=[],introMountPending=false;
+var INTRO_KEY='pt_intro_enabled',INTRO_SOUND_KEY='pt_intro_sound',MUTE_INTRO_AUDIO_KEY='pt_mute_intro_audio',INTRO_DURATION=2.5;
+var introOverlay=null,introRaf=0,introActive=false,introStart=0,introFired=null,introSparks=[],introCueTimers=[],introMountPending=false,introAudioActive=false,introSkipBound=false;
 
 function introClearCurtain(){
   var d=document.documentElement;
@@ -1465,6 +1782,8 @@ function isInternalTestReferrer(){
   return false;
 }
 function shouldPlayIntro(){
+  /* Authenticated-only: logged-out tabs go straight to the sign-in gate. */
+  if(!session&&!getSession())return false;
   if(!isIntroHomePath(location.pathname))return false;
   try{if(sessionStorage.getItem('pt_intro_played')==='1')return false}catch(e){}
   if(isInternalTestReferrer())return false;
@@ -1487,6 +1806,40 @@ function introLabel(){
   b.setAttribute('aria-pressed',on?'true':'false');
   b.title=on?'Turn the startup intro off':'Turn the startup intro on';
 }
+/* Mute Intro Audio is OFF by default. The legacy pt_intro_sound value is
+   honoured only until the new key is set, so upgrading accounts keep their
+   choice. The cloud profile stores this in the existing settings JSONB. */
+function introMuteFlag(v){
+  if(v===true||v===1||v==='1'||v==='on'||v==='true')return true;
+  if(v===false||v===0||v==='0'||v==='off'||v==='false'||v==='')return false;
+  return null;
+}
+function introAudioMuted(){
+  var v=lsGet(MUTE_INTRO_AUDIO_KEY);
+  if(v!==null&&v!=='')return introMuteFlag(v)===true;
+  /* Cloud settings JSON may store the newer muteIntroAudio name. An explicit
+     local choice above still wins, so old devices keep their saved choice. */
+  var cloud=introMuteFlag(profileValue(profileCache,'muteIntroAudio'));
+  if(cloud!==null)return cloud;
+  return lsGet(INTRO_SOUND_KEY)==='off';
+}
+function introSoundEnabled(){return !introAudioMuted()}
+function setIntroAudioMuted(on){
+  on=!!on;
+  lsSet(MUTE_INTRO_AUDIO_KEY,on?'1':'0');
+  lsSet(INTRO_SOUND_KEY,on?'off':'on');
+  persistProfilePatch({intro_sound:on?'off':'on',muteIntroAudio:on});
+  introSoundLabel();
+}
+function setIntroSoundEnabled(on){setIntroAudioMuted(!on)}
+function introSoundLabel(){
+  var b=settingsModal&&settingsModal.querySelector('#pt-settings-intro-sound');
+  if(!b)return;
+  var muted=introAudioMuted();
+  b.innerHTML='<span class="pt-settings-fx-dot">'+(muted?'🔇':'🔊')+'</span><span>'+(muted?'Muted':'Not muted')+'</span>';
+  b.setAttribute('aria-pressed',muted?'true':'false');
+  b.title=muted?'Unmute intro audio':'Mute startup and replay intro audio';
+}
 function introReduced(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}
 function introClamp(v,a,b){return v<a?a:(v>b?b:v)}
 function introSmooth(a,b,t){var p=introClamp((t-a)/(b-a),0,1);return p*p*(3-2*p)}
@@ -1494,100 +1847,309 @@ function introEase(p){return 1-Math.pow(1-introClamp(p,0,1),3)}
 function introPulse(t,c,w){return Math.max(0,1-Math.abs(t-c)/w)}
 function introFlicker(t,s){return 0.55+0.45*Math.abs(Math.sin(t*31+s*2.7)*Math.cos(t*17+s))}
 
-/* Startup and ⚡ Replay Intro share this exact audio player. A fresh page load
-   may create the AudioContext in 'suspended'; the pending cue is then flushed
-   by the first trusted unlock tap instead of being silently dropped. */
-var introAudioPending={},introAudioCalls=[],introSoundPill=null,introUnlockBound=false;
-function introSoundPillEl(){
-  if(introSoundPill&&introSoundPill.isConnected)return introSoundPill;
-  introSoundPill=introOverlay&&introOverlay.querySelector('#pt-intro-sound-pill');
-  return introSoundPill;
+/* Startup and ⚡ Replay Intro share this exact audio player. The full HTML5 WAV
+   is started once at charge; Web Audio is fallback-only when HTML5 stalls or
+   rejects. */
+var introAudioPending={},introAudioCalls=[],introAudioGestureBound=false,introAudioGestureHandler=null;
+var introWavURI=null,introWavURL=null,introWavPeak=0,introAudioFallbackDone={},introSynthDone={};
+var introHtmlPlayAttempted=false,introHtmlPlayState='idle',introFallbackCues={};
+var introPreprimePlaying=false,introPreprimeTimer=null,introPreprimeLastAt=0;
+var introKeepAliveSource=null,introKeepAliveGain=null;
+var introHtmlWatchdogTimer=null,introHtmlProgressSeen=false,introHtmlWatchdogArmed=false,introHtmlEventsBound=false;
+var introAudioGestureEvents=['touchstart','pointerdown','click','keydown'];
+window.__ptIntroAudio={play:playIntroAudio,calls:introAudioCalls,pending:introAudioPending,entries:0,last:null};
+window.__ptIntroAudioState=function(){
+  return {htmlPlayAttempted:introHtmlPlayAttempted,htmlPlayState:introHtmlPlayState,
+    fallbackCues:Object.keys(introFallbackCues),synthDone:Object.keys(introSynthDone),
+    preprimePlaying:introPreprimePlaying,watchdogArmed:introHtmlWatchdogArmed,
+    progressSeen:introHtmlProgressSeen,keepAlive:!!introKeepAliveSource,
+    wavURL:introWavURL};
+};
+window.__ptIntroLogs=window.__ptIntroLogs||[];
+/* A full ~1.35s locally generated WAV gives Safari/Chrome real PCM audio even
+   before Web Audio is allowed to run. It is exposed as a Blob Object URL, not a
+   data: URI: iOS WebKit can silently stall when seeking/replaying a data: URL
+   that already started. Nothing external is fetched and no content is touched. */
+function introWavDataURI(){
+  if(introWavURL)return introWavURL;
+  try{
+    var rate=22050,dur=1.35,n=Math.floor(rate*dur),bytes=new Uint8Array(44+n*2),i;
+    function ascii(at,s){for(var j=0;j<s.length;j++)bytes[at+j]=s.charCodeAt(j)}
+    function u32(at,v){bytes[at]=v&255;bytes[at+1]=(v>>8)&255;bytes[at+2]=(v>>16)&255;bytes[at+3]=(v>>24)&255}
+    function u16(at,v){bytes[at]=v&255;bytes[at+1]=(v>>8)&255}
+    ascii(0,'RIFF');u32(4,36+n*2);ascii(8,'WAVE');ascii(12,'fmt ');
+    u32(16,16);u16(20,1);u16(22,1);u32(24,rate);u32(28,rate*2);u16(32,2);u16(34,16);
+    ascii(36,'data');u32(40,n*2);
+    var seed=0x2f6e2b1>>>0;
+    function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/4294967296)*2-1}
+    var peak=0;
+    for(i=0;i<n;i++){
+      var t=i/rate,sample=0;
+      /* 0.00-0.62s: rising electric charge sweep with tiny crackles. */
+      if(t<0.62){
+        var u=t/0.62,sweep=480+1420*Math.pow(u,1.25);
+        var chargeEnv=Math.pow(1-u,0.7)*Math.min(1,u*18);
+        sample+=0.34*Math.sin(2*Math.PI*sweep*t)*chargeEnv;
+        sample+=0.17*Math.sin(2*Math.PI*(sweep*0.505)*t)*chargeEnv;
+        if(i%113<4)sample+=0.18*noise()*chargeEnv;
+      }
+      /* 0.52-0.99s: low thunder body, noise burst and two sharp arcs. */
+      if(t>=0.52&&t<0.99){
+        var v=(t-0.52)/0.47,body=Math.exp(-v*5.5)*Math.min(1,v*45);
+        sample+=0.46*Math.sin(2*Math.PI*(78-40*v)*t)*body;
+        sample+=0.34*noise()*Math.exp(-v*10)*Math.min(1,v*90);
+        sample+=0.22*Math.sin(2*Math.PI*1250*t)*Math.exp(-v*18)*Math.min(1,v*110);
+        sample+=0.17*Math.sin(2*Math.PI*2200*t)*Math.exp(-v*25)*Math.min(1,v*130);
+      }
+      /* 0.95-1.35s: double sparkle reveal. */
+      if(t>=0.95){
+        var w=t-0.95,a=Math.exp(-w*14)*Math.min(1,w*80);
+        var b=w>0.17?Math.exp(-(w-0.17)*14)*Math.min(1,(w-0.17)*80):0;
+        sample+=0.27*Math.sin(2*Math.PI*(920+460*w)*t)*a;
+        if(b)sample+=0.25*Math.sin(2*Math.PI*(1320+540*(w-0.17))*t)*b;
+        sample+=0.10*noise()*(a+b);
+      }
+      sample=Math.max(-1,Math.min(1,sample));
+      if(Math.abs(sample)>peak)peak=Math.abs(sample);
+      var p=Math.round(sample*32767);
+      bytes[44+2*i]=p&255;bytes[45+2*i]=(p>>8)&255;
+    }
+    var blob=new Blob([bytes],{type:'audio/wav'});
+    introWavURL=URL.createObjectURL(blob);
+    introWavURI=introWavURL; /* legacy alias for any existing caller */
+    introWavPeak=peak;
+    window.__ptIntroWavURL=introWavURL;
+    window.__ptIntroWav={sampleRate:rate,duration:dur,samples:n,peak:peak,bytes:bytes.length,url:introWavURL};
+  }catch(e){
+    introWavURI='';introWavURL='';introWavPeak=0;window.__ptIntroWavURL='';
+    window.__ptIntroWav={peak:0,error:String(e)};
+  }
+  return introWavURL;
 }
-function introShowSoundPill(){
-  var p=introSoundPillEl();if(!p||!introActive||!soundEnabled())return;
-  p.hidden=false;p.removeAttribute('hidden');
+function ensureIntroAudioElement(){
+  var el=document.getElementById('pt-intro-audio');
+  if(!el&&document.body){
+    el=document.createElement('audio');el.id='pt-intro-audio';
+    el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');
+    el.preload='auto';el.style.display='none';document.body.appendChild(el);
+  }
+  var currentSrc=el?String(el.getAttribute('src')||''):'';
+  if(el&&(!currentSrc||currentSrc.indexOf('data:audio/wav')===0)){
+    var src=introWavDataURI();
+    if(src){el.setAttribute('src',src);try{if(el.load)el.load()}catch(e){}}
+  }
+  if(el&&!introHtmlEventsBound){
+    introHtmlEventsBound=true;
+    var progress=function(){
+      if(introHtmlWatchdogArmed&&!el.muted&&!el.paused&&el.currentTime>0)introHtmlProgressSeen=true;
+    };
+    el.addEventListener('playing',progress,{passive:true});
+    el.addEventListener('timeupdate',progress,{passive:true});
+    el.addEventListener('error',function(){
+      if(introHtmlWatchdogArmed&&introHtmlPlayState!=='succeeded'){
+        failIntroHtmlAudio('HTMLAudio error event');
+      }
+    });
+  }
+  window.__ptIntroAudioElement=el||null;
+  return el;
 }
-function introHideSoundPill(){
-  var p=introSoundPillEl();if(!p)return;
-  p.hidden=true;p.setAttribute('hidden','');
+function failIntroHtmlAudio(reason){
+  if(introHtmlPlayState==='failed'||introHtmlPlayState==='succeeded')return false;
+  introHtmlPlayState='failed';
+  introHtmlWatchdogArmed=false;
+  clearTimeout(introHtmlWatchdogTimer);introHtmlWatchdogTimer=null;
+  window.__ptIntroAudioElementRejections=(window.__ptIntroAudioElementRejections||0)+1;
+  window.__ptIntroAudioElementLastError=String(reason||'HTMLAudio failed');
+  if(introActive)startIntroAudioFallback('charge');
+  return true;
 }
+function playIntroAudioElement(name){
+  if(!introSoundEnabled())return false;
+  /* The WAV is the complete 1.35s charge+impact+reveal sequence. It is started
+     only once, at charge; impact/reveal are visual/haptic cues only. */
+  if(name!=='charge'||introHtmlPlayAttempted)return false;
+  var el=ensureIntroAudioElement();if(!el||typeof el.play!=='function')return false;
+  introHtmlPlayAttempted=true;introHtmlPlayState='pending';
+  introHtmlProgressSeen=false;introHtmlWatchdogArmed=true;
+  /* The silent Step-2 unlock has served its purpose; charge takes over here. */
+  if(introPreprimeTimer){clearTimeout(introPreprimeTimer);introPreprimeTimer=null}
+  introPreprimePlaying=false;
+  var confirm=function(){
+    if(introHtmlPlayState!=='pending')return;
+    clearTimeout(introHtmlWatchdogTimer);introHtmlWatchdogTimer=null;
+    if(introHtmlProgressSeen||(!el.muted&&!el.paused&&el.currentTime>0)){
+      introHtmlPlayState='succeeded';
+      introHtmlWatchdogArmed=false;
+      introFallbackCues={};introAudioPending={};
+      window.__ptIntroAudio.pending=introAudioPending;
+      window.__ptIntroAudioProgressConfirmed=true;
+    }else{
+      failIntroHtmlAudio('HTMLAudio stalled: currentTime stayed 0 after 150ms');
+    }
+  };
+  var armWatchdog=function(){
+    clearTimeout(introHtmlWatchdogTimer);
+    introHtmlWatchdogTimer=setTimeout(confirm,150);
+  };
+  try{
+    el.muted=false;
+    el.volume=Math.max(0.75,Math.min(1,soundVolume()/100));
+    try{el.pause();el.currentTime=0}catch(e){}
+    var p=el.play();
+    window.__ptIntroAudioElementPlays=(window.__ptIntroAudioElementPlays||0)+1;
+    window.__ptIntroAudioElementLast=name;
+    if(p&&typeof p.then==='function'){
+      /* play() resolving is NOT proof of audible playback: wait for real media
+         progression before discarding queued Web Audio fallback cues. */
+      p.then(armWatchdog,function(err){failIntroHtmlAudio(String((err&&err.message)||err))});
+    }else armWatchdog();
+    return true;
+  }catch(e){
+    failIntroHtmlAudio(String((e&&e.message)||e));
+    return false;
+  }
+}
+if(document.body)ensureIntroAudioElement();
+else if(document.addEventListener)document.addEventListener('DOMContentLoaded',ensureIntroAudioElement,{once:true});
+/* Web Audio is strictly a fallback. It is only reached when the single HTML5
+   WAV start failed; a successful HTML5 play never schedules these notes. */
+function queueIntroFallbackCue(name){
+  if(!introSoundEnabled()||introSynthDone[name])return false;
+  var ctx=sharedAudioCtx()||armSound();
+  if(!ctx||ctx.state!=='running'){
+    introAudioPending[name]=true;
+    window.__ptIntroAudio.pending=introAudioPending;
+    resumeSharedAudioContext();
+    bindIntroAudioGestureReplay();
+    return false;
+  }
+  return introSound(name);
+}
+function startIntroAudioFallback(name){
+  /* Duplicate notes are prevented by introSynthDone, not by this flag: a cue
+     queued while the context was suspended must still be replayable later. */
+  if(name)introAudioFallbackDone[name]=true;
+  var names=[];
+  if(name)names.push(name);
+  Object.keys(introFallbackCues).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+  introFallbackCues={};
+  var played=0;
+  names.forEach(function(n){if(queueIntroFallbackCue(n))played++});
+  return played>0;
+}
+/* Web Audio half of the shared intro sound; only used by the fallback path. */
 function introSound(name){
-  /* single source of truth for the synthesized intro audio */
+  if(!introSoundEnabled()||introSynthDone[name])return false;
+  introSynthDone[name]=true;
   introAudioCalls.push(name);
   window.__ptIntroAudio.calls=introAudioCalls;
+  introAudioActive=true;
   try{
     if(name==='charge')PTSound.introCharge();
     else if(name==='impact')PTSound.introImpact();
     else if(name==='reveal')PTSound.introReveal();
   }catch(e){}
+  finally{introAudioActive=false}
+  return true;
+}
+function unbindIntroAudioGestureReplay(){
+  if(!introAudioGestureHandler)return;
+  introAudioGestureEvents.forEach(function(type){
+    try{document.removeEventListener(type,introAudioGestureHandler,{capture:true})}catch(e){}
+  });
+  introAudioGestureHandler=null;introAudioGestureBound=false;
+}
+function bindIntroAudioGestureReplay(){
+  if(introAudioGestureBound)return;
+  introAudioGestureBound=true;
+  introAudioGestureHandler=function(){
+    unbindIntroAudioGestureReplay();
+    if(!introActive)return;
+    var ctx=unlockIntroAudioContext();
+    if(ctx&&ctx.state!=='running'&&typeof ctx.resume==='function'){
+      try{
+        var p=ctx.resume();
+        if(p&&typeof p.then==='function')p.then(function(){if(introActive)flushIntroAudioPending()}).catch(function(){});
+      }catch(e){}
+    }
+    if(ctx&&ctx.state==='running')flushIntroAudioPending();
+  };
+  introAudioGestureEvents.forEach(function(type){
+    try{document.addEventListener(type,introAudioGestureHandler,{capture:true,passive:true})}catch(e){}
+  });
+}
+function flushIntroAudioPending(){
+  var names=Object.keys(introAudioPending).filter(function(name){return !!introAudioPending[name]});
+  if(!names.length)return 0;
+  introAudioPending={};window.__ptIntroAudio.pending=introAudioPending;
+  /* Preserve the single entry point: queued fallback cues replay through
+     playIntroAudio(), which logs them and can never restart the WAV because
+     introHtmlPlayAttempted is already true on this path. */
+  names.forEach(function(name){playIntroAudio(name)});
+  return names.length;
 }
 function introAudioUnlock(){
-  armSound();
-  if(audioCtx&&audioCtx.state==='suspended'&&typeof audioCtx.resume==='function'){
-    var p=audioCtx.resume();
+  var ctx=armSound();
+  if(!ctx)return false;
+  if(ctx.state!=='running'&&typeof ctx.resume==='function'){
+    var p=ctx.resume();
     if(p&&typeof p.then==='function')p.then(function(){
-      if(introActive&&audioCtx&&audioCtx.state!=='suspended')introAudioUnlock();
+      if(introActive&&ctx.state!=='running')resumeSharedAudioContext();
+      if(introActive&&ctx.state==='running')flushIntroAudioPending();
     }).catch(function(){});
   }
-  if(!audioCtx||audioCtx.state==='suspended'){
-    introShowSoundPill();
-    return false;
-  }
-  introHideSoundPill();
-  var queued=introAudioPending;
-  introAudioPending={};
-  window.__ptIntroAudio.pending=introAudioPending;
-  Object.keys(queued).forEach(function(name){if(queued[name])introSound(name)});
+  if(ctx.state!=='running'){bindIntroAudioGestureReplay();return false}
+  flushIntroAudioPending();
   return true;
 }
 function introAudioPlay(name){
-  if(!soundEnabled()){introHideSoundPill();return false}
-  if(introAudioUnlock()){
-    introSound(name);
-    return true;
+  if(!introSoundEnabled())return false;
+  /* charge is the only cue that touches audio: the generated WAV already
+     contains impact and reveal, so restarting it would sound doubled. If that
+     single WAV failed, charge becomes the first Web Audio fallback cue. */
+  if(name==='charge'){
+    if(introHtmlPlayAttempted&&introHtmlPlayState==='failed')return startIntroAudioFallback('charge');
+    return playIntroAudioElement('charge');
   }
-  introAudioPending[name]=true;
-  window.__ptIntroAudio.pending=introAudioPending;
-  introShowSoundPill();
+  /* Later cues only matter on the Web Audio fallback path. Until the WAV's
+     play() promise settles, hold them so a success can discard them. */
+  if(introHtmlPlayState==='failed')return startIntroAudioFallback(name);
+  if(introHtmlPlayState==='pending'){introFallbackCues[name]=true;return false}
   return false;
 }
-function introBindAudioUnlock(){
-  if(introUnlockBound)return;
-  introUnlockBound=true;
-  var unlock=function(e){
-    if(!introActive)return;
-    if(e&&e.type==='click'&&e.target&&e.target.id==='pt-intro-sound-pill')e.stopPropagation();
-    introAudioUnlock();
-  };
-  var opts={capture:true,passive:true};
-  if(window.addEventListener){
-    window.addEventListener('pointerdown',unlock,opts);
-    window.addEventListener('touchstart',unlock,opts);
-    window.addEventListener('click',unlock,opts);
-  }
-  if(introOverlay&&introOverlay.addEventListener){
-    introOverlay.addEventListener('pointerdown',unlock,true);
-    introOverlay.addEventListener('touchstart',unlock,true);
-    introOverlay.addEventListener('click',unlock,true);
-  }
+/* Single entry point shared by the startup intro and ⚡ Replay Intro. */
+function playIntroAudio(name){
+  var muted=introAudioMuted(),ctx=sharedAudioCtx();
+  var el=ensureIntroAudioElement();
+  var audioSrcReady=!!(el&&el.getAttribute&&el.getAttribute('src'));
+  var log={trigger:name,muted:muted,ctxState:ctx?ctx.state:'unavailable',audioSrcReady:audioSrcReady,wavPeak:introWavPeak,htmlState:introHtmlPlayState};
+  window.__ptIntroLogs.push(log);
+  console.info('[PT Intro Audio]',log);
+  window.__ptIntroAudio.entries=(window.__ptIntroAudio.entries||0)+1;
+  window.__ptIntroAudio.last={name:name,muted:muted,ctxState:log.ctxState,audioSrcReady:audioSrcReady,at:(window.performance&&performance.now)?performance.now():Date.now()};
+  return introAudioPlay(name);
 }
-window.__ptIntroAudio={play:introSound,calls:introAudioCalls,pending:introAudioPending};
+function introBindAudioUnlock(){
+  unbindIntroAudioGestureReplay();
+  bindIntroAudioGestureReplay();
+}
 
 function introCue(name,t){
   if(!introFired||introFired[name])return;
   introFired[name]=t;
   window.__ptIntroEvents=introFired;
   try{
-    if(name==='charge'){PTHaptics.introCharge();introAudioPlay('charge')}
-    else if(name==='impact'){PTHaptics.introImpact();introAudioPlay('impact')}
-    else if(name==='reveal'){PTHaptics.introReveal();introAudioPlay('reveal')}
+    if(name==='charge'){PTHaptics.introCharge();playIntroAudio('charge')}
+    else if(name==='impact'){PTHaptics.introImpact();playIntroAudio('impact')}
+    else if(name==='reveal'){PTHaptics.introReveal();playIntroAudio('reveal')}
   }catch(e){}
 }
 function introStyles(){
   if(document.getElementById('pt-intro-styles'))return;
   var st=document.createElement('style');st.id='pt-intro-styles';
   st.textContent=[
-    'html body #pt-intro-overlay{position:fixed;inset:0;z-index:100005;overflow:hidden;pointer-events:none;background:var(--pt-bg);color:var(--pt-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+    'html body #pt-intro-overlay{position:fixed;inset:0;z-index:100005;overflow:hidden;pointer-events:auto;background:var(--pt-bg);color:var(--pt-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
     'html body #pt-intro-overlay[hidden]{display:none!important}',
     'html body #pt-intro-overlay *{box-sizing:border-box}',
     'html body #pt-intro-overlay .pt-intro-arena{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 78%,var(--pt-glow-1),transparent 70%),radial-gradient(ellipse 78% 62% at 50% 12%,var(--pt-glow-2),transparent 72%),radial-gradient(ellipse 48% 34% at 50% 67%,color-mix(in srgb,var(--pt-accent-highlight) 8%,transparent),transparent 80%),var(--pt-bg)}',
@@ -1606,16 +2168,36 @@ function introStyles(){
     'html body #pt-intro-overlay .pt-intro-bolt-core{fill:#ffffff;filter:drop-shadow(0 0 9px var(--pt-accent-highlight)) drop-shadow(0 0 22px var(--pt-accent-primary))}',
     'html body #pt-intro-overlay .pt-intro-bolt-tip{position:absolute;left:50%;top:66%;width:260px;height:260px;margin-left:-130px;border-radius:50%;background:radial-gradient(circle,#ffffff 0%,var(--pt-accent-highlight) 30%,var(--pt-accent-primary) 58%,transparent 74%);opacity:0;filter:blur(8px)}',
     'html body #pt-intro-overlay .pt-intro-aura{position:absolute;left:50%;bottom:2%;width:330px;height:220px;margin-left:-165px;border-radius:50%;background:radial-gradient(ellipse at center,var(--pt-glow-1),var(--pt-glow-2) 46%,transparent 74%);opacity:0;filter:blur(10px)}',
+    'html body #pt-intro-overlay .pt-intro-speedlines{position:absolute;inset:-14% -8%;background:repeating-conic-gradient(from 0deg at 50% 68%,transparent 0deg 7deg,color-mix(in srgb,var(--pt-accent-highlight) 85%,#fff) 7.4deg 8deg,transparent 8.4deg 15deg);-webkit-mask-image:radial-gradient(circle at 50% 68%,transparent 0 22%,#000 24% 68%,transparent 71%);mask-image:radial-gradient(circle at 50% 68%,transparent 0 22%,#000 24% 68%,transparent 71%);opacity:0;will-change:transform,opacity;pointer-events:none}',
     'html body #pt-intro-overlay .pt-intro-ring{position:absolute;left:50%;bottom:96px;width:260px;height:100px;margin-left:-130px;border:3px solid var(--pt-accent-highlight);border-radius:50%;box-shadow:0 0 22px var(--pt-glow-1),inset 0 0 22px var(--pt-glow-2);opacity:0}',
+    'html body #pt-intro-overlay .pt-intro-ring::before{content:"";position:absolute;left:4px;right:4px;top:50%;height:3px;margin-top:-1.5px;background:var(--pt-accent-highlight);box-shadow:0 0 12px var(--pt-glow-1);border-radius:999px}',
+    'html body #pt-intro-overlay .pt-intro-ring::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid var(--pt-accent-highlight);border-radius:50%;background:var(--pt-surface);box-shadow:0 0 14px var(--pt-glow-1),inset 0 0 8px var(--pt-glow-2)}',
     'html body #pt-intro-overlay .pt-intro-pika-wrap{position:absolute;left:50%;bottom:-14px;width:310px;height:330px;margin-left:-155px;transform-origin:50% 100%;will-change:transform}',
     'html body #pt-intro-overlay .pt-intro-pika-wrap svg{width:100%;height:100%;overflow:visible;display:block}',
-    'html body #pt-intro-overlay .pt-intro-pika-body{fill:var(--pt-accent-highlight);stroke:color-mix(in srgb,var(--pt-text) 55%,#3b2507);stroke-width:3;stroke-linejoin:round}',
-    'html body #pt-intro-overlay .pt-intro-pika-shadow{fill:color-mix(in srgb,var(--pt-accent-primary) 55%,var(--pt-accent-highlight))}',
-    'html body #pt-intro-overlay .pt-intro-pika-dark,html body #pt-intro-overlay .pt-intro-pika-tip{fill:#16120f}',
-    'html body #pt-intro-overlay .pt-intro-pika-cheek{fill:#ef4444;filter:drop-shadow(0 0 7px rgba(239,68,68,.95))}',
-    'html body #pt-intro-overlay .pt-intro-pika-glint{fill:#ffffff}',
-    'html body #pt-intro-overlay .pt-intro-pika-rim{fill:none;stroke:var(--pt-accent-highlight);stroke-width:5;opacity:.95;filter:drop-shadow(0 0 8px var(--pt-accent-primary))}',
-    'html body #pt-intro-overlay .pt-intro-pika-rimwarm{fill:none;stroke:var(--pt-accent-primary);stroke-width:7;opacity:.55;filter:blur(4px)}',
+    'html body #pt-intro-overlay .pt-intro-pika-body{fill:#F6D02C;stroke:#23180A;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}',
+    'html body #pt-intro-overlay .pt-intro-pika-body-grad{fill:url(#pt-intro-pika-body-grad);stroke:#23180A;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}',
+    'html body #pt-intro-overlay .pt-intro-pika-head{fill:url(#pt-intro-pika-head-grad);stroke:#23180A;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}',
+    'html body #pt-intro-overlay .pt-intro-pika-shadow{fill:#E2B408;opacity:.38}',
+    'html body #pt-intro-overlay .pt-intro-pika-light{fill:#FFDE00;opacity:.6}',
+    'html body #pt-intro-overlay .pt-intro-pika-line{fill:none;stroke:#23180A;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}',
+    'html body #pt-intro-overlay .pt-intro-pika-detail{fill:none;stroke:#9A6512;stroke-width:1.6;stroke-linecap:round;opacity:.65}',
+    'html body #pt-intro-overlay .pt-intro-pika-finger{fill:none;stroke:#23180A;stroke-width:1.5;stroke-linecap:round;opacity:.75}',
+    'html body #pt-intro-overlay .pt-intro-pika-stripe{fill:none;stroke:#7A4A1D;stroke-width:2.5;stroke-linecap:round;opacity:.5}',
+    'html body #pt-intro-overlay .pt-intro-pika-tip{fill:#1D1D1B}',
+    'html body #pt-intro-overlay .pt-intro-pika-dark,html body #pt-intro-overlay .pt-intro-pika-nose{fill:#181818}',
+    'html body #pt-intro-overlay .pt-intro-pika-eye{fill:#181818}',
+    'html body #pt-intro-overlay .pt-intro-pika-glint{fill:#FFFFFF}',
+    'html body #pt-intro-overlay .pt-intro-pika-mouth{fill:#E56B7C;stroke:#23180A;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}',
+    'html body #pt-intro-overlay .pt-intro-pika-tongue{fill:#F39BA8;opacity:.98}',
+    'html body #pt-intro-overlay .pt-intro-pika-cheek{fill:url(#pt-intro-pika-cheek-grad);stroke:#B4181C;stroke-width:1.2;filter:drop-shadow(0 0 8px rgba(229,37,33,.9))}',
+    'html body #pt-intro-overlay .pt-intro-pika-cheek-aura{fill:#E52521;opacity:.35;filter:blur(6px)}',
+    'html body #pt-intro-overlay .pt-intro-pika-volt{fill:#FFF3A0;stroke:#E52521;stroke-width:1;filter:drop-shadow(0 0 5px #E52521)}',
+    'html body #pt-intro-overlay .pt-intro-pika-tail{fill:url(#pt-intro-pika-tail-grad);stroke:#23180A;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round}',
+    'html body #pt-intro-overlay .pt-intro-pika-tail-base{fill:#7A4A1D;stroke:#23180A;stroke-width:2.5;stroke-linejoin:round}',
+    'html body #pt-intro-overlay .pt-intro-pika-tail-shine{fill:none;stroke:#FFF0A0;stroke-width:2;stroke-linecap:round;opacity:.55}',
+    'html body #pt-intro-overlay .pt-intro-pika-rim{fill:none;stroke:#FFF0A0;stroke-width:4;opacity:.9;filter:drop-shadow(0 0 7px var(--pt-accent-primary))}',
+    'html body #pt-intro-overlay .pt-intro-pika-rimwarm{fill:none;stroke:var(--pt-accent-primary);stroke-width:7;opacity:.45;filter:blur(4px)}',
+    'html body #pt-intro-overlay .pt-intro-pika-bolts path{fill:#FFF7C2;stroke:#E52521;stroke-width:1;filter:drop-shadow(0 0 6px #E52521)}',
     'html body #pt-intro-overlay .pt-intro-shock{position:absolute;left:50%;top:72%;width:170px;height:170px;margin-left:-85px;margin-top:-85px;border-radius:50%;border:4px solid var(--pt-accent-highlight);box-shadow:0 0 34px var(--pt-glow-1),inset 0 0 26px var(--pt-glow-2);opacity:0;pointer-events:none}',
     'html body #pt-intro-overlay .pt-intro-shock:nth-of-type(2){border-color:var(--pt-accent-primary)}',
     'html body #pt-intro-overlay .pt-intro-shock:nth-of-type(3){border-color:var(--pt-accent-secondary)}',
@@ -1623,13 +2205,13 @@ function introStyles(){
     'html body #pt-intro-overlay .pt-intro-sparks{position:absolute;inset:0;pointer-events:none}',
     'html body #pt-intro-overlay .pt-intro-spark{position:absolute;left:0;top:0;width:4px;height:16px;border-radius:2px;background:linear-gradient(to bottom,#ffffff,var(--pt-accent-highlight) 45%,var(--pt-accent-primary));box-shadow:0 0 10px var(--pt-accent-highlight),0 0 20px var(--pt-glow-1);opacity:0;transform-origin:50% 50%}',
     'html body #pt-intro-overlay .pt-intro-hero{position:absolute;left:50%;top:39%;width:min(980px,94vw);transform:translate(-50%,-50%);text-align:center;opacity:0;will-change:transform,opacity}',
-    'html body #pt-intro-overlay .pt-intro-badge{display:inline-block;margin-bottom:16px;padding:7px 20px;border:1px solid var(--pt-accent-primary);border-radius:999px;background:color-mix(in srgb,var(--pt-surface) 72%,transparent);box-shadow:0 0 24px var(--pt-glow-1),inset 0 0 14px var(--pt-glow-2);font-size:15px;font-weight:800;letter-spacing:.34em;text-indent:.34em;color:var(--pt-accent-highlight);text-transform:uppercase}',
-    'html body #pt-intro-overlay .pt-intro-hero h1{margin:0;font-size:clamp(34px,7vw,86px);line-height:.95;font-weight:900;letter-spacing:-.015em;color:var(--pt-text);text-shadow:0 0 2px var(--pt-text),0 0 26px var(--pt-glow-1),0 0 64px var(--pt-glow-2)}',
+    'html body #pt-intro-overlay .pt-intro-badge{display:inline-block;margin-bottom:16px;padding:7px 20px;border:1px solid var(--pt-accent-primary);border-radius:999px;background:color-mix(in srgb,var(--pt-surface) 72%,transparent);box-shadow:0 0 24px var(--pt-glow-1),inset 0 0 14px var(--pt-glow-2);font-size:15px;font-weight:800;letter-spacing:.34em;text-indent:.34em;color:var(--pt-accent-highlight);text-transform:uppercase;opacity:0;will-change:transform,opacity}',
+    'html body #pt-intro-overlay .pt-intro-hero h1{margin:0;font-size:clamp(34px,7vw,86px);line-height:.95;font-weight:900;letter-spacing:-.015em;color:var(--pt-text);text-shadow:0 0 2px var(--pt-text),0 0 26px var(--pt-glow-1),0 0 64px var(--pt-glow-2);opacity:0;will-change:transform,opacity}',
     'html body #pt-intro-overlay .pt-intro-hero h1 .pt-intro-line{display:block}',
     'html body #pt-intro-overlay .pt-intro-hero h1 .pt-intro-accent{color:var(--pt-accent-primary);text-shadow:0 0 4px var(--pt-accent-primary),0 0 34px var(--pt-glow-1)}',
     'html body #pt-intro-overlay .pt-intro-sub{margin-top:16px;font-size:14px;font-weight:800;letter-spacing:.48em;text-indent:.48em;color:var(--pt-text-muted)}',
-    'html body #pt-intro-overlay .pt-intro-sound-pill{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:3;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 15px;border:1px solid var(--pt-accent-border);border-radius:999px;background:color-mix(in srgb,var(--pt-surface) 84%,transparent);box-shadow:0 10px 30px var(--pt-shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--pt-text);font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap;opacity:.92;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-    'html body #pt-intro-overlay .pt-intro-sound-pill[hidden]{display:none!important}',
+    'html body #pt-intro-overlay .pt-intro-skip{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:3;padding:7px 12px;border:1px solid var(--pt-accent-border);border-radius:999px;background:color-mix(in srgb,var(--pt-surface) 72%,transparent);color:var(--pt-text-muted);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.72;pointer-events:none}',
+    'html body #pt-intro-overlay .pt-intro-welcome{margin-top:12px;font-size:14px;font-weight:800;letter-spacing:.04em;color:var(--pt-accent-highlight);opacity:0;will-change:transform,opacity}',
     'html body #pt-intro-overlay .pt-intro-arcs{position:absolute;inset:-34px -10px}',
     'html body #pt-intro-overlay .pt-intro-arcs svg{width:100%;height:100%;overflow:visible}',
     'html body #pt-intro-overlay .pt-intro-arc{fill:none;stroke:var(--pt-accent-highlight);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 7px var(--pt-accent-primary))}',
@@ -1656,50 +2238,93 @@ function ensureIntroOverlay(){
         '<path class="pt-intro-bolt-hot" d="'+hotPath+'"></path>'+
         '<path class="pt-intro-bolt-core" d="'+corePath+'"></path></svg>'+
         '<div class="pt-intro-bolt-tip" id="pt-intro-bolt-tip"></div></div>'+
-      '<div class="pt-intro-aura" id="pt-intro-aura"></div><div class="pt-intro-ring" id="pt-intro-ring"></div>'+
+      '<div class="pt-intro-aura" id="pt-intro-aura"></div><div class="pt-intro-speedlines" id="pt-intro-speedlines"></div><div class="pt-intro-ring" id="pt-intro-ring"></div>'+
       '<div class="pt-intro-pika-wrap" id="pt-intro-pika"><svg viewBox="0 0 310 330" aria-hidden="true">'+
-        '<defs><linearGradient id="pt-intro-body-grad" x1="0" y1="0" x2="1" y2="1">'+
-          '<stop offset="0%" style="stop-color:#fff3a8"></stop>'+
-          '<stop offset="48%" style="stop-color:var(--pt-accent-highlight)"></stop>'+
-          '<stop offset="100%" style="stop-color:var(--pt-accent-secondary)"></stop></linearGradient></defs>'+
-        '<g id="pt-intro-tail"><path class="pt-intro-pika-shadow" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round" d="M198 240 L244 226 L226 192 L276 196 L246 148 L286 150 L250 100 L218 140 L202 122 L184 184 Z"></path>'+
-          '<path class="pt-intro-pika-rimwarm" d="M198 240 L244 226 L226 192 L276 196 L246 148 L286 150 L250 100 L218 140 L202 122 L184 184 Z"></path></g>'+
-        '<path class="pt-intro-pika-body" d="M112 262 C88 262 78 278 84 292 C92 306 126 304 140 290 L136 264 Z"></path>'+
-        '<path class="pt-intro-pika-body" d="M198 262 C222 262 232 278 226 292 C218 306 184 304 170 290 L174 264 Z"></path>'+
-        '<path class="pt-intro-pika-body" style="fill:url(#pt-intro-body-grad)" d="M155 142 C112 142 98 178 102 218 C106 254 128 274 155 274 C182 274 204 254 208 218 C212 178 198 142 155 142 Z"></path>'+
-        '<g id="pt-intro-arms"><path class="pt-intro-pika-body" d="M108 178 C86 174 70 160 66 142 C64 132 74 126 82 134 C96 150 108 152 120 156 Z"></path>'+
-          '<path class="pt-intro-pika-body" d="M202 178 C224 174 240 160 244 142 C246 132 236 126 228 134 C214 150 202 152 190 156 Z"></path></g>'+
-        '<path class="pt-intro-pika-body" d="M116 66 L84 6 C81 0 87 -3 92 2 L132 44 Z"></path>'+
-        '<path class="pt-intro-pika-tip" d="M84 6 C81 0 87 -3 92 2 L108 20 L94 24 Z"></path>'+
-        '<path class="pt-intro-pika-body" d="M194 66 L226 6 C229 0 223 -3 218 2 L178 44 Z"></path>'+
-        '<path class="pt-intro-pika-tip" d="M226 6 C229 0 223 -3 218 2 L202 20 L216 24 Z"></path>'+
-        '<ellipse class="pt-intro-pika-body" style="fill:url(#pt-intro-body-grad)" cx="155" cy="104" rx="62" ry="56"></ellipse>'+
-        '<path class="pt-intro-pika-rimwarm" d="M96 92 C104 58 130 44 152 46"></path>'+
-        '<path class="pt-intro-pika-rim" d="M99 88 C107 58 132 46 152 47"></path>'+
-        '<circle class="pt-intro-pika-cheek" id="pt-intro-cheek-l" cx="108" cy="121" r="16"></circle>'+
-        '<circle class="pt-intro-pika-cheek" id="pt-intro-cheek-r" cx="202" cy="121" r="16"></circle>'+
-        '<circle fill="#fca5a5" opacity=".8" cx="103" cy="116" r="5"></circle>'+
-        '<circle fill="#fca5a5" opacity=".8" cx="197" cy="116" r="5"></circle>'+
-        '<ellipse class="pt-intro-pika-dark" cx="129" cy="96" rx="8.5" ry="12"></ellipse>'+
-        '<ellipse class="pt-intro-pika-dark" cx="181" cy="96" rx="8.5" ry="12"></ellipse>'+
-        '<circle class="pt-intro-pika-glint" cx="126.5" cy="91" r="3"></circle>'+
-        '<circle class="pt-intro-pika-glint" cx="178.5" cy="91" r="3"></circle>'+
-        '<ellipse class="pt-intro-pika-dark" cx="155" cy="112" rx="4.5" ry="3"></ellipse>'+
-        '<path d="M141 119 Q147 132 155 121 Q163 132 169 119" fill="none" stroke="#16120f" stroke-width="3" stroke-linecap="round"></path>'+
-        '<path d="M155 121 L155 127" stroke="#16120f" stroke-width="2.5" stroke-linecap="round"></path></svg></div>'+
+        '<defs>'+
+          '<linearGradient id="pt-intro-pika-body-grad" x1="0.15" y1="0" x2="0.88" y2="1">'+
+            '<stop offset="0%" style="stop-color:#FFDE00"></stop>'+
+            '<stop offset="52%" style="stop-color:#F6D02C"></stop>'+
+            '<stop offset="100%" style="stop-color:#E2B408"></stop></linearGradient>'+
+          '<linearGradient id="pt-intro-pika-head-grad" x1="0.18" y1="0" x2="0.86" y2="1">'+
+            '<stop offset="0%" style="stop-color:#FFF08A"></stop>'+
+            '<stop offset="46%" style="stop-color:#FFDE00"></stop>'+
+            '<stop offset="100%" style="stop-color:#F6D02C"></stop></linearGradient>'+
+          '<radialGradient id="pt-intro-pika-cheek-grad" cx="35%" cy="30%" r="72%">'+
+            '<stop offset="0%" style="stop-color:#FF7B7B"></stop>'+
+            '<stop offset="48%" style="stop-color:#E52521"></stop>'+
+            '<stop offset="100%" style="stop-color:#B4181C"></stop></radialGradient>'+
+          '<linearGradient id="pt-intro-pika-tail-grad" x1="0" y1="1" x2="1" y2="0">'+
+            '<stop offset="0%" style="stop-color:#E2B408"></stop>'+
+            '<stop offset="45%" style="stop-color:#F6D02C"></stop>'+
+            '<stop offset="100%" style="stop-color:#FFDE00"></stop></linearGradient>'+
+        '</defs>'+
+        '<g id="pt-intro-tail">'+
+          '<path class="pt-intro-pika-rimwarm" d="M184 240 L210 226 L196 198 L238 205 L220 174 L262 181 L244 148 L296 153 L302 98 L250 98 L264 132 L222 125 L198 166 L178 202 Z"></path>'+
+          '<path class="pt-intro-pika-tail" d="M184 240 L210 226 L196 198 L238 205 L220 174 L262 181 L244 148 L296 153 L302 98 L250 98 L264 132 L222 125 L198 166 L178 202 Z"></path>'+
+          '<path class="pt-intro-pika-tail-base" d="M184 240 L210 226 L196 198 L214 203 L202 178 L228 187 L216 219 L240 226 L224 250 Z"></path>'+
+          '<path class="pt-intro-pika-tail-shine" d="M230 178 L262 182 L246 150 L286 155"></path></g>'+
+        '<g id="pt-intro-feet">'+
+          '<path class="pt-intro-pika-body" d="M114 257 C91 257 78 274 85 291 C93 308 126 306 141 289 L137 263 Z"></path>'+
+          '<path class="pt-intro-pika-body" d="M196 257 C219 257 232 274 225 291 C217 308 184 306 169 289 L173 263 Z"></path>'+
+          '<path class="pt-intro-pika-finger" d="M94 291 q4 5 9 5 M108 295 q4 4 9 3 M119 290 q4 3 8 2"></path>'+
+          '<path class="pt-intro-pika-finger" d="M216 291 q-4 5 -9 5 M202 295 q-4 4 -9 3 M191 290 q-4 3 -8 2"></path></g>'+
+        '<path class="pt-intro-pika-body-grad" d="M155 139 C119 139 99 173 103 215 C107 251 126 280 155 280 C184 280 203 251 207 215 C211 173 191 139 155 139 Z"></path>'+
+        '<path class="pt-intro-pika-shadow" d="M184 150 C203 168 209 202 202 233 C196 259 180 274 160 279 C184 274 202 251 205 215 C208 183 199 159 184 150 Z"></path>'+
+        '<path class="pt-intro-pika-light" d="M126 157 C112 172 108 200 112 224 C116 247 129 263 143 269 C124 260 111 241 108 215 C105 189 111 168 126 157 Z"></path>'+
+        '<path class="pt-intro-pika-stripe" d="M112 171 C120 164 128 162 135 166 M198 171 C190 164 182 162 175 166 M109 184 C117 178 124 177 130 180 M201 184 C193 178 186 177 180 180"></path>'+
+        '<g id="pt-intro-arms">'+
+          '<path class="pt-intro-pika-body" d="M113 181 C94 181 76 169 68 151 C64 142 71 135 79 140 C92 149 106 154 122 159 Z"></path>'+
+          '<path class="pt-intro-pika-finger" d="M69 145 q4 -1 7 3 M73 140 q4 0 6 4 M78 137 q4 1 5 5 M68 151 q5 0 8 4 M76 148 q5 1 7 5"></path>'+
+          '<path class="pt-intro-pika-body" d="M197 181 C216 181 234 169 242 151 C246 142 239 135 231 140 C218 149 204 154 188 159 Z"></path>'+
+          '<path class="pt-intro-pika-finger" d="M241 145 q-4 -1 -7 3 M237 140 q-4 0 -6 4 M232 137 q-4 1 -5 5 M242 151 q-5 0 -8 4 M234 148 q-5 1 -7 5"></path></g>'+
+        '<g id="pt-intro-ear-l">'+
+          '<path class="pt-intro-pika-body" d="M119 70 C111 54 99 36 86 12 C82 4 86 0 92 3 C104 12 119 32 133 49 C128 57 124 63 119 70 Z"></path>'+
+          '<path class="pt-intro-pika-tip" d="M86 12 C82 4 86 0 92 3 C98 7 104 13 109 20 C102 23 95 27 90 32 C88 25 87 18 86 12 Z"></path>'+
+          '<path class="pt-intro-pika-detail" d="M112 60 C103 44 93 28 88 16"></path></g>'+
+        '<g id="pt-intro-ear-r">'+
+          '<path class="pt-intro-pika-body" d="M191 70 C199 54 211 36 224 12 C228 4 224 0 218 3 C206 12 191 32 177 49 C182 57 186 63 191 70 Z"></path>'+
+          '<path class="pt-intro-pika-tip" d="M224 12 C228 4 224 0 218 3 C212 7 206 13 201 20 C208 23 215 27 220 32 C222 25 223 18 224 12 Z"></path>'+
+          '<path class="pt-intro-pika-detail" d="M198 60 C207 44 217 28 222 16"></path></g>'+
+        '<path class="pt-intro-pika-head" d="M96 106 C90 90 96 68 112 56 C126 45 143 40 155 40 C168 40 184 45 198 56 C214 68 220 90 214 106 C218 114 224 117 224 124 C224 132 214 136 206 134 L214 146 L196 144 C187 155 172 162 155 162 C138 162 123 155 114 144 L96 146 L104 134 C96 136 86 132 86 124 C86 117 92 114 96 106 Z"></path>'+
+        '<path class="pt-intro-pika-light" d="M104 94 C111 64 133 49 155 47 C130 53 110 70 103 102 C99 121 106 138 119 149 C108 139 101 120 104 94 Z"></path>'+
+        '<path class="pt-intro-pika-shadow" d="M191 57 C208 71 216 91 213 112 C210 135 193 151 172 157 C193 150 207 133 210 110 C213 87 204 69 191 57 Z"></path>'+
+        '<path class="pt-intro-pika-rimwarm" d="M101 92 C110 58 132 46 152 47"></path>'+
+        '<path class="pt-intro-pika-rim" d="M101 88 C110 58 132 47 152 48"></path>'+
+        '<circle class="pt-intro-pika-cheek-aura" cx="108" cy="121" r="23"></circle>'+
+        '<circle class="pt-intro-pika-cheek-aura" cx="202" cy="121" r="23"></circle>'+
+        '<circle class="pt-intro-pika-cheek" id="pt-intro-cheek-l" cx="108" cy="121" r="18"></circle>'+
+        '<circle class="pt-intro-pika-cheek" id="pt-intro-cheek-r" cx="202" cy="121" r="18"></circle>'+
+        '<circle class="pt-intro-pika-glint" opacity=".75" cx="103" cy="116" r="4"></circle>'+
+        '<circle class="pt-intro-pika-glint" opacity=".75" cx="197" cy="116" r="4"></circle>'+
+        '<g id="pt-intro-eye-l"><circle class="pt-intro-pika-eye" cx="129" cy="96" r="11"></circle>'+
+          '<circle class="pt-intro-pika-glint" cx="125.4" cy="91.4" r="4.2"></circle>'+
+          '<circle class="pt-intro-pika-glint" opacity=".7" cx="132" cy="100.5" r="1.6"></circle></g>'+
+        '<g id="pt-intro-eye-r"><circle class="pt-intro-pika-eye" cx="181" cy="96" r="11"></circle>'+
+          '<circle class="pt-intro-pika-glint" cx="177.4" cy="91.4" r="4.2"></circle>'+
+          '<circle class="pt-intro-pika-glint" opacity=".7" cx="184" cy="100.5" r="1.6"></circle></g>'+
+        '<path class="pt-intro-pika-mouth" d="M142 118 C147 116 151 118 155 121 C159 118 163 116 168 118 C169 130 163 142 155 146 C147 142 141 130 142 118 Z"></path>'+
+        '<path class="pt-intro-pika-tongue" d="M148 136 C151 132 159 132 162 136 C159 143 151 143 148 136 Z"></path>'+
+        '<path class="pt-intro-pika-line" d="M140 117 C146 127 151 121 155 118 C159 121 164 127 170 117"></path>'+
+        '<path class="pt-intro-pika-nose" d="M151 105 L159 105 L155 111 Z"></path>'+
+        '<g id="pt-intro-pika-bolts" class="pt-intro-pika-bolts">'+
+          '<path class="pt-intro-pika-volt" d="M92 104 L84 98 L88 108 L80 106 L90 116 L87 107 Z"></path>'+
+          '<path class="pt-intro-pika-volt" d="M218 104 L226 98 L222 108 L230 106 L220 116 L223 107 Z"></path>'+
+          '<path class="pt-intro-pika-volt" d="M254 126 L266 118 L262 130 L274 126 L260 140 L264 130 Z"></path>'+
+          '<path class="pt-intro-pika-volt" d="M62 132 L52 126 L57 137 L48 136 L59 146 L55 136 Z"></path></g></svg></div>'+
       '<div class="pt-intro-shock"></div><div class="pt-intro-shock"></div><div class="pt-intro-shock"></div>'+
       '<div class="pt-intro-sparks" id="pt-intro-sparks"></div>'+
       '<div class="pt-intro-flash" id="pt-intro-flash"></div>'+
-      '<div class="pt-intro-hero" id="pt-intro-hero"><div class="pt-intro-badge">Study Workspace</div>'+
-        '<h1><span class="pt-intro-line pt-intro-accent">GRADE 12</span><span class="pt-intro-line">PRACTICE TESTS</span></h1>'+
+      '<div class="pt-intro-hero" id="pt-intro-hero"><div class="pt-intro-badge" id="pt-intro-badge">Study Workspace</div>'+
+        '<h1 id="pt-intro-title"><span class="pt-intro-line pt-intro-accent">GRADE 12</span><span class="pt-intro-line">PRACTICE TESTS</span></h1>'+
         '<div class="pt-intro-sub">MASTER · PRACTICE · EXCEL</div>'+
+        '<div class="pt-intro-welcome" id="pt-intro-welcome"></div>'+
         '<div class="pt-intro-arcs"><svg viewBox="0 0 1000 280" preserveAspectRatio="none">'+
           '<path class="pt-intro-arc" d="M86 72 L132 48 L118 92 L176 64 L160 108 L224 82"></path>'+
           '<path class="pt-intro-arc pt-intro-white" d="M912 92 L858 62 L870 112 L812 78 L828 132 L764 104"></path>'+
           '<path class="pt-intro-arc" d="M128 218 L186 238 L168 190 L232 216 L214 176 L278 206"></path>'+
           '<path class="pt-intro-arc pt-intro-white" d="M876 206 L820 232 L836 188 L772 218 L790 178 L726 208"></path>'+
           '<path class="pt-intro-arc" d="M452 18 L486 40 L472 62 L512 78"></path></svg></div></div>'+
-      '<button type="button" class="pt-intro-sound-pill" id="pt-intro-sound-pill" hidden>🔊 Tap for sound</button>'+
+      '<div class="pt-intro-skip">Tap to skip</div>'+
     '</div>';
   document.body.appendChild(introOverlay);
   var sparkBox=introOverlay.querySelector('#pt-intro-sparks'),html='';
@@ -1721,38 +2346,62 @@ function introSeek(t){
   t=introClamp(t,0,INTRO_DURATION);
   var w=introOverlay.clientWidth||window.innerWidth,h=introOverlay.clientHeight||window.innerHeight,cx=w/2,cy=h*0.72;
   var q=function(id){return introOverlay.querySelector('#'+id)};
-  var charge=introSmooth(0.02,0.52,t),crouch=1-introSmooth(1.35,1.85,t);
-  var bob=charge*Math.sin(t*34)*3;
+  var charge=introSmooth(0.02,0.38,t);
+  var descent=introClamp((t-0.34)/0.20,0,1),grow=Math.pow(descent,0.72);
+  var boltFade=1-introSmooth(0.54,0.86,t);
+  var impact=introPulse(t,0.58,0.14);
+  var exit=introSmooth(2.08,2.50,t);
+  /* Spring arrival: one normalized progress value drives scale, lift and limb follow-through. */
   var pika=q('pt-intro-pika'),arms=q('pt-intro-arms'),tail=q('pt-intro-tail');
-  pika.style.transform='translateY('+(16*crouch+bob).toFixed(2)+'px) scaleY('+(1-0.09*crouch).toFixed(4)+')';
-  arms.style.transformOrigin='155px 172px';arms.style.transform='rotate('+(16*crouch-2).toFixed(2)+'deg)';
-  tail.style.transformOrigin='196px 230px';tail.style.transform='rotate('+(-9*crouch).toFixed(2)+'deg)';
-  var cheek=1+charge*0.13*Math.sin(t*40);
+  var pin=introClamp((t-0.54)/0.32,0,1),pop=introEase(pin);
+  var spring=pin>0?1+0.085*Math.sin(pin*Math.PI*1.9)*Math.pow(1-pin,1.5):0;
+  var pikaScale=(0.62+0.38*pop)*spring;
+  var pikaY=28*(1-pop)+1.8*charge*Math.sin(t*30)*(1-exit);
+  pika.style.opacity=introClamp(pin*5,0,1).toFixed(3);
+  pika.style.transform='translateY('+pikaY.toFixed(2)+'px) scale('+pikaScale.toFixed(4)+')';
+  var armLift=introSmooth(0.62,0.98,t)*(1-exit);
+  arms.style.transformOrigin='155px 172px';arms.style.transform='rotate('+(armLift*9-2).toFixed(2)+'deg)';
+  var tailWag=introSmooth(0.76,1.08,t)*(1-exit)*7*Math.sin((t-0.76)*15);
+  tail.style.transformOrigin='196px 230px';tail.style.transform='rotate('+tailWag.toFixed(2)+'deg)';
+  var earL=q('pt-intro-ear-l'),earR=q('pt-intro-ear-r');
+  var twitch=charge*3.2*Math.sin(t*26)+introPulse(t,1.14,0.12)*8+introPulse(t,1.78,0.10)*5;
+  if(earL){earL.style.transformOrigin='118px 64px';earL.style.transform='rotate('+(-twitch).toFixed(2)+'deg)'}
+  if(earR){earR.style.transformOrigin='192px 64px';earR.style.transform='rotate('+twitch.toFixed(2)+'deg)'}
+  var eyeL=q('pt-intro-eye-l'),eyeR=q('pt-intro-eye-r');
+  var blink=introClamp(1-0.9*introPulse(t,1.62,0.055)-0.72*introPulse(t,2.02,0.045),0.08,1);
+  if(eyeL){eyeL.style.transformOrigin='129px 96px';eyeL.style.transform='scaleY('+blink.toFixed(3)+')'}
+  if(eyeR){eyeR.style.transformOrigin='181px 96px';eyeR.style.transform='scaleY('+blink.toFixed(3)+')'}
+  var bolts=q('pt-intro-pika-bolts');
+  if(bolts)bolts.style.opacity=(charge*(0.38+0.62*introFlicker(t,6))*(1-exit)).toFixed(3);
+  var auras=introOverlay.querySelectorAll('.pt-intro-pika-cheek-aura');
+  var auraOpacity=(0.22+0.4*impact+0.14*Math.abs(Math.sin(t*32)))*(1-exit);
+  for(var c=0;c<auras.length;c++)auras[c].style.opacity=auraOpacity.toFixed(3);
+  var cheek=1+charge*0.1*Math.sin(t*38)+impact*0.14;
   q('pt-intro-cheek-l').style.transformOrigin='108px 121px';
   q('pt-intro-cheek-r').style.transformOrigin='202px 121px';
   q('pt-intro-cheek-l').style.transform='scale('+cheek.toFixed(3)+')';
   q('pt-intro-cheek-r').style.transform='scale('+cheek.toFixed(3)+')';
-  q('pt-intro-aura').style.opacity=(charge*(0.7+0.3*Math.sin(t*26))*(1-introSmooth(1.5,2.0,t))).toFixed(3);
-  q('pt-intro-ring').style.opacity=(charge*0.85*(1-introSmooth(0.9,1.2,t))).toFixed(3);
-  q('pt-intro-ring').style.transform='scale('+(0.72+0.38*charge).toFixed(3)+')';
-  q('pt-intro-pool').style.opacity=(0.5+0.22*charge+0.18*introPulse(t,0.60,0.18)).toFixed(3);
-  var descent=introClamp((t-0.42)/0.18,0,1),grow=Math.pow(descent,0.72);
-  var boltFade=1-introSmooth(0.64,1.08,t);
+  q('pt-intro-aura').style.opacity=(charge*(0.68+0.32*Math.sin(t*26))*(1-introSmooth(1.28,1.72,t))).toFixed(3);
+  q('pt-intro-speedlines').style.opacity=(charge*0.85*(1-introSmooth(0.72,1.05,t))).toFixed(3);
+  q('pt-intro-speedlines').style.transform='scale('+(1.18-0.18*introEase(charge)).toFixed(3)+')';
+  q('pt-intro-ring').style.opacity=(charge*0.9*(1-introSmooth(0.66,0.98,t))).toFixed(3);
+  q('pt-intro-ring').style.transform='scale('+(0.70+0.40*charge).toFixed(3)+')';
+  q('pt-intro-pool').style.opacity=(0.5+0.22*charge+0.16*impact).toFixed(3);
   q('pt-intro-bolt').style.opacity=(descent>0?boltFade*(0.82+0.18*introFlicker(t,3)):0).toFixed(3);
   q('pt-intro-bolt').style.transform='scaleY('+Math.max(0.001,grow).toFixed(4)+')';
-  q('pt-intro-bolt-tip').style.opacity=(introPulse(t,0.60,0.16)*0.95+(descent>0?boltFade*0.18:0)).toFixed(3);
+  q('pt-intro-bolt-tip').style.opacity=(introPulse(t,0.58,0.14)*0.95+(descent>0?boltFade*0.18:0)).toFixed(3);
   q('pt-intro-bolt-tip').style.transform='scale('+(0.7+0.5*introEase(descent)).toFixed(3)+')';
-  var flash=introClamp(introPulse(t,0.60,0.09)*0.97+introPulse(t,0.70,0.055)*0.34,0,1);
+  var flash=introClamp(introPulse(t,0.58,0.08)*0.96+introPulse(t,0.66,0.05)*0.3,0,1);
   q('pt-intro-flash').style.opacity=flash.toFixed(3);
-  var shakeWindow=t<0.60?0:introClamp(1-(t-0.60)/0.45,0,1),shakeAmp=15*shakeWindow*shakeWindow;
-  var sx=shakeAmp*Math.sin((t-0.60)*137)*0.85,sy=shakeAmp*Math.sin((t-0.60)*191+1.3)*0.65;
+  var shakeWindow=t<0.58?0:introClamp(1-(t-0.58)/0.36,0,1),shakeAmp=12*shakeWindow*shakeWindow;
+  var sx=shakeAmp*Math.sin((t-0.58)*137)*0.85,sy=shakeAmp*Math.sin((t-0.58)*191+1.3)*0.65;
   var shocks=introOverlay.querySelectorAll('.pt-intro-shock');
   for(var r=0;r<shocks.length;r++){
-    var sp=(t-(0.60+r*0.105))/0.78;
+    var sp=(t-(0.58+r*0.085))/0.62;
     shocks[r].style.opacity=(sp>=0&&sp<=1?Math.pow(1-sp,1.6)*0.95:0).toFixed(3);
-    shocks[r].style.transform='translate(-50%, -50%) scale('+(0.16+3.25*introEase(sp)).toFixed(3)+') rotate('+(r*18)+'deg)';
+    shocks[r].style.transform='scale('+(0.16+3.0*introEase(sp)).toFixed(3)+') rotate('+(r*18)+'deg)';
   }
-  var burst=introClamp((t-0.60)/0.78,0,1);
+  var burst=introClamp((t-0.58)/0.62,0,1);
   for(var k=0;k<introSparks.length;k++){
     var s=introSparks[k],x,y,op,sc;
     if(burst>0&&burst<1){
@@ -1760,8 +2409,8 @@ function introSeek(t){
       x=cx+Math.cos(s.angle)*s.dist*travel;
       y=cy-120+Math.sin(s.angle)*s.dist*travel+170*bp*bp;
       op=bp<1?Math.pow(1-bp,1.35):0;sc=1.25-0.5*bp;
-    }else if(t>0.12&&t<0.56&&charge>0.05){
-      var cp=(t*2.3+s.delay*9+k*0.017)%1;
+    }else if(t>0.08&&t<0.52&&charge>0.05){
+      var cp=(t*2.6+s.delay*9+k*0.017)%1;
       x=cx+s.side*52+Math.cos(s.cAngle)*s.cDist*cp;
       y=h-196+Math.sin(s.cAngle)*s.cDist*cp;
       op=charge*(1-cp)*0.95;sc=0.45+0.5*(1-cp);
@@ -1771,28 +2420,36 @@ function introSeek(t){
     s.node.style.height=(s.size*4).toFixed(1)+'px';
     s.node.style.transform='translate('+(x-s.size/2).toFixed(1)+'px,'+(y-s.size*2).toFixed(1)+'px) rotate('+(s.rot+s.angle*57).toFixed(0)+'deg) scale('+sc.toFixed(3)+')';
   }
-  var tp=introSmooth(1.40,2.00,t),ts=0.86+0.14*introEase(tp),ty=34*(1-introEase(tp));
+  /* Staggered title badge, headline and personalized welcome. */
+  var hp=introSmooth(0.98,1.30,t),hs=0.9+0.1*introEase(hp),hy=26*(1-introEase(hp));
   var hero=q('pt-intro-hero');
-  hero.style.opacity=tp.toFixed(3);
-  hero.style.transform='translate(-50%, calc(-50% + '+ty.toFixed(2)+'px)) scale('+ts.toFixed(4)+')';
-  var arcs=introOverlay.querySelectorAll('.pt-intro-arc'),arcWin=introSmooth(1.45,1.7,t)*(1-introSmooth(2.68,2.92,t));
+  hero.style.opacity=(hp*(1-exit)).toFixed(3);
+  hero.style.transform='translate(-50%, calc(-50% + '+hy.toFixed(2)+'px)) scale('+hs.toFixed(4)+')';
+  var bp=introSmooth(1.04,1.30,t),tp=introSmooth(1.16,1.44,t),wp=introSmooth(1.38,1.70,t);
+  var badge=q('pt-intro-badge'),title=q('pt-intro-title'),welcome=q('pt-intro-welcome');
+  if(badge){badge.style.opacity=bp.toFixed(3);badge.style.transform='translateY('+(10*(1-introEase(bp))).toFixed(2)+'px)'}
+  if(title){title.style.opacity=tp.toFixed(3);title.style.transform='translateY('+(12*(1-introEase(tp))).toFixed(2)+'px)'}
+  if(welcome){welcome.style.opacity=wp.toFixed(3);welcome.style.transform='translateY('+(9*(1-introEase(wp))).toFixed(2)+'px)'}
+  var arcs=introOverlay.querySelectorAll('.pt-intro-arc'),arcWin=introSmooth(1.30,1.55,t)*(1-introSmooth(2.02,2.30,t));
   for(var a=0;a<arcs.length;a++){
     arcs[a].style.opacity=(arcWin*introFlicker(t,a+1)*0.9).toFixed(3);
     arcs[a].style.strokeDasharray='240';
     arcs[a].style.strokeDashoffset=(240*(1-introFlicker(t,a+4))).toFixed(1);
   }
-  introOverlay.querySelector('.pt-intro-arena').style.filter='brightness('+(1+0.22*flash).toFixed(3)+')';
   var stage=q('pt-intro-stage');
-  stage.style.opacity=(1-introSmooth(2.74,3.2,t)).toFixed(3);
+  stage.style.opacity=(1-exit).toFixed(3);
   stage.style.transform='translate('+sx.toFixed(2)+'px,'+sy.toFixed(2)+'px)';
+  /* Opacity + transform only on the final fade keeps the hand-off jank-free. */
+  introOverlay.style.opacity=(1-exit).toFixed(3);
+  introOverlay.style.transform=exit>0?'scale('+(1-0.012*exit).toFixed(4)+')':'none';
   if(!introFired)introFired={};
   window.__ptIntroEvents=introFired;
 }
 function introFinish(){
-  introActive=false;
+  introActive=false;introAudioActive=false;window.__ptIntroActive=false;
+  stopIntroKeepAlive();
   if(introRaf){cancelAnimationFrame(introRaf);introRaf=0}
   introCueTimers.forEach(clearTimeout);introCueTimers=[];
-  introHideSoundPill();
   if(introOverlay)introOverlay.hidden=true;
   introClearCurtain();
 }
@@ -1820,22 +2477,37 @@ function playIntro(force){
   try{
     ensureIntroOverlay();
     if(!introOverlay||introOverlay.parentNode!==document.body)throw new Error('intro mount failed');
+    var welcome=introOverlay.querySelector('#pt-intro-welcome'),badge=profileBadgeText(currentUser());
+    if(welcome)welcome.textContent=badge?('Welcome back, '+badge):'Welcome to your practice workspace';
+    if(!introSkipBound){
+      introSkipBound=true;
+      introOverlay.addEventListener('click',function(){
+        if(introActive)introFinish();
+      });
+    }
     introOverlay.hidden=false;
+    introOverlay.style.opacity='1';
+    introOverlay.style.transform='none';
   }catch(e){introClearCurtain();return false}
   requestAnimationFrame(function(){requestAnimationFrame(introClearCurtain)});
   introFired={};window.__ptIntroEvents=introFired;
-  introAudioPending={};introAudioCalls=[];
+  introAudioPending={};introAudioCalls=[];introAudioFallbackDone={};introSynthDone={};
+  introHtmlPlayAttempted=false;introHtmlPlayState='idle';introFallbackCues={};
+  introHtmlProgressSeen=false;introHtmlWatchdogArmed=false;introPreprimeLastAt=0;
+  clearTimeout(introHtmlWatchdogTimer);introHtmlWatchdogTimer=null;
+  window.__ptIntroAudioProgressConfirmed=false;
   window.__ptIntroAudio.pending=introAudioPending;
   window.__ptIntroAudio.calls=introAudioCalls;
-  introStart=performance.now();introActive=true;
+  introStart=performance.now();introActive=true;window.__ptIntroActive=true;
   introCueTimers.forEach(clearTimeout);
-  introHideSoundPill();
   introBindAudioUnlock();
-  /* Same player as Replay Intro: start immediately so an already-running
-     context produces sound at frame zero, not after the first animation tick. */
+  /* Auto-start the audio engine at frame zero whenever Mute Intro Audio is
+     OFF. No gesture or button is required; suspended contexts are resumed by
+     the silent unlock listeners. */
+  if(introSoundEnabled()){ensureIntroAudioElement();armSound();introAudioUnlock()}
   introCue('charge',0);
-  introCueTimers=[setTimeout(function(){introCue('impact',0.60)},600),
-    setTimeout(function(){introCue('reveal',1.40)},1400)];
+  introCueTimers=[setTimeout(function(){introCue('impact',0.58)},580),
+    setTimeout(function(){introCue('reveal',1.16)},1160)];
   introSeek(0);
   introRaf=requestAnimationFrame(introTick);
   return true;
@@ -1938,7 +2610,16 @@ function wireBack(){
 function wireForm(handler){
   var form=gate.querySelector('#pt-auth-form');
   if(!form)return;
+  /* Only the password step (Log In / Save Password & Enter) precedes the intro. */
+  var finalStep=!!form.querySelector('#pt-auth-pass');
+  var prime=function(){unlockIntroAudioContext(finalStep)};
+  var primary=form.querySelector('.pt-auth-primary');
+  if(primary&&primary.addEventListener){
+    /* pointerdown + submit are deduped to one blessing inside the gesture. */
+    primary.addEventListener('pointerdown',prime,{capture:true,passive:true});
+  }
   form.onsubmit=async function(e){
+    unlockIntroAudioContext(finalStep); /* re-blesses WAV + resumes context before any await fetch() */
     e.preventDefault();
     var btn=form.querySelector('.pt-auth-primary');
     gateError('');gateBusy(btn);
@@ -1946,25 +2627,56 @@ function wireForm(handler){
     finally{gateIdle(btn,btn&&btn.dataset.label?btn.dataset.label:(form.querySelector('#pt-auth-pass')?'Log In':form.querySelector('#pt-auth-new')?'Save Password & Enter':'Continue'))}
   };
 }
+/* Passwords live in the original password_hash column. SHA-256 is used when
+   Web Crypto is available; a legacy plaintext value is still accepted so
+   existing accounts keep working. */
+function rowPasswordHash(row){return row?(row.password_hash||row.password||null):null}
+async function passwordDigest(pw){
+  try{
+    if(window.crypto&&crypto.subtle&&crypto.subtle.digest&&window.TextEncoder){
+      var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(pw)));
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2)}).join('');
+    }
+  }catch(e){}
+  return hashPattern('pt-pw|'+String(pw)); /* non-secure contexts fallback */
+}
+async function passwordMatches(row,pw){
+  var stored=rowPasswordHash(row);if(!stored)return false;
+  if(String(pw)===String(stored))return true;
+  try{return (await passwordDigest(pw))===String(stored)}catch(e){return false}
+}
 async function handleUsername(form){
   var name=norm(form.querySelector('#pt-auth-user').value);
   if(!name){gateError('Enter your username.');return}
-  var rows=await sb('app_users?username=eq.'+enc(name)+'&select=*');
-  if(!rows||!rows.length){gateError(NOT_FOUND);return}
-  pendingUser=rows[0];
-  renderGate(pendingUser.password?'password':'create');
+  try{
+    var rows=await sb('app_users?username=eq.'+enc(name)+'&select=*');
+    if(!rows||!rows.length){gateError(NOT_FOUND);return}
+    pendingUser=rows[0];
+    renderGate(rowPasswordHash(pendingUser)?'password':'create');
+  }catch(e){
+    console.error('[PTAuth] app_users lookup failed:',(e&&e.message)||e);
+    gateError('Account lookup failed: '+((e&&e.message)||e));
+  }
 }
 async function handleLogin(form){
   var pw=form.querySelector('#pt-auth-pass').value;
   if(!pw){gateError('Enter your password.');return}
   if(!pendingUser)return;
-  var rows=await sb('app_users?username=eq.'+enc(pendingUser.username)+'&select=username,role,password');
-  var row=rows&&rows[0];
-  if(!row){pendingUser=null;renderGate('user','Account not found. To sign up, contact Big P.');return}
-  if(!row.password){pendingUser=row;renderGate('create');return}
-  if(pw!==row.password){gateError(WRONG_PASSWORD);return}
-  saveSession(row.username,row.role);
-  unlock(session);
+  try{
+    var rows=await sb('app_users?username=eq.'+enc(pendingUser.username)+'&select=*');
+    var row=rows&&rows[0];
+    if(!row){pendingUser=null;renderGate('user','Account not found. To sign up, contact Big P.');return}
+    if(!rowPasswordHash(row)){pendingUser=row;renderGate('create');return}
+    if(!(await passwordMatches(row,pw))){gateError(WRONG_PASSWORD);return}
+    saveSession(row.username,row.role);
+    /* Hydrate before unlock() starts the intro so cloud Mute Intro Audio is
+       already applied to the very first cue. */
+    hydrateProfile(row);
+    unlock(session);
+  }catch(e){
+    console.error('[PTAuth] app_users login lookup failed:',(e&&e.message)||e);
+    gateError('Login failed: '+((e&&e.message)||e));
+  }
 }
 async function handleCreate(form){
   var pw=form.querySelector('#pt-auth-new').value;
@@ -1972,11 +2684,18 @@ async function handleCreate(form){
   if(pw.length<4){gateError('Password must be at least 4 characters.');return}
   if(pw!==confirm){gateError('Passwords do not match.');return}
   if(!pendingUser)return;
-  await sb('app_users?username=eq.'+enc(pendingUser.username),{
-    method:'PATCH',body:JSON.stringify({password:pw,created_at:new Date().toISOString()}),headers:{'Prefer':'return=minimal'}
-  });
-  saveSession(pendingUser.username,pendingUser.role);
-  unlock(session);
+  try{
+    await sb('app_users?username=eq.'+enc(pendingUser.username),{
+      method:'PATCH',headers:{'Prefer':'return=minimal'},
+      body:JSON.stringify({password_hash:await passwordDigest(pw)})
+    });
+    saveSession(pendingUser.username,pendingUser.role);
+    hydrateProfile(pendingUser);
+    unlock(session);
+  }catch(e){
+    console.error('[PTAuth] app_users password save failed:',(e&&e.message)||e);
+    gateError('Could not save password: '+((e&&e.message)||e));
+  }
 }
 
 /* ---------- logged-in user bar ---------- */
@@ -1988,6 +2707,7 @@ function ensureBar(){
     '<div class="pt-topbar-spacer" aria-hidden="true"></div>'+
     '<span class="pt-topbar-right-group" id="pt-topbar-right-group">'+
       '<span class="pt-auth-sync" id="pt-auth-sync"></span>'+
+      '<button type="button" class="pt-auth-btn pt-pattern-requests-btn" id="pt-pattern-requests-btn" hidden aria-label="Pattern Requests">🎨 Pattern Requests</button>'+
       '<button type="button" class="pt-auth-btn pt-updates-btn" id="pt-updates-btn"></button>'+
       '<span class="pt-auth-user-badge" id="pt-auth-user-badge"></span>'+
       '<button type="button" class="pt-auth-btn pt-settings-btn" id="pt-settings-btn" aria-label="Settings" title="Settings">⚙️</button>'+
@@ -2011,10 +2731,32 @@ function ensureBar(){
 
   bar.querySelector('#pt-updates-btn').onclick=openUpdatesModal;
   bar.querySelector('#pt-settings-btn').onclick=openSettings;
+  bar.querySelector('#pt-auth-user-badge').onclick=function(){
+    if(isAdminAccount())openAdmin();
+    else openSettings();
+  };
+  bar.querySelector('#pt-pattern-requests-btn').onclick=function(){openPatternModal()};
   updateUpdatesButton();
+  updatePatternRequestsButton();
   setSync(SAVED);
   initTopbarScroll();
   return bar;
+}
+/* Admin / Parmeet only. Sits directly after "Saved to cloud ✓" in the right
+   group; regular students never see it. */
+function updatePatternRequestsButton(count){
+  var btn=document.getElementById('pt-pattern-requests-btn');
+  if(!btn)return;
+  var admin=isAdminAccount();
+  btn.hidden=!admin;
+  btn.setAttribute('aria-hidden',admin?'false':'true');
+  if(!admin)return;
+  if(typeof count==='number'){
+    var old=btn.querySelector('.pt-pattern-top-badge');if(old)old.remove();
+    var n=Math.max(0,parseInt(count,10)||0);
+    if(n>0){var b=document.createElement('span');b.className='pt-pattern-top-badge';b.textContent=n>99?'99+':String(n);btn.appendChild(b)}
+    btn.title=n>0?n+' new pattern requests':'No new pattern requests';
+  }
 }
 function ptTopbarStep(dir){
   if(!ptTopbarScroll)return;
@@ -2078,16 +2820,23 @@ function unlock(s){
   ptTopbarUpdateArrows();
   updateTopOffset();
   updateProfileUI();
+  updatePatternRequestsButton();
   setSync(SAVED);
   if(gate)gate.remove();
   gate=null;
   unlockPage();
   ptPositionFloatPills();
   callbacks.unlock.forEach(function(fn){try{fn(session)}catch(e){}});
+  /* The intro is gated to authenticated home-page entry only. Test pages and
+     internal returns skip it before any overlay or curtain is created. */
+  maybePlayIntro();
   openOnboardIfNeeded();
+  showThemeDeliveryNotice();
 }
 function lock(){
   clearSession();
+  if(introActive)introFinish();
+  introClearCurtain();
   if(adminModal)closeAdmin();
   if(settingsModal)closeSettings();
   if(bar)bar.classList.remove('pt-auth-on');
@@ -2110,46 +2859,327 @@ function boot(){
   booted=true;
   ensureBar();
   var s=getSession();
-  if(!s){renderGate('user');return}
+  if(!s){introClearCurtain();renderGate('user');return}
   renderGate('checking');
   verifySession(s).then(function(valid){
     if(valid&&valid.username){session=valid;lsSet(K_ROLE,valid.role||'student');unlock(valid)}
-    else{clearSession();renderGate('user')}
+    else{clearSession();introClearCurtain();renderGate('user')}
   });
 }
 
 /* ---------- admin / user management ---------- */
 
 function adminMsg(text,bad){
-  if(!adminModal)return;
-  var el=adminModal.querySelector('#pt-auth-admin-msg');
+  var host=patternModal||adminModal;
+  if(!host)return;
+  var el=host.querySelector('#pt-auth-admin-msg')||host.querySelector('#pt-pattern-admin-msg')||host.querySelector('.pt-auth-admin-msg');
   if(el){el.textContent=text||'';el.classList.toggle('pt-auth-bad',!!bad)}
+}
+/* Nickname and avatar emoji are settings JSONB values, never SQL columns. */
+function rowNickname(row){
+  if(!row)return '';
+  var direct=String(profileValue(row,'nickname')||'').trim();if(direct)return direct;
+  var t=parseThemeStorage(profileValue(row,'custom_theme'))||{};
+  var p=t.patternRequest&&typeof t.patternRequest==='object'?t.patternRequest:{};
+  var settings=t.settings&&typeof t.settings==='object'?t.settings:{};
+  var profile=t.profile&&typeof t.profile==='object'?t.profile:{};
+  var fromRequest=String(p.userName||'').trim();
+  var em=firstEmojiGrapheme(fromRequest);
+  if(em)fromRequest=fromRequest.slice(em.length).trim(); /* emoji is added by the caller */
+  return fromRequest||String(t.nickname||settings.nickname||profile.nickname||'').trim();
+}
+function patternRequestFromRow(row){
+  var t=parseThemeStorage(profileValue(row,'custom_theme'));
+  var s=profileSettings(row);
+  var idea=String((t&&t.idea)||profileValue(row,'patternIdea')||'').trim();if(!idea)return null;
+  if(!t){
+    t={name:String(s.themeName||'My Custom Theme').trim()||'My Custom Theme',
+      bg:validHex(s.bgColor)?s.bgColor:'#0f172a',surface:validHex(s.surfaceColor)?s.surfaceColor:'#1e293b',
+      accent:validHex(s.accentColor)?s.accentColor:'#38bdf8',idea:idea,svg:'',pattern:''};
+  }
+  var uid=norm(row&&row.username)||'';
+  var p=t.patternRequest&&typeof t.patternRequest==='object'?t.patternRequest:{};
+  var fallbackId='legacy_'+enc(uid)+'_'+hashPattern(uid+'|'+idea);
+  var em=firstEmojiGrapheme(profileValue(row,'emoji')||p.emoji||'');
+  var baseName=rowNickname(row)||displayName(uid);
+  var st=String(p.status||'');
+  return {id:String(p.id||fallbackId),userName:(em?em+' ':'')+baseName,
+    userEmail:String(p.userEmail||(row&&row.email)||''),uid:uid,
+    themeName:t.name,accentColor:t.accent,bgColor:t.bg,
+    surfaceColor:validHex(t.surface)?t.surface:(validHex(s.surfaceColor)?s.surfaceColor:'#1e293b'),
+    svg:t.svg||'',patternIdea:idea,
+    createdAt:p.createdAt||profileValue(row,'patternRequestedAt')||new Date(0).toISOString(),
+    status:st==='done'||st==='delivered'?'delivered':'new'};
+}
+async function loadPatternRequests(){
+  /* select=* only; no assumed column names, and sorting happens in JS. */
+  try{
+    var rows=await sb('app_users?select=*');
+    rows=(rows||[]).slice().sort(function(a,b){
+      return String(profileValue(a,'patternRequestedAt')||'').localeCompare(String(profileValue(b,'patternRequestedAt')||''));
+    });
+    return rows.map(patternRequestFromRow).filter(Boolean);
+  }catch(e){
+    var msg=(e&&e.message)||'Could not load pattern requests.';
+    console.error('[PTAuth] Pattern Requests select failed:',msg);
+    adminMsg('Pattern Requests load failed: '+msg,true);
+    throw e;
+  }
+}
+function patternDate(iso){
+  var d=new Date(iso);
+  if(isNaN(d.getTime()))return String(iso||'');
+  try{return d.toLocaleString()}catch(e){return d.toISOString()}
+}
+function updatePatternBadges(count,total){
+  var n=Math.max(0,parseInt(count,10)||0);
+  var all=Math.max(n,parseInt(total,10)||0);
+  var btn=settingsModal&&settingsModal.querySelector('#pt-settings-admin');
+  if(btn){
+    var old=btn.querySelector('.pt-pattern-badge');if(old)old.remove();
+    if(n>0){var b=document.createElement('span');b.className='pt-pattern-badge';b.textContent=n>99?'99+':String(n);btn.appendChild(b)}
+    btn.setAttribute('aria-label','Admin / Users — '+n+' new pattern requests');
+  }
+  [patternModal,adminModal].forEach(function(m){
+    var countEl=m&&m.querySelector('#pt-pattern-request-count');
+    if(countEl)countEl.textContent=all>0?(n+' new · '+all+' total'):'0 requests';
+  });
+  updatePatternRequestsButton(n);
+}
+async function refreshPatternBadge(){
+  if(!isAdminAccount())return;
+  try{
+    var reqs=await loadPatternRequests();
+    updatePatternBadges(reqs.filter(function(r){return r.status==='new'}).length,reqs.length);
+  }catch(e){}
+}
+function renderPatternRequests(rows,host){
+  host=host||patternModal||adminModal;
+  var wrap=host&&host.querySelector('#pt-pattern-rows');if(!wrap)return;
+  var reqs=(rows||[]).map(patternRequestFromRow).filter(function(r){return !!r&&typeof r.patternIdea==='string'&&!!r.patternIdea.trim()});
+  reqs.sort(function(a,b){
+    if(a.status!==b.status)return a.status==='new'?-1:1;
+    return String(b.createdAt).localeCompare(String(a.createdAt));
+  });
+  var fresh=reqs.filter(function(r){return r.status==='new'}).length;
+  updatePatternBadges(fresh,reqs.length);
+  if(!reqs.length){wrap.innerHTML='<div class="pt-pattern-empty">0 requests — no pattern ideas submitted yet</div>';return}
+  var presets=Object.keys(PATTERN_PRESETS).map(function(k){
+    return '<button type="button" data-pattern-preset="'+esc(k)+'">'+esc(PATTERN_PRESETS[k].label)+'</button>';
+  }).join('');
+  wrap.innerHTML=reqs.map(function(r){
+    var delivered=r.status==='delivered';
+    return '<article class="pt-pattern-card" data-pattern-request="'+esc(r.id)+'" data-status="'+r.status+'">'+
+      '<div class="pt-pattern-top"><span class="pt-pattern-user">'+esc(r.userName)+'</span>'+
+      '<span class="pt-pattern-status'+(delivered?' delivered':'')+'">'+(delivered?'Delivered ✓':'New')+'</span>'+
+      '<span class="pt-pattern-meta">'+esc(patternDate(r.createdAt))+'</span></div>'+
+      '<div class="pt-pattern-swatches" aria-label="Theme colors">'+
+        '<span class="pt-pattern-swatch" title="Primary / Accent '+esc(r.accentColor)+'" style="background:'+esc(r.accentColor)+'"></span>'+
+        '<span class="pt-pattern-swatch" title="Background '+esc(r.bgColor)+'" style="background:'+esc(r.bgColor)+'"></span>'+
+        '<span class="pt-pattern-swatch" title="Card '+esc(r.surfaceColor)+'" style="background:'+esc(r.surfaceColor)+'"></span>'+
+        '<span class="pt-pattern-swatch-label">'+esc(r.themeName)+' · primary '+esc(r.accentColor)+' · bg '+esc(r.bgColor)+' · card '+esc(r.surfaceColor)+'</span></div>'+
+      '<p class="pt-pattern-idea">'+esc(r.patternIdea)+'</p>'+
+      '<div class="pt-pattern-actions">'+
+        '<button type="button" data-act="pattern-build" data-user="'+esc(r.uid)+'" data-request-id="'+esc(r.id)+'" aria-expanded="false">✨ Create &amp; Send Theme</button>'+
+        (delivered?'':'<button type="button" data-act="pattern-done" data-user="'+esc(r.uid)+'" data-request-id="'+esc(r.id)+'" title="Dismiss this pattern request">Mark Done</button>')+
+      '</div>'+
+      '<div class="pt-pattern-builder" hidden>'+
+        '<label>Theme Name<input type="text" data-build-name value="'+esc(r.themeName)+'"></label>'+
+        '<div class="pt-pattern-colors">'+
+          '<label>Primary<input type="color" data-build-accent value="'+esc(r.accentColor)+'"></label>'+
+          '<label>Background<input type="color" data-build-bg value="'+esc(r.bgColor)+'"></label>'+
+          '<label>Card<input type="color" data-build-surface value="'+esc(r.surfaceColor)+'"></label>'+
+        '</div>'+
+        '<label>Custom SVG Pattern / Pattern Template<textarea data-build-svg spellcheck="false" placeholder="Paste SVG markup or a data:image/svg+xml URI">'+esc(r.svg||'')+'</textarea></label>'+
+        '<div class="pt-pattern-presets"><span>Presets:</span>'+presets+'</div>'+
+        '<button type="button" class="pt-pattern-deliver" data-act="pattern-deliver" data-user="'+esc(r.uid)+'" data-request-id="'+esc(r.id)+'">Deliver to '+esc(displayName(r.uid))+'</button>'+
+      '</div>'+
+    '</article>';
+  }).join('');
 }
 async function refreshAdmin(){
   if(!adminModal)return;
   var body=adminModal.querySelector('#pt-auth-admin-rows');
   try{
-    var rows=await sb('app_users?select=username,role,password,created_at&order=created_at.asc');
+    var rows=await sb('app_users?select=*');
+    rows=(rows||[]).slice().sort(function(a,b){return String(a.username||'').localeCompare(String(b.username||''))});
     if(!body||!body.isConnected)return;
-    body.innerHTML=(rows||[]).map(function(r){
-      var hidePassword=(r.role==='admin'||r.username==='admin');
+    renderPatternRequests(rows,adminModal);
+    body.innerHTML=rows.map(function(r){
+      var pass=rowPasswordHash(r);
       return '<tr><td><b>'+esc(displayName(r.username))+'</b></td><td>'+esc(r.role||'student')+'</td>'+
-        '<td>'+(hidePassword?'<span class="pt-auth-muted">Hidden</span>':(r.password?'<code class="pt-auth-password">'+esc(r.password)+'</code>':'<span class="pt-auth-muted">Not set</span>'))+'</td>'+
-        '<td>'+(r.password&&r.created_at?esc(r.created_at.slice(0,10)):'<span class="pt-auth-muted">\u2014</span>')+'</td>'+
-        '<td class="pt-auth-actions"><button type="button" data-act="reset" data-user="'+esc(r.username)+'">Reset Password</button>'+
-        (r.role==='student'?'<button type="button" data-act="delete" data-user="'+esc(r.username)+'">Delete User</button>':'')+'</td></tr>';
+        '<td class="pt-auth-password-cell" data-user="'+esc(r.username)+'" data-revealed=""><span class="pt-auth-password-wrap"><span class="pt-auth-password">'+(pass?'••••••••':'Not set')+'</span>'+
+        (pass?'<button type="button" class="pt-auth-password-toggle" data-act="toggle-password" data-user="'+esc(r.username)+'" aria-label="Show password for '+esc(displayName(r.username))+'">👁 Show</button>':'')+'</span></td>'+
+        '<td><span class="pt-auth-actions"><button type="button" data-act="reset" data-user="'+esc(r.username)+'">Reset Password</button>'+
+        (r.role==='student'?'<button type="button" data-act="delete" data-user="'+esc(r.username)+'">Delete User</button>':'')+'</span></td></tr>';
     }).join('');
-    if(!rows||!rows.length)body.innerHTML='<tr><td colspan="5">No users yet.</td></tr>';
-  }catch(e){adminMsg((e&&e.message)||'Could not load users.',true)}
+    if(!rows.length)body.innerHTML='<tr><td colspan="4">No users yet.</td></tr>';
+  }catch(e){
+    /* Log and display the exact error; never clear previously loaded state. */
+    var msg=(e&&e.message)||'Could not load users.';
+    console.error('[PTAuth] User Management select failed:',msg);
+    adminMsg('User Management load failed: '+msg,true);
+    if(body&&body.isConnected&&/Loading/.test(body.textContent)){
+      body.innerHTML='<tr><td colspan="4">Could not load users: '+esc(msg)+'</td></tr>';
+    }
+    var pats=adminModal.querySelector('#pt-pattern-rows');
+    if(pats&&/Loading/.test(pats.textContent)){
+      pats.innerHTML='<div class="pt-pattern-empty">Could not load pattern requests: '+esc(msg)+'</div>';
+    }
+  }
+}
+async function refreshPatternRequests(){
+  if(!patternModal)return;
+  var wrap=patternModal.querySelector('#pt-pattern-rows');
+  try{
+    /* select=* only; the badge and cards are derived entirely from settings JSON. */
+    var rows=await sb('app_users?select=*');
+    rows=(rows||[]).slice().sort(function(a,b){
+      return String(profileValue(a,'patternRequestedAt')||'').localeCompare(String(profileValue(b,'patternRequestedAt')||''));
+    });
+    if(!wrap||!wrap.isConnected)return;
+    renderPatternRequests(rows,patternModal);
+  }catch(e){
+    var msg=(e&&e.message)||'Could not load pattern requests.';
+    console.error('[PTAuth] Pattern Requests refresh failed:',msg);
+    adminMsg('Pattern Requests load failed: '+msg,true);
+    if(wrap&&wrap.isConnected&&/Loading/.test(wrap.textContent)){
+      wrap.innerHTML='<div class="pt-pattern-empty">Could not load pattern requests: '+esc(msg)+'</div>';
+    }
+  }
+}
+function refreshHostModal(host){
+  if(host===patternModal)return refreshPatternRequests();
+  return refreshAdmin();
+}
+function closeHostModal(host){
+  if(host===patternModal)closePatternModal();
+  else closeAdmin();
 }
 function closeAdmin(){
+  if(patternModal)closePatternModal();
   if(adminKeyHandler){document.removeEventListener('keydown',adminKeyHandler);adminKeyHandler=null}
   if(adminModal)adminModal.remove();
   adminModal=null;
 }
-function openAdmin(){
-  if(!session||!(session.role==='main'||session.role==='admin'))return;
-  if(adminModal)return;
+function closePatternModal(){
+  if(adminKeyHandler){document.removeEventListener('keydown',adminKeyHandler);adminKeyHandler=null}
+  if(patternModal)patternModal.remove();
+  patternModal=null;
+}
+function closeOpenAdminModal(){
+  if(patternModal)closePatternModal();
+  else if(adminModal)closeAdmin();
+}
+/* Shared by User Management and the standalone Pattern Requests modal. */
+function bindAdminActions(host){
+  host.addEventListener('click',async function(e){
+    var preset=e.target.closest('[data-pattern-preset]');
+    if(preset){
+      var presetData=PATTERN_PRESETS[preset.dataset.patternPreset];
+      if(presetData){
+        var presetBuilder=preset.closest('.pt-pattern-builder');
+        var presetArea=presetBuilder&&presetBuilder.querySelector('[data-build-svg]');
+        if(presetArea)presetArea.value=presetData.svg;
+        adminMsg('Preset “'+presetData.label+'” added to the pattern field.');
+      }
+      return;
+    }
+    var b=e.target.closest('[data-act]');if(!b)return;
+    var act=b.dataset.act,u=b.dataset.user;
+    if(act==='close'){closeHostModal(host);return}
+    if(!u||!host.isConnected)return;
+    try{
+      if(act==='toggle-password'){
+        var cell=b.closest('.pt-auth-password-cell'),badge=cell&&cell.querySelector('.pt-auth-password');
+        if(!cell||!badge)return;
+        if(cell.dataset.revealed==='1'){
+          badge.textContent='••••••••';badge.classList.remove('revealed');cell.dataset.revealed='';
+          b.textContent='👁 Show';b.setAttribute('aria-label','Show password for '+displayName(u));
+          return;
+        }
+        var passRows=await sb('app_users?username=eq.'+enc(u)+'&select=*');
+        var storedPass=passRows&&passRows[0]?rowPasswordHash(passRows[0]):null;
+        if(!storedPass){badge.textContent='Not set';b.hidden=true;adminMsg('No password is set for '+displayName(u)+'.',true);return}
+        badge.textContent=String(storedPass);badge.classList.add('revealed');cell.dataset.revealed='1';
+        b.textContent='🙈 Hide';b.setAttribute('aria-label','Hide password for '+displayName(u));
+        return;
+      }
+      if(act==='pattern-build'){
+        var card=b.closest('.pt-pattern-card'),builder=card&&card.querySelector('.pt-pattern-builder');
+        if(!builder)return;
+        var open=builder.hidden;
+        builder.hidden=!open;
+        b.setAttribute('aria-expanded',open?'true':'false');
+        b.textContent=open?'✕ Close Builder':'✨ Create & Send Theme';
+        return;
+      }
+      if(act==='pattern-deliver'){
+        var deliverCard=b.closest('.pt-pattern-card'),deliverBuilder=deliverCard&&deliverCard.querySelector('.pt-pattern-builder');
+        if(!deliverBuilder)throw new Error('Theme builder not found.');
+        function bval(sel){var el=deliverBuilder.querySelector(sel);return el?String(el.value||'').trim():''}
+        var themeName=bval('[data-build-name]')||'Big P Custom Theme';
+        var bg=bval('[data-build-bg]'),surface=bval('[data-build-surface]'),accent=bval('[data-build-accent]'),svg=bval('[data-build-svg]');
+        if(!validHex(bg)||!validHex(surface)||!validHex(accent))throw new Error('Choose valid hex colors before delivering.');
+        var targetRows=await sb('app_users?username=eq.'+enc(u)+'&select=*');
+        var target=targetRows&&targetRows[0];if(!target)throw new Error('Target user not found.');
+        var targetRequest=patternRequestFromRow(target);
+        if(!targetRequest||targetRequest.id!==b.dataset.requestId)throw new Error('This request was already updated.');
+        var now=new Date().toISOString();
+        var delivered={name:themeName,bg:bg,surface:surface,accent:accent,idea:targetRequest.patternIdea,svg:svg,pattern:'',
+          patternRequest:{id:targetRequest.id,userName:targetRequest.userName,uid:u,
+            themeName:themeName,accentColor:accent,bgColor:bg,surfaceColor:surface,patternIdea:targetRequest.patternIdea,
+            createdAt:targetRequest.createdAt,status:'delivered',deliveredAt:now},deliveredAt:now};
+        var themeList=customThemeListFromProfile(target).filter(function(x){return norm(x.name)!==norm(themeName)});
+        themeList.push(delivered);if(themeList.length>24)themeList=themeList.slice(-24);
+        var notice={id:'theme_delivery_'+Date.now().toString(36),themeName:themeName,theme:delivered,read:false,createdAt:now};
+        await sb('app_users?username=eq.'+enc(u),{method:'PATCH',headers:{'Prefer':'return=minimal'},
+          body:JSON.stringify(settingsPatchFor(target,{customThemes:themeList,custom_theme:JSON.stringify(delivered),themeDeliveryNotice:notice}))});
+        adminMsg('Delivered “'+themeName+'” to '+displayName(u)+'.');
+        await refreshHostModal(host);
+        return;
+      }
+      if(act==='pattern-done'){
+        var reqRows=await sb('app_users?username=eq.'+enc(u)+'&select=*');
+        var row=reqRows&&reqRows[0];
+        var current=patternRequestFromRow(row);
+        if(!current||current.id!==b.dataset.requestId)throw new Error('This request was already updated.');
+        var stored=parseThemeStorage(profileValue(row,'custom_theme'))||{name:current.themeName,bg:current.bgColor,surface:current.surfaceColor,accent:current.accentColor,idea:current.patternIdea,svg:'',pattern:''};
+        stored.patternRequest={id:current.id,userName:current.userName,uid:current.uid,
+          themeName:current.themeName,accentColor:current.accentColor,bgColor:current.bgColor,surfaceColor:current.surfaceColor,
+          patternIdea:current.patternIdea,createdAt:current.createdAt,status:'delivered',resolvedAt:new Date().toISOString()};
+        await sb('app_users?username=eq.'+enc(u),{method:'PATCH',headers:{'Prefer':'return=minimal'},
+          body:JSON.stringify(settingsPatchFor(row,{custom_theme:JSON.stringify(stored),patternIdea:current.patternIdea}))});
+        adminMsg('Pattern request marked delivered for '+current.userName+'.');
+        await refreshHostModal(host);
+      }else if(act==='reset'){
+        await sb('app_users?username=eq.'+enc(u),{method:'PATCH',headers:{'Prefer':'return=minimal'},
+          body:JSON.stringify({password_hash:null})});
+        adminMsg('Password reset for '+displayName(u)+'. They will create a new password next login.');
+        await refreshHostModal(host);
+      }else if(act==='delete'){
+        if(b.dataset.confirmed!=='1'){b.dataset.confirmed='1';b.textContent='Confirm delete?';return}
+        await sb('app_users?username=eq.'+enc(u),{method:'DELETE',headers:{'Prefer':'return=minimal'}});
+        adminMsg('Deleted '+displayName(u)+'.');
+        await refreshHostModal(host);
+      }
+    }catch(err){
+      var msg=(err&&err.message)||'Action failed.';
+      console.error('[PTAuth] Admin action failed:',msg);
+      adminMsg(msg,true);
+    }
+  });
+}
+function openAdmin(opts){
+  if(!isAdminAccount())return;
+  if(patternModal)closePatternModal();
+  if(adminModal){
+    if(opts&&opts.focusPattern){
+      var existing=adminModal.querySelector('.pt-pattern-requests');
+      if(existing)existing.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    return;
+  }
   adminModal=document.createElement('div');adminModal.className='pt-auth-admin-modal';adminModal.id='pt-auth-admin-modal';
   adminModal.innerHTML='<div class="pt-auth-admin-card" role="dialog" aria-modal="true" aria-label="User management">'+
     '<div class="pt-auth-admin-head"><h2>User Management</h2><button type="button" data-act="close" aria-label="Close">\u2715</button></div>'+
@@ -2157,11 +3187,15 @@ function openAdmin(){
     '<p class="pt-auth-admin-msg" id="pt-auth-admin-msg"></p>'+
     '<form class="pt-auth-add" id="pt-auth-add-form"><input class="pt-auth-input" id="pt-auth-new-user" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="New username">'+
     '<span class="pt-auth-role-tag">role: student</span><button class="pt-auth-btn-small" type="submit">Add New User</button></form>'+
-    '<div class="pt-auth-table-wrap"><table class="pt-auth-table"><thead><tr><th>User</th><th>Role</th><th>Password</th><th>Password Set</th><th>Actions</th></tr></thead>'+
-    '<tbody id="pt-auth-admin-rows"><tr><td colspan="5">Loading\u2026</td></tr></tbody></table></div></div>';
+    '<section class="pt-pattern-requests" aria-label="Pattern Requests">'+
+      '<div class="pt-pattern-head"><h3>🎨 Pattern Requests <span class="pt-pattern-count" id="pt-pattern-request-count">0 new</span></h3>'+
+      '<p>Custom theme ideas submitted by users</p></div>'+
+      '<div id="pt-pattern-rows"><div class="pt-pattern-empty">Loading pattern requests…</div></div></section>'+
+    '<div class="pt-auth-table-wrap"><table class="pt-auth-table"><thead><tr><th>User</th><th>Role</th><th>Password</th><th>Actions</th></tr></thead>'+
+    '<tbody id="pt-auth-admin-rows"><tr><td colspan="4">Loading\u2026</td></tr></tbody></table></div></div>';
   document.body.appendChild(adminModal);
   adminModal.addEventListener('click',function(e){if(e.target===adminModal)closeAdmin()});
-  adminKeyHandler=function(e){if(e.key==='Escape')closeAdmin()};
+  adminKeyHandler=function(e){if(e.key==='Escape')closeOpenAdminModal()};
   document.addEventListener('keydown',adminKeyHandler);
   adminModal.querySelector('#pt-auth-add-form').onsubmit=async function(e){
     e.preventDefault();
@@ -2170,30 +3204,44 @@ function openAdmin(){
     if(!u){adminMsg('Enter a username.',true);return}
     try{
       await sb('app_users',{method:'POST',headers:{'Prefer':'return=minimal'},
-        body:JSON.stringify({username:u,role:'student',password:null,created_at:new Date().toISOString()})});
+        body:JSON.stringify({username:u,role:'student',password_hash:null,settings:JSON.stringify({})})});
       input.value='';adminMsg('Added '+displayName(u)+'. They can set a password on their first login.');
       await refreshAdmin();
-    }catch(err){adminMsg((err&&err.message)||'Could not add user.',true)}
+    }catch(err){
+      var msg=(err&&err.message)||'Could not add user.';
+      console.error('[PTAuth] Add user failed:',msg);
+      adminMsg(msg,true);
+    }
   };
-  adminModal.addEventListener('click',async function(e){
-    var b=e.target.closest('[data-act]');if(!b)return;
-    var act=b.dataset.act,u=b.dataset.user;
-    if(act==='close'){closeAdmin();return}
-    if(!u||!adminModal)return;
-    try{
-      if(act==='reset'){
-        await sb('app_users?username=eq.'+enc(u),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({password:null})});
-        adminMsg('Password reset for '+displayName(u)+'. They will create a new password next login.');
-        await refreshAdmin();
-      }else if(act==='delete'){
-        if(b.dataset.confirmed!=='1'){b.dataset.confirmed='1';b.textContent='Confirm delete?';return}
-        await sb('app_users?username=eq.'+enc(u),{method:'DELETE',headers:{'Prefer':'return=minimal'}});
-        adminMsg('Deleted '+displayName(u)+'.');
-        await refreshAdmin();
-      }
-    }catch(err){adminMsg((err&&err.message)||'Action failed.',true)}
-  });
+  bindAdminActions(adminModal);
   refreshAdmin();
+  if(opts&&opts.focusPattern){
+    var section=adminModal.querySelector('.pt-pattern-requests');
+    if(section)requestAnimationFrame(function(){
+      if(section&&section.isConnected)try{section.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}
+    });
+  }
+}
+/* Standalone top-bar modal: pattern requests only — no account table or form. */
+function openPatternModal(){
+  if(!isAdminAccount())return;
+  if(adminModal)closeAdmin();
+  if(patternModal)return;
+  patternModal=document.createElement('div');patternModal.className='pt-auth-admin-modal';patternModal.id='pt-pattern-modal';
+  patternModal.innerHTML='<div class="pt-auth-admin-card" role="dialog" aria-modal="true" aria-label="Pattern Requests">'+
+    '<div class="pt-auth-admin-head"><h2>🎨 Pattern Requests</h2><button type="button" data-act="close" aria-label="Close">\u2715</button></div>'+
+    '<p class="pt-auth-admin-sub">Review custom theme ideas and deliver finished patterns.</p>'+
+    '<p class="pt-auth-admin-msg" id="pt-pattern-admin-msg"></p>'+
+    '<section class="pt-pattern-requests" aria-label="Pattern Requests">'+
+      '<div class="pt-pattern-head"><h3>Submitted Ideas <span class="pt-pattern-count" id="pt-pattern-request-count">0 new</span></h3>'+
+      '<p>Custom theme ideas submitted by users</p></div>'+
+      '<div id="pt-pattern-rows"><div class="pt-pattern-empty">Loading pattern requests…</div></div></section></div>';
+  document.body.appendChild(patternModal);
+  patternModal.addEventListener('click',function(e){if(e.target===patternModal)closePatternModal()});
+  adminKeyHandler=function(e){if(e.key==='Escape')closeOpenAdminModal()};
+  document.addEventListener('keydown',adminKeyHandler);
+  bindAdminActions(patternModal);
+  refreshPatternRequests();
 }
 
 /* ---------- progress sync + score statistics ---------- */
@@ -2342,6 +3390,10 @@ function computeStats(catalog,answers){
 }
 function currentUser(){return session?session.username:''}
 function currentUserId(){return norm(currentUser()||lsGet(K_USER))}
+function isAdminAccount(s){
+  s=s||session;
+  return !!s&&(s.role==='main'||s.role==='admin'||norm(s.username)==='parmeet');
+}
 
 function filterKey(testId){return 'pt_launch_filter_'+testId}
 function setLaunchFilter(testId,filter){
@@ -2673,14 +3725,14 @@ function openStatsModal(stats,onRetry,title,opts){
     if(c){
       if(c.dataset.confirm!=='1'){
         c.dataset.confirm='1';c.textContent='Confirm Clear Wrong?';
-        try{PTSound.pop();PTHaptics.tap()}catch(e){}
+        try{PTSound.pop()}catch(e){}
         return;
       }
       var id=(typeof ergonomicsTestId!=='undefined'&&ergonomicsTestId)||(typeof studyCurrentMeta==='function'&&studyCurrentMeta()?studyCurrentMeta().id:'');
       var inst=id&&PTProgress.get?PTProgress.get(id):null;
       if(!inst){c.disabled=true;c.textContent='Unavailable';return}
       inst.clearIncorrect('all');
-      try{PTSound.pop();PTHaptics.tap()}catch(e){}
+      try{PTSound.pop()}catch(e){}
       try{document.dispatchEvent(new CustomEvent('pt-clear-wrong',{detail:{testId:id}}))}catch(e){}
       var fresh=inst.stats();
       closeStatsModal();
@@ -2751,10 +3803,20 @@ function settingsMsg(text,bad){
 }
 function themeSwatchHTML(id){
   var p=id==='custom'?customTheme():(THEMES[id]||THEME_FALLBACK[id]),on=currentTheme()===id;
+  var idea=id==='custom'?String((readCustomTheme()||{}).idea||''):'';
   return '<button type="button" class="pt-theme-swatch'+(on?' selected':'')+'" data-theme="'+id+'" aria-pressed="'+(on?'true':'false')+'">'+
     '<span class="pt-theme-preview" style="background:'+esc(p.bg)+';border-color:'+esc(p.border)+'">'+
       '<i style="background:'+esc(p.primary)+'"></i><i style="background:'+esc(p.secondary)+'"></i><i style="background:'+esc(p.highlight)+'"></i>'+
-    '</span><span>'+esc(themeLabel(id))+'</span></button>';
+    '</span><span>'+esc(themeLabel(id))+'</span>'+
+    (idea?'<small class="pt-theme-idea">'+esc(idea)+'</small>':'')+'</button>';
+}
+function customThemeSwatchHTML(t,i){
+  var p=deriveCustomTheme(t),active=currentTheme()==='custom'&&!!readThemeStorage()&&norm(readThemeStorage().name)===norm(t.name);
+  return '<button type="button" class="pt-theme-swatch'+(active?' selected':'')+'" data-custom-theme-index="'+i+'" aria-pressed="'+(active?'true':'false')+'">'+
+    '<span class="pt-theme-preview" style="background:'+esc(p.bg)+';border-color:'+esc(p.border)+'">'+
+      '<i style="background:'+esc(p.primary)+'"></i><i style="background:'+esc(p.secondary)+'"></i><i style="background:'+esc(p.highlight)+'"></i>'+
+    '</span><span>'+esc(t.name)+'</span>'+
+    (t.idea?'<small class="pt-theme-idea">'+esc(t.idea)+'</small>':'')+'</button>';
 }
 var themeCatOpen=null; /* null = recompute defaults (only active theme's category open) */
 function categoryForTheme(id){
@@ -2773,13 +3835,14 @@ function renderThemeGrid(){
     THEME_CATEGORIES.forEach(function(c){themeCatOpen[c.label]=(c.label===activeCat)});
     themeCatOpen[CUSTOM_THEME_CAT]=currentTheme()==='custom';
   }
-  var hasCustom=!!readCustomTheme(),customOpen=hasCustom&&!!themeCatOpen[CUSTOM_THEME_CAT];
+  var customList=readCustomThemeList(),hasCustom=customList.length>0||!!readCustomTheme(),customOpen=hasCustom&&!!themeCatOpen[CUSTOM_THEME_CAT];
+  var customCount=Math.max(1,customList.length);
   var custom='<div class="pt-theme-category'+(customOpen?' open':'')+'" data-theme-category="'+CUSTOM_THEME_CAT+'"'+(hasCustom?'':' style="display:none"')+'>'+
     '<button type="button" class="pt-theme-cat-toggle" data-theme-cat="'+CUSTOM_THEME_CAT+'" aria-expanded="'+(customOpen?'true':'false')+'">'+
       '<span class="pt-theme-cat-title">'+CUSTOM_THEME_CAT+'</span>'+
-      '<span class="pt-theme-cat-count">1 theme</span>'+
+      '<span class="pt-theme-cat-count">'+customCount+' theme'+(customCount===1?'':'s')+'</span>'+
       '<span class="pt-theme-cat-chevron" aria-hidden="true">'+(customOpen?'▾':'▸')+'</span></button>'+
-    '<div class="pt-theme-grid">'+themeSwatchHTML('custom')+'</div></div>';
+    '<div class="pt-theme-grid">'+(customList.length?customList.map(customThemeSwatchHTML).join(''):themeSwatchHTML('custom'))+'</div></div>';
   grid.innerHTML=custom+THEME_CATEGORIES.map(function(cat){
     var open=!!themeCatOpen[cat.label];
     return '<div class="pt-theme-category'+(open?' open':'')+'" data-theme-category="'+esc(cat.label)+'">'+
@@ -2800,7 +3863,7 @@ function toggleThemeCategory(btn){
   btn.setAttribute('aria-expanded',open?'true':'false');
   var ch=btn.querySelector('.pt-theme-cat-chevron');
   if(ch)ch.textContent=open?'▾':'▸';
-  PTSound.pop();PTHaptics.tap();
+  PTSound.pop();
 }
 
 /* ---------- one-time first-visit theme picker ---------- */
@@ -2833,10 +3896,10 @@ function markOnboardedLocal(){
   var uid=currentUserId();
   if(uid)lsSet(onboardKey(uid),'1');
   lsSet('pt_theme_onboarded','1');
-  if(profileCache){profileCache.onboarded=true;profileCache.firstLoginSetupDone=true}
+  if(profileCache)mergeProfileCache({onboarded:true,firstLoginSetupDone:true});
 }
 function cloudOnboarded(){
-  return !!(profileCache&&(profileCache.onboarded===true||profileCache.firstLoginSetupDone===true));
+  return !!(profileCache&&(profileValue(profileCache,'onboarded')===true||profileValue(profileCache,'firstLoginSetupDone')===true));
 }
 function onboardDoneLocal(){
   var uid=currentUserId();
@@ -2846,20 +3909,74 @@ function onboardDoneLocal(){
 function hydrateProfile(row){
   if(!row)return;
   profileCache=row;
-  if(!ptHadThemeAtBoot&&row.theme)setTheme(row.theme,true);
-  if(row.custom_theme){
+  var cloudTheme=profileValue(row,'theme');
+  if(!ptHadThemeAtBoot&&cloudTheme)setTheme(cloudTheme,true);
+  var cloudCustomTheme=profileValue(row,'custom_theme');
+  if(cloudCustomTheme){
     try{
-      var t=JSON.parse(row.custom_theme);
-      if(validHex(t.bg)&&validHex(t.surface)&&validHex(t.accent)){
-        lsSet('pt_custom_theme',JSON.stringify({name:t.name||'My Custom Theme',bg:t.bg,surface:t.surface,accent:t.accent}));
+      var t=parseThemeStorage(cloudCustomTheme);
+      if(t){
+        lsSet('pt_custom_theme',JSON.stringify(t));
         injectThemeCSS();applyBgPatterns();
       }
     }catch(e){}
   }
-  if(!String(lsGet('pt_nickname')||'').trim()&&row.nickname)lsSet('pt_nickname',row.nickname);
-  if(!profileAvatar()&&row.emoji){var em=firstEmojiGrapheme(row.emoji);if(em)lsSet('pt_avatar',em)}
+  var cloudThemes=customThemeListFromProfile(row);
+  if(cloudThemes.length)writeCustomThemeList(cloudThemes);
+  var cloudNickname=rowNickname(row);
+  if(!String(lsGet('pt_nickname')||'').trim()&&cloudNickname)lsSet('pt_nickname',cloudNickname);
+  var cloudEmoji=firstEmojiGrapheme(profileValue(row,'emoji')||'');
+  if(!profileAvatar()&&cloudEmoji)lsSet('pt_avatar',cloudEmoji);
+  /* An explicit local choice (including Mute Intro Audio ON) wins over a
+     possibly stale cloud value; fresh devices still inherit either the legacy
+     intro_sound flag or the newer settings.muteIntroAudio boolean. */
+  var rowSettings=profileSettings(row);
+  var hasCloudMute=Object.prototype.hasOwnProperty.call(rowSettings,'muteIntroAudio');
+  var cloudMute=profileValue(row,'muteIntroAudio');
+  var cloudIntroSound=profileValue(row,'intro_sound');
+  if((hasCloudMute||cloudIntroSound)&&lsGet(MUTE_INTRO_AUDIO_KEY)===null&&lsGet(INTRO_SOUND_KEY)===null){
+    var muteFlag=hasCloudMute?introMuteFlag(cloudMute):null;
+    var muted=muteFlag===true||(muteFlag===null&&cloudIntroSound==='off');
+    lsSet(MUTE_INTRO_AUDIO_KEY,muted?'1':'0');
+    lsSet(INTRO_SOUND_KEY,muted?'off':'on');
+  }
   if(cloudOnboarded())markOnboardedLocal();
   updateProfileUI();
+  showThemeDeliveryNotice();
+}
+function showThemeDeliveryNotice(){
+  var u=currentUserId();if(!u||!profileCache||!document.body)return;
+  var notice=jsonObj(profileValue(profileCache,'themeDeliveryNotice'));
+  if(!notice||notice.read===true||!notice.themeName)return;
+  if(document.getElementById('pt-theme-delivery-notice'))return;
+  var el=document.createElement('div');el.id='pt-theme-delivery-notice';el.setAttribute('role','status');
+  el.innerHTML='<span class="pt-delivery-text">🎨 Big P made your custom theme \''+esc(notice.themeName)+'\'! Added to MY CUSTOM THEMES.</span>'+
+    '<span class="pt-delivery-actions"><button type="button" class="pt-delivery-apply">Apply Theme</button>'+
+    '<button type="button" class="pt-delivery-close" aria-label="Dismiss theme delivery">✕</button></span>';
+  document.body.appendChild(el);
+  el.querySelector('.pt-delivery-close').onclick=function(){dismissThemeDeliveryNotice(false)};
+  el.querySelector('.pt-delivery-apply').onclick=function(){dismissThemeDeliveryNotice(true)};
+}
+async function dismissThemeDeliveryNotice(apply){
+  var el=document.getElementById('pt-theme-delivery-notice');
+  var notice=profileCache?jsonObj(profileValue(profileCache,'themeDeliveryNotice')):null;
+  if(apply&&notice){
+    var t=parseThemeStorage(jsonObj(notice.theme));
+    if(t){
+      upsertCustomTheme(t);
+      lsSet('pt_custom_theme',JSON.stringify(t));
+      injectThemeCSS();applyBgPatterns();setTheme('custom',true);
+      renderCustomThemeInputs(t);
+      if(settingsModal)settingsMsg('Applied delivered theme “'+t.name+'”.');
+      if(document.dispatchEvent&&window.CustomEvent)document.dispatchEvent(new CustomEvent('pt-custom-theme-change',{detail:t}));
+    }
+  }
+  if(el)el.remove();
+  if(notice&&profileCache){
+    notice.read=true;
+    mergeProfileCache({themeDeliveryNotice:notice});
+    persistProfilePatch({themeDeliveryNotice:notice});
+  }
 }
 function renderOnboardEmoji(){
   if(!onboardModal)return;
@@ -2925,11 +4042,11 @@ async function openOnboardIfNeeded(){
   onboardModal.addEventListener('click',function(e){
     if(e.target.closest('.pt-onboard-x')||e.target.closest('.pt-onboard-keep')){finishOnboard(true);return}
     var em=e.target.closest('[data-onboard-emoji]');
-    if(em){setProfileEmoji(em.dataset.onboardEmoji,true);renderOnboardEmoji();PTSound.pop();PTHaptics.tap();return}
+    if(em){setProfileEmoji(em.dataset.onboardEmoji,true);renderOnboardEmoji();PTSound.pop();return}
     var cat=e.target.closest('[data-onboard-cat]');
-    if(cat){onboardFilter=cat.dataset.onboardCat;renderOnboardSwatches();PTSound.pop();PTHaptics.tap();return}
+    if(cat){onboardFilter=cat.dataset.onboardCat;renderOnboardSwatches();PTSound.pop();return}
     var sw=e.target.closest('[data-onboard-theme]');
-    if(sw){setTheme(sw.dataset.onboardTheme,true);renderOnboardSwatches();PTSound.pop();PTHaptics.tap();return}
+    if(sw){setTheme(sw.dataset.onboardTheme,true);renderOnboardSwatches();PTSound.pop();return}
     if(e.target.closest('.pt-onboard-confirm')){finishOnboard(false);return}
     if(e.target===onboardModal){finishOnboard(true);return}
   });
@@ -2969,7 +4086,7 @@ function randomBuiltInTheme(){
   if(!pool.length)pool=THEME_ORDER.slice();
   var id=pool[Math.floor(Math.random()*pool.length)];
   setTheme(id);
-  PTSound.pop();PTHaptics.tap();
+  PTSound.pop();
   return id;
 }
 function renderCustomThemeInputs(t){
@@ -2977,18 +4094,19 @@ function renderCustomThemeInputs(t){
   t=t||readCustomTheme()||customThemeDefaults();
   var name=settingsModal.querySelector('#pt-custom-name'),bg=settingsModal.querySelector('#pt-custom-bg'),
     surface=settingsModal.querySelector('#pt-custom-surface'),accent=settingsModal.querySelector('#pt-custom-accent'),
-    code=settingsModal.querySelector('#pt-custom-code');
+    idea=settingsModal.querySelector('#pt-custom-idea'),code=settingsModal.querySelector('#pt-custom-code');
   if(name)name.value=t.name;
   if(bg)bg.value=t.bg;
   if(surface)surface.value=t.surface;
   if(accent)accent.value=t.accent;
+  if(idea)idea.value=t.idea||'';
   if(code)code.value=themeCode(t);
 }
 function customThemeFromInputs(){
   if(!settingsModal)return null;
   function val(id){var el=settingsModal.querySelector(id);return el?String(el.value||'').trim():''}
   var t={name:val('#pt-custom-name')||'My Custom Theme',bg:val('#pt-custom-bg'),
-    surface:val('#pt-custom-surface'),accent:val('#pt-custom-accent')};
+    surface:val('#pt-custom-surface'),accent:val('#pt-custom-accent'),idea:val('#pt-custom-idea').slice(0,240)};
   if(!validHex(t.bg)||!validHex(t.surface)||!validHex(t.accent)){
     settingsMsg('Choose valid hex colours for all three theme swatches.',true);return null;
   }
@@ -2996,11 +4114,18 @@ function customThemeFromInputs(){
 }
 function applyCustomTheme(t,msg){
   if(!t){settingsMsg('That theme code could not be read. Use Name|#bg|#surface|#accent.',true);return false}
-  lsSet('pt_custom_theme',JSON.stringify(t));
-  injectThemeCSS();applyBgPatterns();renderCustomThemeInputs(t);setTheme('custom',true);
-  if(document.dispatchEvent&&window.CustomEvent)document.dispatchEvent(new CustomEvent('pt-custom-theme-change',{detail:t}));
-  if(settingsModal)settingsMsg(msg||('Custom theme “'+t.name+'” saved and applied.'));
-  PTSound.pop();PTHaptics.tap();
+  var stored=readThemeStorage()||{name:'My Custom Theme',bg:'#0f172a',surface:'#1e293b',accent:'#38bdf8',idea:'',svg:'',pattern:''};
+  var clean=parseThemeStorage({name:t.name,bg:t.bg,surface:t.surface,accent:t.accent,idea:t.idea||'',
+    svg:t.svg||stored.svg||'',pattern:t.pattern||''})||{name:String(t.name||'My Custom Theme'),bg:t.bg,surface:t.surface,accent:t.accent,idea:String(t.idea||'').slice(0,240),svg:'',pattern:''};
+  var request=makePatternRequest(clean);
+  if(request)clean.patternRequest=request;
+  lsSet('pt_custom_theme',JSON.stringify(clean));
+  upsertCustomTheme(clean);
+  persistProfilePatch({custom_theme:JSON.stringify(clean),customThemes:readCustomThemeList()});
+  injectThemeCSS();applyBgPatterns();renderCustomThemeInputs(clean);setTheme('custom',true);
+  if(document.dispatchEvent&&window.CustomEvent)document.dispatchEvent(new CustomEvent('pt-custom-theme-change',{detail:clean}));
+  if(settingsModal)settingsMsg(msg||('Custom theme “'+clean.name+'” saved and applied.'+(request?' Pattern request sent to Admin.':'')));
+  PTSound.pop();
   return true;
 }
 async function copyCustomCode(){
@@ -3008,7 +4133,7 @@ async function copyCustomCode(){
   var ok=await copyStudyText(themeCode(t));
   settingsMsg(ok?'Theme code copied: '+themeCode(t):'Copy blocked — select the code field and copy manually.',!ok);
 }
-var UI_PREF_KEYS=['pt_font_scale','pt_instant_feedback','pt_auto_advance','pt_fx_level','pt_sound_volume','pt_haptics','pt_intro_enabled',
+var UI_PREF_KEYS=['pt_font_scale','pt_instant_feedback','pt_auto_advance','pt_fx_level','pt_sound_volume','pt_haptics','pt_intro_enabled','pt_mute_intro_audio','pt_intro_sound',
   'pt_bg_patterns','pt_daily_goal','pt_shuffle_questions','pt_shuffle_choices','pt_ask_difficulty'];
 function handleUIReset(btn){
   if(btn.dataset.confirm!=='1'){
@@ -3018,7 +4143,7 @@ function handleUIReset(btn){
     return;
   }
   UI_PREF_KEYS.forEach(lsDel);
-  applyStudyPrefs();applyBgPatterns();fxLabel();soundLabel();hapticsLabel();introLabel();studyLabels();
+  applyStudyPrefs();applyBgPatterns();fxLabel();soundLabel();hapticsLabel();introLabel();introSoundLabel();studyLabels();
   if(settingsModal)settingsModal.querySelectorAll('[data-ui-reset]').forEach(function(x){
     x.disabled=false;x.dataset.confirm='0';x.textContent='Reset UI Preferences';
   });
@@ -3029,7 +4154,7 @@ function openSettings(){
   closeUpdatesModal();
   closeStatsModal();
   settingsModal=document.createElement('div');settingsModal.id='pt-settings-modal';
-  var isAdmin=!!session&&(session.role==='main'||session.role==='admin');
+  var isAdmin=isAdminAccount();
   var customNow=readCustomTheme()||customThemeDefaults();
   settingsModal.innerHTML='<div class="pt-settings-card" role="dialog" aria-modal="true" aria-label="Settings">'+
     '<div class="pt-settings-head"><div><h2>Settings</h2><p>Make the workspace yours.</p></div>'+
@@ -3047,7 +4172,9 @@ function openSettings(){
         '<label class="pt-custom-field">Background<input type="color" id="pt-custom-bg" value="'+esc(customNow.bg)+'"></label>'+
         '<label class="pt-custom-field">Card Surface<input type="color" id="pt-custom-surface" value="'+esc(customNow.surface)+'"></label>'+
         '<label class="pt-custom-field">Primary Accent<input type="color" id="pt-custom-accent" value="'+esc(customNow.accent)+'"></label>'+
+        '<label class="pt-custom-field idea">Pattern Idea / Suggestion<input type="text" id="pt-custom-idea" maxlength="240" placeholder="An electric Pikachu storm, cherry blossoms, neon palms…" value="'+esc(customNow.idea||'')+'"></label>'+
       '</div>'+
+      '<p class="pt-custom-idea-help">Put an idea for a pattern — Big P will add it, and if you want it done ASAP let him know irl!</p>'+
       '<input type="text" id="pt-custom-code" spellcheck="false" aria-label="Theme share code" value="'+esc(themeCode(customNow))+'">'+
       '<div class="pt-settings-actions">'+
         '<button type="button" class="pt-settings-btn" id="pt-custom-save">Save &amp; Apply Custom Theme</button>'+
@@ -3094,6 +4221,8 @@ function openSettings(){
       '<div class="pt-settings-row"><span class="pt-settings-row-label">Intro Animation<small>Smash-style Thunderbolt startup on the home page, once per browser session</small></span>'+
       '<span class="pt-settings-actions"><button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-intro" aria-pressed="true"></button>'+
       '<button type="button" class="pt-settings-btn" id="pt-settings-replay-intro">⚡ Replay Intro</button></span></div>'+
+      '<div class="pt-settings-row"><span class="pt-settings-row-label">Mute Intro Audio<small>Silence the startup intro and ⚡ Replay Intro completely</small></span>'+
+      '<button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-intro-sound" aria-pressed="false"></button></div>'+
       '<div class="pt-settings-row"><span class="pt-settings-row-label">🎉 Test Effects<small>Mini confetti burst, chime at the current volume and a haptic tap</small></span>'+
       '<button type="button" class="pt-settings-btn pt-settings-fx" id="pt-settings-test-effects">Test Effects 🎉</button></div></section>'+
     '<section class="pt-settings-section"><h3>Reset Progress</h3><p>Each reset clears that test\u2019s answers, written self-grades and flags.</p>'+
@@ -3121,8 +4250,10 @@ function openSettings(){
   soundLabel();
   hapticsLabel();
   introLabel();
+  introSoundLabel();
   studyLabels();
   profileLabels();
+  if(isAdmin)refreshPatternBadge();
   settingsModal.addEventListener('input',function(e){
     if(e.target&&e.target.id==='pt-settings-volume')setSoundVolume(e.target.value,false);
     if(e.target&&e.target.id==='pt-profile-emoji'){
@@ -3131,7 +4262,7 @@ function openSettings(){
       else{var em=firstEmojiGrapheme(v);if(em)setProfileEmoji(em)}
       return;
     }
-    if(e.target&&['pt-custom-name','pt-custom-bg','pt-custom-surface','pt-custom-accent'].indexOf(e.target.id)>=0){
+    if(e.target&&['pt-custom-name','pt-custom-bg','pt-custom-surface','pt-custom-accent','pt-custom-idea'].indexOf(e.target.id)>=0){
       var code=settingsModal.querySelector('#pt-custom-code'),t=customThemeFromInputs();
       if(code&&t)code.value=themeCode(t);
     }
@@ -3155,7 +4286,18 @@ function openSettings(){
     }
     var em=e.target.closest('[data-emoji]');if(em){saveAvatar(em.dataset.emoji);return}
     var catBtn=e.target.closest('[data-theme-cat]');if(catBtn){toggleThemeCategory(catBtn);return}
-    var theme=e.target.closest('[data-theme]');if(theme){var changed=currentTheme()!==theme.dataset.theme;setTheme(theme.dataset.theme);if(changed){PTSound.pop();PTHaptics.tap()}return}
+    var customSwatch=e.target.closest('[data-custom-theme-index]');
+    if(customSwatch){
+      var list=readCustomThemeList(),chosen=list[parseInt(customSwatch.dataset.customThemeIndex,10)];
+      if(chosen){
+        lsSet('pt_custom_theme',JSON.stringify(chosen));
+        injectThemeCSS();applyBgPatterns();renderCustomThemeInputs(chosen);setTheme('custom',true);
+        settingsMsg('Custom theme “'+chosen.name+'” applied.');
+        PTSound.pop();
+      }
+      return;
+    }
+    var theme=e.target.closest('[data-theme]');if(theme){var changed=currentTheme()!==theme.dataset.theme;setTheme(theme.dataset.theme);if(changed)PTSound.pop();return}
     var scale=e.target.closest('[data-font-scale]');if(scale){setFontScale(scale.dataset.fontScale);return}
     var level=e.target.closest('[data-fx-level]');if(level){setFxLevel(level.dataset.fxLevel);return}
     if(e.target.closest('#pt-settings-instant')){setInstantFeedback(!prefInstantFeedback());return}
@@ -3177,6 +4319,7 @@ function openSettings(){
       return;
     }
     if(e.target.closest('#pt-settings-intro')){setIntroEnabled(!introEnabled());return}
+    if(e.target.closest('#pt-settings-intro-sound')){setIntroAudioMuted(!introAudioMuted());return}
     if(e.target.closest('#pt-settings-replay-intro')){closeSettings();playIntro(true);return}
     if(e.target.closest('#pt-settings-test-effects')){PTCelebrate.test();settingsMsg('Test effects fired — chime at '+soundVolume()+'% volume.');return}
     var uiReset=e.target.closest('[data-ui-reset]');if(uiReset){handleUIReset(uiReset);return}
@@ -3554,8 +4697,14 @@ var PTAuth={
   openUpdates:openUpdatesModal,
   openSettings:openSettings,
   playIntro:function(){return playIntro(true)},
+  unlockIntroAudioContext:unlockIntroAudioContext,
+  playIntroAudio:playIntroAudio,
   maybePlayIntro:maybePlayIntro,
   introEnabled:introEnabled,
+  introSoundEnabled:introSoundEnabled,
+  introAudioMuted:introAudioMuted,
+  setIntroAudioMuted:setIntroAudioMuted,
+  setIntroSoundEnabled:setIntroSoundEnabled,
   setTheme:setTheme,
   studyPrefs:studyPrefs,
   setFontScale:setFontScale,
@@ -3672,7 +4821,7 @@ function initNextUnanswered(){
     if(!current)return;
     var at=current.ids.indexOf(current.nextId);
     if(at>=0)nextPillGo(at);
-    try{PTSound.pop();PTHaptics.tap()}catch(e){}
+    try{PTSound.pop()}catch(e){}
     pulse();refresh();
   });
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});
@@ -3718,7 +4867,7 @@ function setDailyGoal(v){
   lsSet('pt_daily_goal',v);applyStudyPrefs();refreshDailyPill();
   if(settingsModal)settingsMsg(v==='off'?'Daily goal turned off.':'Daily goal set to '+STUDY_GOALS[v]+'.');
 }
-function studyFeedback(){try{if(window.PTSound&&PTSound.pop)PTSound.pop();if(window.PTHaptics&&PTHaptics.tap)PTHaptics.tap()}catch(e){}}
+function studyFeedback(){try{if(window.PTSound&&PTSound.pop)PTSound.pop()}catch(e){}}
 function dayKey(d){
   d=d||new Date();
   var m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
@@ -4846,10 +5995,13 @@ ptSafeAreaStyle.textContent=[
  'html:root{scroll-padding-top:calc(var(--pt-top-offset,64px) + 16px)}',
  'html:root .qcard,html:root .card,html:root h1,html:root h2,html:root h3,html:root section,html:root header,html:root [data-pt-question]{scroll-margin-top:calc(var(--pt-top-offset,64px) + 16px)}',
  'html body .pt-topbar-shell{padding-top:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 6px)}',
- 'html body #pt-settings-modal,html body #pt-updates-modal,html body #pt-stats-modal,html body #pt-study-notes-modal,html body #pt-study-badges-modal,html body #pt-auth-admin-modal,html body #pt-auth-gate,html body #pt-theme-onboard,html body #pt-shortcut-overlay{padding:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 12px) 12px calc(var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px)!important}',
- 'html body #pt-settings-modal,html body #pt-updates-modal,html body #pt-stats-modal,html body #pt-study-notes-modal,html body #pt-study-badges-modal,html body #pt-auth-admin-modal,html body #pt-theme-onboard{z-index:10000!important}',
- 'html body #pt-settings-modal .pt-settings-card,html body #pt-updates-modal .pt-updates-card,html body #pt-stats-modal .pt-stats-modal-card,html body #pt-study-notes-modal .pt-study-modal-card,html body #pt-study-badges-modal .pt-study-modal-card,html body #pt-auth-admin-modal .pt-auth-admin-card,html body #pt-theme-onboard .pt-onboard-card,html body #pt-shortcut-overlay .pt-shortcut-card{max-height:calc(100dvh - var(--pt-safe-top, env(safe-area-inset-top, 0px)) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important;overscroll-behavior:contain}',
- 'html body #pt-updates-modal .pt-updates-head,html body #pt-stats-modal .pt-stats-modal-head,html body #pt-study-notes-modal .pt-study-modal-head,html body #pt-study-badges-modal .pt-study-modal-head,html body #pt-auth-admin-modal .pt-auth-admin-head,html body #pt-shortcut-overlay .pt-shortcut-head{position:sticky;top:0;z-index:2;background:var(--pt-surface)!important}',
+  'html body .pt-topbar-shell,html body #pt-auth-bar,html body .pt-topbar-scroll{border-bottom:none!important;box-shadow:none!important}',
+  'html body .pt-topbar-shell,html body #pt-auth-bar,html body .pt-topbar-scroll,html body #pt-auth-bar *{scrollbar-width:none!important;-ms-overflow-style:none!important}',
+  'html body .pt-topbar-shell::-webkit-scrollbar,html body .pt-topbar-scroll::-webkit-scrollbar,html body #pt-auth-bar::-webkit-scrollbar,html body #pt-auth-bar *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;background:transparent!important;-webkit-appearance:none!important;appearance:none!important}',
+ 'html body #pt-settings-modal,html body #pt-updates-modal,html body #pt-stats-modal,html body #pt-study-notes-modal,html body #pt-study-badges-modal,html body .pt-auth-admin-modal,html body #pt-auth-gate,html body #pt-theme-onboard,html body #pt-shortcut-overlay{padding:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 12px) 12px calc(var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px)!important}',
+ 'html body #pt-settings-modal,html body #pt-updates-modal,html body #pt-stats-modal,html body #pt-study-notes-modal,html body #pt-study-badges-modal,html body .pt-auth-admin-modal,html body #pt-theme-onboard{z-index:10000!important}',
+ 'html body #pt-settings-modal .pt-settings-card,html body #pt-updates-modal .pt-updates-card,html body #pt-stats-modal .pt-stats-modal-card,html body #pt-study-notes-modal .pt-study-modal-card,html body #pt-study-badges-modal .pt-study-modal-card,html body .pt-auth-admin-modal .pt-auth-admin-card,html body #pt-theme-onboard .pt-onboard-card,html body #pt-shortcut-overlay .pt-shortcut-card{max-height:calc(100dvh - var(--pt-safe-top, env(safe-area-inset-top, 0px)) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important;overscroll-behavior:contain}',
+ 'html body #pt-updates-modal .pt-updates-head,html body #pt-stats-modal .pt-stats-modal-head,html body #pt-study-notes-modal .pt-study-modal-head,html body #pt-study-badges-modal .pt-study-modal-head,html body .pt-auth-admin-modal .pt-auth-admin-head,html body #pt-shortcut-overlay .pt-shortcut-head{position:sticky;top:0;z-index:2;background:var(--pt-surface)!important}',
  'html body #pt-settings-modal .pt-settings-head{position:sticky;top:0;z-index:2;padding:6px 0 10px;border-bottom:1px solid var(--pt-border);background:rgba(24,24,27,.8)!important;background:color-mix(in srgb,var(--pt-surface,#18181b) 80%,transparent)!important;background:rgb(from var(--pt-surface,#18181b) r g b / .8)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}',
  'html body #pt-nav-drawer{z-index:10010!important;top:calc(var(--pt-top-offset,64px) + 12px)!important;max-height:calc(100dvh - var(--pt-top-offset,64px) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important}',
  '@media (max-width:560px){html body #pt-nav-drawer{top:calc(var(--pt-top-offset,64px) + 12px)!important;bottom:auto!important;left:10px;right:10px;width:auto;max-height:calc(100dvh - var(--pt-top-offset,64px) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important}}',
