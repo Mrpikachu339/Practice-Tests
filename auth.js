@@ -22,6 +22,13 @@ var NOT_FOUND='Username not found. To sign up, contact Big P.';
 
 /* Hand-maintained changelog. Only edit this list when explicitly asked. */
 var PT_UPDATES=[
+  {version:'v1.6.1-HotFix',date:'Nov 29, 2026',title:'HotFix: Official Pikachu Intro, Phone Layout, 27 Themes & Cleaner Workspace',
+   items:[
+    '⚡ Theme-Matched Intro & Official Pikachu: Added the theme-styled "⚡ Click to Bestow the Greatness" launch button with reliable intro audio, official Pikachu vector art, a "Mute Intro Audio" toggle in Settings, and authenticated-only session playback (never interrupting returns from tests).',
+    '📱 Phone Layout, Single-Tap Haptics & Sound Sync: Added full safe-area clearance, a single-row lineless top bar (`Saved to cloud` → `Pattern Requests` → `Updates` → `User` → `Settings`) with `‹` / `›` auto-scroll arrows, single-tap forwarding on mobile controls, and iOS Taptic Engine haptics synced with sound effects.',
+    '🎨 27 Overhauled Themes, Custom Pattern Requests & Avatars: Redesigned all 27 themes with bold, unique game & anime-inspired SVG artwork, added a "Pattern Idea / Suggestion" box in Custom Themes with an Admin "Pattern Requests" delivery & notification system, merged "Avatar Emoji" to support any emoji with one-time per-account onboarding, and made the sticky Settings header 80% opaque.',
+    '🧹 Cleaner Workspace & Formulas: Simplified Main Menu test cards to show "Overall" progress cleanly, removed redundant tip banners and top progress lines, fixed Updates modal scrolling on small screens, and made "Tools → Formulas" auto-open the active test\'s subject one accordion at a time.'
+   ]},
   {version:'v1.6',date:'Nov 28, 2026',title:'10 Practice Tests, 27 Patterned Themes, Study Mix & Smart Review Tools',
    items:[
     'Added 8 new practice tests across Chemistry 12 (all 5 Hebden units + Periodic Table & Data Tables in Tools), AP Calculus, and Computer Programming 12 (Java Units 1 & 2).',
@@ -689,6 +696,8 @@ function injectCSS(){
     'html body #pt-updates-modal .pt-update-card{position:relative;flex:0 0 auto;overflow-y:visible;background:var(--pt-surface);background-image:linear-gradient(var(--pt-surface),var(--pt-surface));background-color:var(--pt-bg);border:1px solid var(--pt-border);border-radius:14px;padding:14px;margin:0 0 16px;box-shadow:0 8px 24px rgba(0,0,0,.18)}',
     'html body #pt-updates-modal .pt-update-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}',
     'html body #pt-updates-modal .pt-update-version{padding:3px 9px;border-radius:999px;background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);font-size:.72rem;font-weight:800}',
+    'html body #pt-updates-modal .pt-update-latest{padding:3px 9px;border-radius:999px;background:var(--pt-accent-primary);color:var(--pt-on-accent);font-size:.66rem;font-weight:900;letter-spacing:.06em}',
+    'html body #pt-updates-modal .pt-updates-version-badge{display:inline-flex;margin-top:8px;align-self:flex-start}',
     'html body #pt-updates-modal .pt-update-date{color:var(--pt-text-muted);font-size:.76rem}',
     'html body #pt-updates-modal .pt-update-title{margin:0 0 8px;color:var(--pt-text);font-size:1rem}',
     'html body #pt-updates-modal .pt-update-note{margin:0 0 10px;padding:8px 10px;border-radius:10px;border:1px solid var(--pt-accent-border);background:var(--pt-accent-soft);color:var(--pt-accent-highlight);font-size:.78rem;font-weight:700;overflow-wrap:anywhere}',
@@ -1288,18 +1297,6 @@ function sharedAudioCtx(){
   audioCtx=window._ptSharedAudioCtx;
   return audioCtx;
 }
-function resumeSharedAudioContext(){
-  var ctx=sharedAudioCtx();if(!ctx)return null;
-  if(ctx.state!=='running'&&typeof ctx.resume==='function'){
-    try{
-      var p=ctx.resume();
-      if(p&&typeof p.then==='function')p.then(function(){
-        if(introActive&&ctx.state==='running')flushIntroAudioPending();
-      }).catch(function(){});
-    }catch(e){}
-  }
-  return ctx;
-}
 function soundVolume(){var v=parseInt(lsGet(VOLUME_KEY),10);if(!isFinite(v))v=80;return Math.max(0,Math.min(100,v))}
 function soundEnabled(){return soundVolume()>0&&lsGet(SOUND_KEY)!=='off'}
 /* Intro audio has its own toggle, so it must stay audible even when general
@@ -1309,6 +1306,7 @@ function armSound(){
   /* Called again on every unlock gesture: iOS leaves the context suspended
      until a physical tap, so the resume attempt must not be one-shot. */
   soundArmed=true;
+  window.__ptAudioArmCalls=(window.__ptAudioArmCalls||0)+1;
   try{
     var ctx=sharedAudioCtx();
     if(!ctx)return null;
@@ -1327,107 +1325,21 @@ function armSound(){
     return ctx;
   }catch(e){audioCtx=null;soundReady=false;return null}
 }
-/* Re-armable blessing for the FINAL password submit. Step 1 never consumes it.
-   The muted play is started inside the trusted gesture and deliberately left
-   running; playIntroAudioElement('charge') unmutes/restarts it cleanly later. */
-function preprimeIntroAudioElement(){
-  if(typeof introAudioMuted==='function'&&introAudioMuted())return null;
-  var el=ensureIntroAudioElement();if(!el||typeof el.play!=='function')return null;
-  /* Dedupe the pointerdown/submit pair inside one Step-2 gesture. Three
-     overlapping play() calls on one media element cause AbortError in Safari. */
-  var now=(window.performance&&performance.now)?performance.now():Date.now();
-  if(introPreprimeLastAt&&now-introPreprimeLastAt<500)return el;
-  introPreprimeLastAt=now;
-  if(introPreprimeTimer){clearTimeout(introPreprimeTimer);introPreprimeTimer=null}
-  introPreprimePlaying=false;
-  window.__ptIntroPreprimeCalls=(window.__ptIntroPreprimeCalls||0)+1;
-  try{
-    el.muted=true;
-    el.volume=Math.max(0.75,Math.min(1,soundVolume()/100));
-    /* One fresh muted play inside the trusted gesture. */
-    try{el.pause();el.currentTime=0}catch(e){}
-    var p=el.play();
-    window.__ptIntroPreprimePlays=(window.__ptIntroPreprimePlays||0)+1;
-    if(p&&typeof p.then==='function'){
-      p.then(function(){introPreprimePlaying=true},function(){introPreprimePlaying=false});
-    }else introPreprimePlaying=true;
-    /* Safety net only: if no intro follows, release the silent unlock later.
-       It never pauses immediately on play() resolution. */
-    introPreprimeTimer=setTimeout(function(){
-      introPreprimeTimer=null;
-      if(window.__ptIntroActive||introHtmlPlayAttempted)return;
-      introPreprimePlaying=false;
-      try{el.pause();el.currentTime=0}catch(e){}
-      try{el.muted=false}catch(e){}
-    },5000);
-  }catch(e){introPreprimePlaying=false}
-  return el;
+/* The final Log In / Save Password & Enter gesture arms the shared Web Audio
+   context synchronously. An already-signed-in reload arms it on first touch.
+   There is no media element, preprime, queue or override on either path. */
+function unlockIntroAudioContext(){
+  return armSound();
 }
-/* A silent, looping buffer source keeps iOS/Chrome from re-suspending the shared
-   AudioContext while the two async sign-in fetches are in flight. Gain is zero,
-   so nothing is audible; it is released when the intro finishes. */
-function startIntroKeepAlive(){
-  var ctx=armSound()||window._ptSharedAudioCtx||sharedAudioCtx();
-  if(!ctx)return null;
-  if(ctx.state!=='running'&&typeof ctx.resume==='function'){
-    try{var p=ctx.resume();if(p&&typeof p.catch==='function')p.catch(function(){})}catch(e){}
-  }
-  if(introKeepAliveSource)return ctx;
-  try{
-    var len=Math.max(1,Math.floor(ctx.sampleRate/60));
-    var buf=ctx.createBuffer(1,len,ctx.sampleRate);
-    var src=ctx.createBufferSource(),gain=ctx.createGain();
-    src.buffer=buf;src.loop=true;gain.gain.value=0;
-    src.connect(gain);gain.connect(audioLimiter||ctx.destination);
-    src.start(ctx.currentTime);
-    introKeepAliveSource=src;introKeepAliveGain=gain;
-    window.__ptIntroKeepAliveStarted=(window.__ptIntroKeepAliveStarted||0)+1;
-  }catch(e){}
-  return ctx;
-}
-function stopIntroKeepAlive(){
-  if(!introKeepAliveSource)return;
-  try{introKeepAliveSource.stop()}catch(e){}
-  try{introKeepAliveSource.disconnect()}catch(e){}
-  if(introKeepAliveGain){try{introKeepAliveGain.disconnect()}catch(e){}}
-  introKeepAliveSource=null;introKeepAliveGain=null;
-}
-/* Called synchronously inside every early gesture and on the first
-   interaction after an already-signed-in reload. The one-frame silent source
-   forces iOS to commit the shared context to 'running' before any await fetch.
-   Pass true only from the Step-2 Sign-In form so replay never gets muted. */
-function unlockIntroAudioContext(preprime){
-  if(typeof introAudioMuted==='function'&&introAudioMuted())return null;
-  if(preprime===true){
-    window.__ptAudioUnlockCalls=(window.__ptAudioUnlockCalls||0)+1;
-    window.__ptAudioUnlockAt=(window.performance&&performance.now)?performance.now():Date.now();
-    preprimeIntroAudioElement();
-    startIntroKeepAlive();
-    return window._ptSharedAudioCtx||sharedAudioCtx();
-  }
-  window.__ptAudioUnlockCalls=(window.__ptAudioUnlockCalls||0)+1;
-  window.__ptAudioUnlockAt=(window.performance&&performance.now)?performance.now():Date.now();
-  var ctx=armSound();
-  if(!ctx)return null;
-  if(ctx.state!=='running'&&typeof ctx.resume==='function'){
-    try{var p2=ctx.resume();if(p2&&typeof p2.catch==='function')p2.catch(function(){})}catch(e){}
-  }
-  try{
-    var len=Math.max(1,Math.floor(ctx.sampleRate/60));
-    var buf=ctx.createBuffer(1,len,ctx.sampleRate);
-    var src=ctx.createBufferSource(),gain=ctx.createGain();
-    src.buffer=buf;gain.gain.value=0;
-    src.connect(gain);gain.connect(audioLimiter||ctx.destination);
-    src.start(ctx.currentTime);src.stop(ctx.currentTime+(len/ctx.sampleRate));
-  }catch(e){}
-  return ctx;
+function armSoundOnFirstInteraction(){
+  window.__ptUserGestureSeen=true;
+  if(window.__ptAudioArmedOnce)return;
+  window.__ptAudioArmedOnce=true;
+  armSound();
 }
 if(document.addEventListener){
-  /* Silent, repeatable unlock listeners: iOS can re-suspend the context, so
-     every gesture retries. No button or other intro UI is ever rendered. */
-  var unlockEvents=['pointerdown','touchstart','mousedown','keydown','click','submit'];
-  unlockEvents.forEach(function(type){
-    document.addEventListener(type,unlockIntroAudioContext,{capture:true,passive:true});
+  ['pointerdown','touchstart','keydown','click'].forEach(function(type){
+    document.addEventListener(type,armSoundOnFirstInteraction,{capture:true,passive:true,once:true});
   });
 }
 function playTone(freq,delay,dur,vol,type,endFreq){
@@ -1750,12 +1662,18 @@ function setHaptics(on){
 /* ---------- Smash-style Thunderbolt intro (home page only) ----------
    The overlay is built lazily so test pages never pay for it. Every frame is
    derived from one timeline value, which also gates the haptic/audio cues. */
-var INTRO_KEY='pt_intro_enabled',INTRO_SOUND_KEY='pt_intro_sound',MUTE_INTRO_AUDIO_KEY='pt_mute_intro_audio',INTRO_DURATION=2.5;
-var introOverlay=null,introRaf=0,introActive=false,introStart=0,introFired=null,introSparks=[],introCueTimers=[],introMountPending=false,introAudioActive=false,introSkipBound=false;
+/* Exact full-color Pikachu (#25) vector from jnovack/pokemon-svg, svg/25.svg.
+   Source artwork (c) Nintendo/Creatures Inc./GAME FREAK Inc./The Pokemon Company.
+   Path geometry is copied verbatim; only wrapper attributes are added below. */
+var PIKACHU_SVG=`<svg id="pt-intro-pika-source" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" version="1.1" width="135px" height="169px" viewBox="-0.75 -0.25 134.7 169.1" preserveAspectRatio="xMidYMid meet"><g><path fill="#763a00" d="M78.85 140.5 Q70.75 145.75 67.05 147.65 64.2 149.15 62.3 146.65 60.45 144.15 62.05 143.2 66.0 140.8 71.75 136.25 77.35 131.8 79.45 129.55 75.8 125.1 74.0 123.6 L78.0 120.6 83.75 118.95 82.65 122.4 Q83.35 122.0 87.15 120.65 L86.7 125.15 85.8 126.05 90.15 132.35 Q87.65 134.75 78.85 140.5"/><path fill="#ffe100" d="M132.75 45.0 Q132.65 60.0 133.0 67.05 124.4 68.95 112.1 73.0 97.45 77.85 89.65 82.15 L94.3 88.9 100.35 97.0 Q91.7 102.75 87.8 106.05 L97.0 116.35 86.7 125.15 87.15 120.65 Q83.35 122.0 82.65 122.4 L83.75 118.95 78.0 120.6 82.95 116.4 Q78.25 113.5 71.35 108.2 L82.05 96.0 69.5 81.4 53.75 63.75 Q100.65 33.5 133.0 24.85 132.8 33.4 132.75 45.0"/><path fill="#763a00" d="M78.0 120.45 L83.65 118.25 84.25 118.3 84.35 118.75 83.3 121.55 86.85 119.95 Q87.7 119.65 87.7 120.4 87.65 122.4 87.0 125.15 L86.0 125.9 86.5 121.45 Q85.25 121.75 82.8 122.8 81.85 123.15 82.1 122.25 L82.95 119.7 Q78.9 120.95 76.8 121.7 L78.0 120.45"/><path fill="#542400" d="M79.2 140.3 L66.95 147.25 Q70.95 144.7 78.25 138.8 L88.5 130.0 90.25 132.35 Q86.5 135.8 79.2 140.3"/><path fill="#f9be00" d="M111.7 73.2 Q99.4 77.35 88.85 81.7 94.8 77.65 109.05 71.0 124.7 63.7 132.7 61.9 L132.9 67.05 Q124.95 68.75 111.7 73.2"/><path fill="#f9be00" d="M97.6 93.55 L100.45 97.05 86.9 105.8 Q94.8 96.05 97.6 93.55"/><path fill="#f9be00" d="M96.8 116.45 L92.5 119.9 87.2 124.25 87.5 122.25 Q92.15 115.25 94.1 113.25 L96.8 116.45"/><path fill="#542400" d="M87.2 124.25 L85.2 125.75 87.5 122.25 87.2 124.25"/><path fill="#0d131a" d="M133.85 24.35 Q133.5 29.15 133.6 45.4 L133.8 67.55 133.45 68.0 Q122.7 70.3 110.2 74.55 98.45 78.6 90.8 82.45 94.0 87.3 101.3 96.95 101.6 97.3 101.2 97.55 93.3 102.75 88.95 106.15 L97.85 116.3 Q98.15 116.6 97.8 116.9 L91.2 122.35 Q87.75 125.2 86.8 126.2 L90.95 132.35 90.9 132.9 Q88.95 134.85 82.2 139.2 75.05 143.75 67.5 147.75 L66.6 147.85 Q66.45 147.55 67.15 147.15 85.2 135.95 89.15 132.3 L85.1 126.35 Q84.9 126.05 85.15 125.8 L89.35 121.75 95.6 116.35 Q90.0 109.6 86.8 106.4 86.45 106.05 86.85 105.8 92.9 100.95 99.05 96.9 92.7 88.4 88.65 82.3 88.35 81.9 88.8 81.7 96.7 77.7 108.4 73.5 121.35 68.8 132.0 66.5 131.55 59.7 131.6 45.65 131.65 31.9 132.05 26.1 115.6 30.6 92.15 42.45 70.25 53.5 55.45 64.15 62.25 71.45 83.0 95.85 83.25 96.15 83.0 96.4 L77.55 102.45 72.55 108.15 Q81.45 114.85 83.6 116.2 84.05 116.5 83.65 116.9 L75.45 123.7 Q77.8 126.05 80.35 129.5 80.6 129.8 80.35 130.05 78.55 132.2 72.65 136.6 66.85 140.9 62.5 143.35 L61.7 143.45 Q61.5 143.2 62.05 142.8 L71.35 135.85 Q76.75 131.6 78.45 129.65 75.6 125.95 73.35 124.0 73.0 123.65 73.4 123.35 L81.65 116.6 Q76.8 113.4 70.45 108.7 70.1 108.4 70.4 108.1 L80.9 96.05 66.75 79.6 52.95 64.2 Q52.65 63.85 53.0 63.55 68.0 52.45 91.85 40.6 116.35 28.4 133.35 23.9 133.95 23.75 133.85 24.35"/><path fill="#0d131a" d="M12.5 12.55 Q9.45 14.25 7.15 20.4 5.2 25.6 4.9 30.5 2.6 23.6 1.35 12.55 0.05 1.25 1.7 0.8 3.3 0.35 6.6 4.2 9.25 7.3 12.5 12.55"/><path fill="#ffe100" d="M91.25 7.85 Q92.9 10.5 92.6 17.65 92.3 23.95 90.9 28.6 87.2 32.55 82.1 36.4 76.35 40.8 72.3 42.25 76.95 46.0 79.75 50.9 81.6 54.1 83.0 58.75 85.4 66.3 83.3 74.85 81.45 82.35 77.45 86.4 68.25 95.0 53.65 96.95 41.15 98.65 29.6 95.2 24.65 93.55 20.5 89.25 15.85 84.5 14.0 78.15 12.2 72.05 13.25 65.6 14.05 60.5 16.5 55.85 13.4 52.35 9.55 43.7 6.35 36.35 5.0 31.3 5.25 23.95 7.9 18.5 9.9 14.4 12.3 12.7 16.25 18.35 20.15 28.35 24.25 38.8 24.8 45.35 31.95 38.8 42.85 36.45 52.8 34.3 60.3 36.55 65.4 28.45 75.95 19.0 85.5 10.5 91.25 7.85"/><path fill="#ffe100" d="M33.95 92.7 Q43.6 88.05 51.05 86.4 57.05 85.1 67.0 85.15 76.8 85.15 77.45 86.4 80.25 91.75 83.05 101.5 86.05 112.1 87.45 122.45 91.0 149.25 81.65 156.25 74.8 161.45 57.7 155.1 50.2 152.4 46.65 151.55 42.1 150.5 37.3 150.7 32.45 150.9 28.7 149.6 25.3 148.45 23.8 146.55 20.4 142.15 21.25 131.7 21.9 123.85 24.45 115.75 L27.3 107.65 30.1 100.1 Q30.65 98.75 32.35 95.6 L33.95 92.7"/><path fill="#ffe100" d="M33.95 92.7 Q35.55 92.15 36.45 95.7 37.4 99.45 36.1 103.5 34.7 107.8 30.75 111.9 26.85 116.0 24.45 115.75 21.8 115.8 19.25 114.95 17.0 114.15 16.9 113.45 16.9 112.4 18.0 111.6 L16.2 108.3 Q15.3 106.5 15.4 106.2 15.65 105.8 17.35 105.95 17.3 103.0 19.55 104.2 19.65 101.85 21.5 103.55 23.0 101.15 25.5 98.7 27.65 96.55 29.6 95.2 31.2 93.65 33.95 92.7"/><path fill="#0d131a" d="M91.25 7.85 Q96.45 5.15 101.9 3.4 108.65 1.25 109.75 2.9 111.15 5.0 103.45 15.0 96.35 24.15 90.55 29.1 92.35 23.55 92.6 17.9 92.85 11.95 91.25 7.85"/><path fill="#ffe100" d="M15.95 146.25 Q18.6 144.05 21.65 143.1 24.45 149.75 33.7 150.65 29.3 152.85 23.25 153.8 17.15 154.7 16.1 153.3 14.05 153.8 13.7 152.75 13.4 151.9 14.1 150.85 12.65 148.95 15.95 146.25"/><path fill="#ffe100" d="M72.8 158.55 Q76.85 158.7 80.2 157.15 83.35 155.7 84.65 153.4 87.25 157.7 87.85 161.55 88.45 165.5 86.65 166.55 86.6 168.0 85.3 168.0 84.15 167.95 83.4 167.05 82.8 168.7 78.6 165.6 74.3 162.4 72.8 158.55"/><path fill="#b50005" d="M40.95 77.95 L44.35 75.75 Q45.35 75.0 47.35 74.4 L50.15 73.9 54.4 73.45 Q54.25 74.9 53.3 76.35 L47.8 76.65 Q44.95 77.7 44.25 79.8 L40.95 77.95"/><path fill="#e50012" d="M44.2 79.75 Q45.2 77.8 47.85 76.7 50.75 75.5 53.4 76.4 49.3 81.8 44.2 79.75"/><path fill="#f9be00" d="M17.0 112.75 Q17.8 113.35 20.6 113.4 L25.2 112.9 24.5 115.65 Q21.75 115.75 19.05 114.8 16.2 113.8 17.0 112.75"/><path fill="#f9be00" d="M47.25 98.05 Q47.2 97.35 50.7 96.8 L54.3 97.0 Q54.35 97.6 52.95 98.25 L50.75 98.9 48.6 98.8 Q47.25 98.55 47.25 98.05"/><path fill="#f9be00" d="M21.25 134.6 Q23.05 147.95 35.95 146.9 42.45 146.35 48.5 147.8 53.7 149.05 61.05 152.45 69.35 156.35 77.45 153.35 87.8 149.55 88.75 135.05 88.65 146.4 85.75 151.7 81.1 160.35 68.5 158.05 64.3 157.3 52.7 153.45 43.2 150.3 40.25 150.65 30.95 151.75 25.85 148.0 20.2 143.85 21.25 134.6"/><path fill="#f9be00" d="M17.65 145.2 Q17.9 144.85 19.75 144.15 L22.0 143.35 Q23.0 146.25 26.95 148.5 30.55 150.55 33.65 150.55 30.5 152.25 26.6 153.1 21.95 146.15 17.65 145.2"/><path fill="#f9be00" d="M76.6 163.9 L74.55 161.4 Q73.55 159.9 73.15 158.55 80.45 159.3 84.55 153.45 86.2 156.0 86.55 157.15 83.2 157.35 80.4 159.2 77.55 161.05 76.6 163.9"/><path fill="#0d131a" d="M25.15 62.8 Q27.5 62.15 29.65 63.6 31.75 65.05 32.5 67.8 33.3 70.45 32.05 72.6 30.9 74.6 28.5 75.35 26.1 76.05 23.75 74.85 21.45 73.65 20.8 71.3 20.0 68.55 21.2 66.1 22.4 63.55 25.15 62.8"/><path fill="#ffffff" d="M24.85 63.5 L27.1 63.6 Q28.15 64.1 28.55 65.15 28.95 66.3 28.55 67.35 28.1 68.45 26.9 68.9 L24.65 68.8 Q23.6 68.3 23.25 67.15 22.9 65.95 23.4 64.9 23.85 63.85 24.85 63.5"/><path fill="#0d131a" d="M60.95 51.5 Q63.75 50.6 66.4 52.1 69.15 53.6 69.75 56.65 70.3 59.2 69.0 61.55 67.75 63.9 65.4 64.7 62.65 65.65 60.15 64.35 57.75 63.1 56.9 60.6 55.9 57.5 57.2 54.85 58.4 52.3 60.95 51.5"/><path fill="#ffffff" d="M60.6 52.25 Q61.7 51.75 62.85 52.25 64.0 52.7 64.45 53.85 64.85 54.9 64.45 56.05 64.05 57.3 62.9 57.7 61.7 58.15 60.65 57.7 59.55 57.25 59.1 56.15 58.65 55.05 59.05 53.9 59.45 52.75 60.6 52.25"/><path fill="#0d131a" d="M43.9 70.65 Q43.85 70.45 44.95 70.15 L46.05 69.95 45.75 70.6 45.1 71.05 44.4 71.0 43.9 70.65"/><path fill="#e50012" d="M78.1 63.9 Q80.0 64.65 80.6 67.85 81.25 71.05 80.1 74.1 78.85 77.55 76.2 79.25 73.55 80.95 71.3 79.85 69.05 78.8 68.35 75.8 67.6 72.65 69.1 69.4 70.7 65.95 73.35 64.4 75.85 63.0 78.1 63.9"/><path fill="#e50012" d="M25.1 82.9 Q27.3 85.7 28.05 88.45 28.8 91.35 27.4 92.35 26.05 93.3 23.55 91.8 21.4 90.55 18.95 87.85 16.8 85.4 15.95 82.8 15.1 80.15 16.2 79.05 17.55 77.8 20.3 79.0 22.95 80.15 25.1 82.9"/><path fill="#0d131a" d="M5.15 1.95 Q11.15 7.65 16.8 18.7 23.5 31.85 25.3 44.95 L24.3 45.85 Q22.25 32.7 15.2 19.1 9.85 8.7 4.45 2.75 2.9 1.15 2.2 1.2 1.3 1.3 1.25 3.85 1.0 12.55 4.8 27.25 9.4 45.05 16.7 55.3 L16.2 56.55 Q8.25 46.3 3.45 28.6 -0.75 13.05 0.1 3.7 0.35 0.4 1.65 0.05 2.85 -0.25 5.15 1.95"/><path fill="#0d131a" d="M5.6 32.25 L4.55 29.7 Q5.0 23.65 6.95 19.05 8.85 14.5 11.95 12.1 L12.7 13.15 Q9.45 15.7 7.6 20.9 5.8 25.9 5.6 32.25"/><path fill="#0d131a" d="M93.55 25.2 Q103.85 14.45 108.4 6.5 109.85 4.0 109.3 3.25 L105.55 3.15 Q96.8 4.85 85.9 12.05 71.4 21.6 60.85 36.7 L59.7 36.35 Q70.8 20.0 85.05 10.65 95.7 3.65 105.25 2.05 109.55 1.3 110.4 2.6 111.15 3.8 109.45 7.05 104.7 15.95 94.25 26.65 82.45 38.7 72.85 42.7 L71.8 41.95 Q81.25 37.95 93.55 25.2"/><path fill="#0d131a" d="M91.6 28.0 L89.75 29.55 Q92.0 22.5 92.05 15.95 92.05 10.5 90.85 8.45 L91.85 7.75 Q93.15 10.0 93.35 15.0 93.55 21.2 91.6 28.0"/><path fill="#0d131a" d="M79.55 92.4 Q79.2 91.25 79.55 91.1 79.95 90.95 80.35 92.1 89.1 116.35 89.0 135.5 88.85 154.85 79.6 158.45 74.55 160.4 65.15 158.3 59.45 157.05 50.2 153.65 46.35 152.25 44.3 151.8 L38.1 151.35 30.25 150.85 Q25.75 149.85 22.85 146.6 19.15 142.55 21.0 129.15 22.85 115.45 29.45 100.75 29.9 99.75 30.3 99.9 30.65 100.05 30.2 101.05 24.15 115.85 22.4 128.9 20.75 141.7 24.15 145.5 26.9 148.6 30.8 149.5 L38.1 150.05 44.9 150.5 Q46.95 150.9 50.65 152.35 70.7 159.95 78.95 156.8 87.4 153.6 87.25 134.65 87.15 116.65 79.55 92.4"/><path fill="#0d131a" d="M28.8 94.95 L30.25 95.4 Q25.05 99.0 21.1 104.8 20.55 105.65 20.25 105.5 19.95 105.3 20.5 104.45 24.1 98.3 28.8 94.95"/><path fill="#0d131a" d="M37.0 78.5 Q36.55 78.2 36.75 77.95 L37.45 77.9 Q39.3 78.6 43.0 75.95 45.15 74.4 46.75 73.9 48.35 73.35 51.3 73.25 L54.65 72.75 Q56.0 72.25 56.35 71.05 56.6 70.45 56.9 70.55 57.2 70.6 57.1 71.25 56.5 74.3 51.3 74.5 L47.1 75.1 Q45.6 75.6 43.65 77.0 39.35 80.1 37.0 78.5"/><path fill="#0d131a" d="M41.5 77.55 Q45.5 80.65 48.9 79.45 50.7 78.8 52.05 77.15 53.4 75.5 53.9 73.45 L55.25 73.2 Q54.9 75.55 53.15 77.55 51.5 79.45 49.25 80.3 L44.95 80.55 Q42.6 80.05 40.4 78.3 L41.5 77.55"/><path fill="#0d131a" d="M14.1 147.4 Q16.4 144.4 21.55 142.5 L22.0 143.7 Q17.6 145.45 15.45 147.65 13.6 149.6 14.35 150.55 L13.6 151.6 Q12.0 150.15 14.1 147.4"/><path fill="#0d131a" d="M18.05 147.25 Q18.75 146.9 18.9 147.25 19.1 147.55 18.4 147.95 16.7 148.95 15.45 150.35 14.1 151.8 14.4 152.55 L16.1 152.7 16.55 153.8 14.5 154.0 Q13.3 153.85 13.05 153.15 12.55 151.8 14.4 149.85 16.05 148.1 18.05 147.25"/><path fill="#0d131a" d="M32.95 150.5 L35.0 150.8 Q29.45 153.55 22.55 154.5 15.75 155.4 15.2 153.55 14.9 152.6 16.45 151.15 18.1 149.55 20.3 149.0 21.0 148.85 21.1 149.15 21.2 149.5 20.55 149.75 18.9 150.4 17.7 151.4 16.55 152.4 16.7 153.0 16.9 153.85 21.7 153.4 27.3 152.85 32.95 150.5"/><path fill="#0d131a" d="M72.1 158.5 L73.55 158.4 Q74.9 162.05 78.55 164.9 81.8 167.45 82.75 166.9 83.2 166.6 82.6 164.95 82.05 163.3 80.85 161.35 80.5 160.85 80.8 160.65 81.05 160.5 81.45 160.95 83.0 162.8 83.65 165.15 84.3 167.6 83.35 168.1 81.9 168.85 78.0 165.95 73.65 162.7 72.1 158.5"/><path fill="#0d131a" d="M84.55 160.3 Q84.25 159.6 84.6 159.45 84.9 159.3 85.25 159.95 87.0 163.25 87.1 165.8 87.15 168.0 86.05 168.45 L84.7 168.5 Q83.8 168.3 83.1 167.55 L83.6 166.45 Q84.85 167.7 85.6 167.35 86.2 167.05 86.0 165.25 85.75 163.25 84.55 160.3"/><path fill="#0d131a" d="M84.15 153.9 L85.05 152.8 Q87.8 157.35 88.4 161.7 89.0 166.45 86.45 167.55 L86.6 166.15 Q87.85 164.95 87.1 161.25 86.35 157.65 84.15 153.9"/><path fill="#0d131a" d="M53.5 75.85 L53.05 76.75 Q50.85 76.05 48.2 77.05 45.55 78.05 44.7 79.9 L43.7 79.6 Q44.75 77.35 47.65 76.2 50.55 75.05 53.5 75.85"/><path fill="#0d131a" d="M17.6 53.15 Q18.15 52.35 18.5 52.55 18.85 52.8 18.35 53.6 14.95 59.4 14.05 65.6 13.15 71.85 14.85 78.0 16.7 84.7 21.5 89.3 26.25 93.8 33.25 95.75 34.6 96.15 34.5 96.5 L33.05 96.65 Q25.85 95.25 20.4 90.3 14.95 85.35 13.05 78.45 11.3 72.15 12.5 65.45 13.7 58.7 17.6 53.15"/><path fill="#0d131a" d="M50.35 35.0 Q57.1 34.8 62.45 36.8 63.35 37.15 63.25 37.5 L62.2 37.6 Q50.6 34.4 37.6 38.9 29.35 41.7 23.7 47.0 23.0 47.65 22.75 47.4 22.45 47.1 23.1 46.4 28.4 40.4 37.1 37.4 43.75 35.15 50.35 35.0"/><path fill="#0d131a" d="M83.2 56.3 Q85.65 63.25 84.6 71.5 83.4 80.85 78.0 86.5 77.35 87.2 77.1 86.95 76.8 86.7 77.35 85.95 82.05 79.8 83.05 71.15 83.95 63.35 81.6 56.8 78.15 46.95 70.2 41.35 69.35 40.75 69.6 40.45 69.8 40.15 70.7 40.65 74.9 43.1 78.2 47.2 81.45 51.3 83.2 56.3"/><path fill="#0d131a" d="M21.65 103.1 L21.05 103.85 Q20.45 103.4 20.2 103.5 L20.0 104.1 19.7 104.75 18.95 104.55 18.2 104.4 Q17.85 104.55 17.8 105.4 L17.6 106.35 16.7 106.35 15.95 106.5 Q15.75 106.8 17.1 109.15 L18.5 111.6 17.95 112.3 Q17.35 112.9 17.4 113.3 17.5 113.9 20.25 114.55 L24.55 115.0 24.3 116.2 Q22.15 116.4 19.25 115.4 16.35 114.45 16.15 113.5 16.0 112.6 17.35 111.55 14.5 106.8 14.85 105.95 15.0 105.6 15.75 105.5 L17.0 105.6 Q16.9 104.95 17.1 104.3 17.25 103.65 17.6 103.45 L18.35 103.35 Q18.85 103.45 19.2 103.7 19.3 102.55 19.9 102.4 L20.75 102.55 21.65 103.1"/><path fill="#ffe100" d="M94.05 98.6 Q88.8 105.25 81.2 107.9 75.95 109.7 69.45 103.55 62.9 97.35 66.05 92.95 69.25 88.5 74.75 84.15 81.15 79.05 86.8 77.5 88.85 74.25 89.45 74.1 L90.9 74.4 Q91.95 74.9 92.75 76.15 95.4 76.5 97.2 78.6 99.1 80.75 99.25 83.9 99.55 91.6 94.05 98.6"/><path fill="#f9be00" d="M98.7 81.3 Q101.5 88.85 94.8 97.85 88.5 106.4 81.15 107.4 87.95 104.25 93.55 95.85 99.1 87.5 98.7 81.3"/><path fill="#0d131a" d="M91.25 74.1 Q92.35 74.6 93.1 75.8 99.4 76.55 100.0 84.55 100.5 91.25 95.55 98.1 90.15 105.45 81.6 108.15 L80.55 108.05 Q80.4 107.65 81.3 107.3 89.05 104.35 94.15 97.5 99.1 90.85 98.7 84.7 98.2 78.0 93.1 76.8 92.45 76.75 92.25 76.3 91.9 75.65 91.0 75.25 L89.45 75.0 Q89.0 75.15 88.25 76.4 87.5 77.75 87.05 77.9 81.2 80.2 76.75 83.35 71.55 87.05 66.75 92.8 66.15 93.5 65.8 93.25 65.5 93.0 66.05 92.2 71.3 85.4 77.1 81.5 81.25 78.7 86.35 77.05 L87.6 75.45 Q88.5 74.0 89.25 73.85 90.2 73.6 91.25 74.1"/><path fill="#0d131a" d="M90.1 77.05 L91.0 76.9 Q91.25 77.05 90.75 77.6 90.2 78.25 90.2 78.45 90.2 78.8 90.5 79.25 L90.8 79.85 90.4 80.4 Q90.0 80.85 90.0 81.4 90.0 82.05 90.4 82.65 L90.8 83.4 90.55 84.0 Q90.25 84.5 90.3 84.9 90.35 85.3 90.9 85.9 L91.5 86.65 91.25 87.4 Q91.05 88.0 91.15 88.5 L91.95 89.2 93.3 89.65 Q93.95 89.7 93.95 90.05 L93.4 90.45 91.55 90.15 Q90.45 89.7 90.2 88.95 90.05 88.55 90.15 87.9 90.25 87.2 90.6 86.8 L89.75 86.1 Q89.35 85.6 89.3 85.1 89.1 84.2 90.0 83.4 89.05 82.6 88.9 81.55 88.8 80.45 89.9 79.7 89.25 79.2 89.25 78.35 89.2 78.0 89.5 77.6 L90.1 77.05"/><path fill="#0d131a" d="M17.6 53.15 Q18.15 52.35 18.5 52.55 18.85 52.8 18.35 53.6 14.95 59.4 14.05 65.6 13.15 71.85 14.85 78.0 16.7 84.7 21.5 89.3 26.25 93.8 33.25 95.75 34.6 96.15 34.5 96.5 L33.05 96.65 Q25.85 95.25 20.4 90.3 14.95 85.35 13.05 78.45 11.3 72.15 12.5 65.45 13.7 58.7 17.6 53.15"/></g></svg>`;
+var INTRO_KEY='pt_intro_enabled',INTRO_SOUND_KEY='pt_intro_sound',MUTE_INTRO_AUDIO_KEY='pt_mute_intro_audio',INTRO_DURATION=2.2,INTRO_FAILSAFE_MS=3500;
+var introOverlay=null,introRaf=0,introActive=false,introStart=0,introFired=null,introSparks=[],introCueTimers=[],introMountPending=false,introAudioActive=false,introSkipBound=false,introFailsafeTimer=null,introGateActive=false,introGateBound=false;
 
 function introClearCurtain(){
   var d=document.documentElement;
   if(d&&d.classList)d.classList.remove('pt-intro-pending');
+  var cs=document.getElementById('pt-intro-curtain-style');
+  if(cs&&cs.parentNode)cs.parentNode.removeChild(cs);
 }
 /* Only a return from a test .html page inside this exact site directory counts
    as an internal intro skip. Empty, GitHub, Google and shared-link referrers
@@ -1847,303 +1765,22 @@ function introEase(p){return 1-Math.pow(1-introClamp(p,0,1),3)}
 function introPulse(t,c,w){return Math.max(0,1-Math.abs(t-c)/w)}
 function introFlicker(t,s){return 0.55+0.45*Math.abs(Math.sin(t*31+s*2.7)*Math.cos(t*17+s))}
 
-/* Startup and ⚡ Replay Intro share this exact audio player. The full HTML5 WAV
-   is started once at charge; Web Audio is fallback-only when HTML5 stalls or
-   rejects. */
-var introAudioPending={},introAudioCalls=[],introAudioGestureBound=false,introAudioGestureHandler=null;
-var introWavURI=null,introWavURL=null,introWavPeak=0,introAudioFallbackDone={},introSynthDone={};
-var introHtmlPlayAttempted=false,introHtmlPlayState='idle',introFallbackCues={};
-var introPreprimePlaying=false,introPreprimeTimer=null,introPreprimeLastAt=0;
-var introKeepAliveSource=null,introKeepAliveGain=null;
-var introHtmlWatchdogTimer=null,introHtmlProgressSeen=false,introHtmlWatchdogArmed=false,introHtmlEventsBound=false;
-var introAudioGestureEvents=['touchstart','pointerdown','click','keydown'];
-window.__ptIntroAudio={play:playIntroAudio,calls:introAudioCalls,pending:introAudioPending,entries:0,last:null};
-window.__ptIntroAudioState=function(){
-  return {htmlPlayAttempted:introHtmlPlayAttempted,htmlPlayState:introHtmlPlayState,
-    fallbackCues:Object.keys(introFallbackCues),synthDone:Object.keys(introSynthDone),
-    preprimePlaying:introPreprimePlaying,watchdogArmed:introHtmlWatchdogArmed,
-    progressSeen:introHtmlProgressSeen,keepAlive:!!introKeepAliveSource,
-    wavURL:introWavURL};
-};
-window.__ptIntroLogs=window.__ptIntroLogs||[];
-/* A full ~1.35s locally generated WAV gives Safari/Chrome real PCM audio even
-   before Web Audio is allowed to run. It is exposed as a Blob Object URL, not a
-   data: URI: iOS WebKit can silently stall when seeking/replaying a data: URL
-   that already started. Nothing external is fetched and no content is touched. */
-function introWavDataURI(){
-  if(introWavURL)return introWavURL;
-  try{
-    var rate=22050,dur=1.35,n=Math.floor(rate*dur),bytes=new Uint8Array(44+n*2),i;
-    function ascii(at,s){for(var j=0;j<s.length;j++)bytes[at+j]=s.charCodeAt(j)}
-    function u32(at,v){bytes[at]=v&255;bytes[at+1]=(v>>8)&255;bytes[at+2]=(v>>16)&255;bytes[at+3]=(v>>24)&255}
-    function u16(at,v){bytes[at]=v&255;bytes[at+1]=(v>>8)&255}
-    ascii(0,'RIFF');u32(4,36+n*2);ascii(8,'WAVE');ascii(12,'fmt ');
-    u32(16,16);u16(20,1);u16(22,1);u32(24,rate);u32(28,rate*2);u16(32,2);u16(34,16);
-    ascii(36,'data');u32(40,n*2);
-    var seed=0x2f6e2b1>>>0;
-    function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/4294967296)*2-1}
-    var peak=0;
-    for(i=0;i<n;i++){
-      var t=i/rate,sample=0;
-      /* 0.00-0.62s: rising electric charge sweep with tiny crackles. */
-      if(t<0.62){
-        var u=t/0.62,sweep=480+1420*Math.pow(u,1.25);
-        var chargeEnv=Math.pow(1-u,0.7)*Math.min(1,u*18);
-        sample+=0.34*Math.sin(2*Math.PI*sweep*t)*chargeEnv;
-        sample+=0.17*Math.sin(2*Math.PI*(sweep*0.505)*t)*chargeEnv;
-        if(i%113<4)sample+=0.18*noise()*chargeEnv;
-      }
-      /* 0.52-0.99s: low thunder body, noise burst and two sharp arcs. */
-      if(t>=0.52&&t<0.99){
-        var v=(t-0.52)/0.47,body=Math.exp(-v*5.5)*Math.min(1,v*45);
-        sample+=0.46*Math.sin(2*Math.PI*(78-40*v)*t)*body;
-        sample+=0.34*noise()*Math.exp(-v*10)*Math.min(1,v*90);
-        sample+=0.22*Math.sin(2*Math.PI*1250*t)*Math.exp(-v*18)*Math.min(1,v*110);
-        sample+=0.17*Math.sin(2*Math.PI*2200*t)*Math.exp(-v*25)*Math.min(1,v*130);
-      }
-      /* 0.95-1.35s: double sparkle reveal. */
-      if(t>=0.95){
-        var w=t-0.95,a=Math.exp(-w*14)*Math.min(1,w*80);
-        var b=w>0.17?Math.exp(-(w-0.17)*14)*Math.min(1,(w-0.17)*80):0;
-        sample+=0.27*Math.sin(2*Math.PI*(920+460*w)*t)*a;
-        if(b)sample+=0.25*Math.sin(2*Math.PI*(1320+540*(w-0.17))*t)*b;
-        sample+=0.10*noise()*(a+b);
-      }
-      sample=Math.max(-1,Math.min(1,sample));
-      if(Math.abs(sample)>peak)peak=Math.abs(sample);
-      var p=Math.round(sample*32767);
-      bytes[44+2*i]=p&255;bytes[45+2*i]=(p>>8)&255;
-    }
-    var blob=new Blob([bytes],{type:'audio/wav'});
-    introWavURL=URL.createObjectURL(blob);
-    introWavURI=introWavURL; /* legacy alias for any existing caller */
-    introWavPeak=peak;
-    window.__ptIntroWavURL=introWavURL;
-    window.__ptIntroWav={sampleRate:rate,duration:dur,samples:n,peak:peak,bytes:bytes.length,url:introWavURL};
-  }catch(e){
-    introWavURI='';introWavURL='';introWavPeak=0;window.__ptIntroWavURL='';
-    window.__ptIntroWav={peak:0,error:String(e)};
-  }
-  return introWavURL;
-}
-function ensureIntroAudioElement(){
-  var el=document.getElementById('pt-intro-audio');
-  if(!el&&document.body){
-    el=document.createElement('audio');el.id='pt-intro-audio';
-    el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');
-    el.preload='auto';el.style.display='none';document.body.appendChild(el);
-  }
-  var currentSrc=el?String(el.getAttribute('src')||''):'';
-  if(el&&(!currentSrc||currentSrc.indexOf('data:audio/wav')===0)){
-    var src=introWavDataURI();
-    if(src){el.setAttribute('src',src);try{if(el.load)el.load()}catch(e){}}
-  }
-  if(el&&!introHtmlEventsBound){
-    introHtmlEventsBound=true;
-    var progress=function(){
-      if(introHtmlWatchdogArmed&&!el.muted&&!el.paused&&el.currentTime>0)introHtmlProgressSeen=true;
-    };
-    el.addEventListener('playing',progress,{passive:true});
-    el.addEventListener('timeupdate',progress,{passive:true});
-    el.addEventListener('error',function(){
-      if(introHtmlWatchdogArmed&&introHtmlPlayState!=='succeeded'){
-        failIntroHtmlAudio('HTMLAudio error event');
-      }
-    });
-  }
-  window.__ptIntroAudioElement=el||null;
-  return el;
-}
-function failIntroHtmlAudio(reason){
-  if(introHtmlPlayState==='failed'||introHtmlPlayState==='succeeded')return false;
-  introHtmlPlayState='failed';
-  introHtmlWatchdogArmed=false;
-  clearTimeout(introHtmlWatchdogTimer);introHtmlWatchdogTimer=null;
-  window.__ptIntroAudioElementRejections=(window.__ptIntroAudioElementRejections||0)+1;
-  window.__ptIntroAudioElementLastError=String(reason||'HTMLAudio failed');
-  if(introActive)startIntroAudioFallback('charge');
-  return true;
-}
-function playIntroAudioElement(name){
-  if(!introSoundEnabled())return false;
-  /* The WAV is the complete 1.35s charge+impact+reveal sequence. It is started
-     only once, at charge; impact/reveal are visual/haptic cues only. */
-  if(name!=='charge'||introHtmlPlayAttempted)return false;
-  var el=ensureIntroAudioElement();if(!el||typeof el.play!=='function')return false;
-  introHtmlPlayAttempted=true;introHtmlPlayState='pending';
-  introHtmlProgressSeen=false;introHtmlWatchdogArmed=true;
-  /* The silent Step-2 unlock has served its purpose; charge takes over here. */
-  if(introPreprimeTimer){clearTimeout(introPreprimeTimer);introPreprimeTimer=null}
-  introPreprimePlaying=false;
-  var confirm=function(){
-    if(introHtmlPlayState!=='pending')return;
-    clearTimeout(introHtmlWatchdogTimer);introHtmlWatchdogTimer=null;
-    if(introHtmlProgressSeen||(!el.muted&&!el.paused&&el.currentTime>0)){
-      introHtmlPlayState='succeeded';
-      introHtmlWatchdogArmed=false;
-      introFallbackCues={};introAudioPending={};
-      window.__ptIntroAudio.pending=introAudioPending;
-      window.__ptIntroAudioProgressConfirmed=true;
-    }else{
-      failIntroHtmlAudio('HTMLAudio stalled: currentTime stayed 0 after 150ms');
-    }
-  };
-  var armWatchdog=function(){
-    clearTimeout(introHtmlWatchdogTimer);
-    introHtmlWatchdogTimer=setTimeout(confirm,150);
-  };
-  try{
-    el.muted=false;
-    el.volume=Math.max(0.75,Math.min(1,soundVolume()/100));
-    try{el.pause();el.currentTime=0}catch(e){}
-    var p=el.play();
-    window.__ptIntroAudioElementPlays=(window.__ptIntroAudioElementPlays||0)+1;
-    window.__ptIntroAudioElementLast=name;
-    if(p&&typeof p.then==='function'){
-      /* play() resolving is NOT proof of audible playback: wait for real media
-         progression before discarding queued Web Audio fallback cues. */
-      p.then(armWatchdog,function(err){failIntroHtmlAudio(String((err&&err.message)||err))});
-    }else armWatchdog();
-    return true;
-  }catch(e){
-    failIntroHtmlAudio(String((e&&e.message)||e));
-    return false;
-  }
-}
-if(document.body)ensureIntroAudioElement();
-else if(document.addEventListener)document.addEventListener('DOMContentLoaded',ensureIntroAudioElement,{once:true});
-/* Web Audio is strictly a fallback. It is only reached when the single HTML5
-   WAV start failed; a successful HTML5 play never schedules these notes. */
-function queueIntroFallbackCue(name){
-  if(!introSoundEnabled()||introSynthDone[name])return false;
-  var ctx=sharedAudioCtx()||armSound();
-  if(!ctx||ctx.state!=='running'){
-    introAudioPending[name]=true;
-    window.__ptIntroAudio.pending=introAudioPending;
-    resumeSharedAudioContext();
-    bindIntroAudioGestureReplay();
-    return false;
-  }
-  return introSound(name);
-}
-function startIntroAudioFallback(name){
-  /* Duplicate notes are prevented by introSynthDone, not by this flag: a cue
-     queued while the context was suspended must still be replayable later. */
-  if(name)introAudioFallbackDone[name]=true;
-  var names=[];
-  if(name)names.push(name);
-  Object.keys(introFallbackCues).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
-  introFallbackCues={};
-  var played=0;
-  names.forEach(function(n){if(queueIntroFallbackCue(n))played++});
-  return played>0;
-}
-/* Web Audio half of the shared intro sound; only used by the fallback path. */
-function introSound(name){
-  if(!introSoundEnabled()||introSynthDone[name])return false;
-  introSynthDone[name]=true;
-  introAudioCalls.push(name);
-  window.__ptIntroAudio.calls=introAudioCalls;
-  introAudioActive=true;
-  try{
-    if(name==='charge')PTSound.introCharge();
-    else if(name==='impact')PTSound.introImpact();
-    else if(name==='reveal')PTSound.introReveal();
-  }catch(e){}
-  finally{introAudioActive=false}
-  return true;
-}
-function unbindIntroAudioGestureReplay(){
-  if(!introAudioGestureHandler)return;
-  introAudioGestureEvents.forEach(function(type){
-    try{document.removeEventListener(type,introAudioGestureHandler,{capture:true})}catch(e){}
-  });
-  introAudioGestureHandler=null;introAudioGestureBound=false;
-}
-function bindIntroAudioGestureReplay(){
-  if(introAudioGestureBound)return;
-  introAudioGestureBound=true;
-  introAudioGestureHandler=function(){
-    unbindIntroAudioGestureReplay();
-    if(!introActive)return;
-    var ctx=unlockIntroAudioContext();
-    if(ctx&&ctx.state!=='running'&&typeof ctx.resume==='function'){
-      try{
-        var p=ctx.resume();
-        if(p&&typeof p.then==='function')p.then(function(){if(introActive)flushIntroAudioPending()}).catch(function(){});
-      }catch(e){}
-    }
-    if(ctx&&ctx.state==='running')flushIntroAudioPending();
-  };
-  introAudioGestureEvents.forEach(function(type){
-    try{document.addEventListener(type,introAudioGestureHandler,{capture:true,passive:true})}catch(e){}
-  });
-}
-function flushIntroAudioPending(){
-  var names=Object.keys(introAudioPending).filter(function(name){return !!introAudioPending[name]});
-  if(!names.length)return 0;
-  introAudioPending={};window.__ptIntroAudio.pending=introAudioPending;
-  /* Preserve the single entry point: queued fallback cues replay through
-     playIntroAudio(), which logs them and can never restart the WAV because
-     introHtmlPlayAttempted is already true on this path. */
-  names.forEach(function(name){playIntroAudio(name)});
-  return names.length;
-}
-function introAudioUnlock(){
-  var ctx=armSound();
-  if(!ctx)return false;
-  if(ctx.state!=='running'&&typeof ctx.resume==='function'){
-    var p=ctx.resume();
-    if(p&&typeof p.then==='function')p.then(function(){
-      if(introActive&&ctx.state!=='running')resumeSharedAudioContext();
-      if(introActive&&ctx.state==='running')flushIntroAudioPending();
-    }).catch(function(){});
-  }
-  if(ctx.state!=='running'){bindIntroAudioGestureReplay();return false}
-  flushIntroAudioPending();
-  return true;
-}
-function introAudioPlay(name){
-  if(!introSoundEnabled())return false;
-  /* charge is the only cue that touches audio: the generated WAV already
-     contains impact and reveal, so restarting it would sound doubled. If that
-     single WAV failed, charge becomes the first Web Audio fallback cue. */
-  if(name==='charge'){
-    if(introHtmlPlayAttempted&&introHtmlPlayState==='failed')return startIntroAudioFallback('charge');
-    return playIntroAudioElement('charge');
-  }
-  /* Later cues only matter on the Web Audio fallback path. Until the WAV's
-     play() promise settles, hold them so a success can discard them. */
-  if(introHtmlPlayState==='failed')return startIntroAudioFallback(name);
-  if(introHtmlPlayState==='pending'){introFallbackCues[name]=true;return false}
-  return false;
-}
-/* Single entry point shared by the startup intro and ⚡ Replay Intro. */
-function playIntroAudio(name){
-  var muted=introAudioMuted(),ctx=sharedAudioCtx();
-  var el=ensureIntroAudioElement();
-  var audioSrcReady=!!(el&&el.getAttribute&&el.getAttribute('src'));
-  var log={trigger:name,muted:muted,ctxState:ctx?ctx.state:'unavailable',audioSrcReady:audioSrcReady,wavPeak:introWavPeak,htmlState:introHtmlPlayState};
-  window.__ptIntroLogs.push(log);
-  console.info('[PT Intro Audio]',log);
-  window.__ptIntroAudio.entries=(window.__ptIntroAudio.entries||0)+1;
-  window.__ptIntroAudio.last={name:name,muted:muted,ctxState:log.ctxState,audioSrcReady:audioSrcReady,at:(window.performance&&performance.now)?performance.now():Date.now()};
-  return introAudioPlay(name);
-}
-function introBindAudioUnlock(){
-  unbindIntroAudioGestureReplay();
-  bindIntroAudioGestureReplay();
-}
-
+/* Startup and ⚡ Replay Intro call PTSound directly: armSound() plus charge /
+   impact / reveal on the same 0 / 580 / 1160ms timeline. No wrappers, queues,
+   pending gestures, state flags, <audio> elements or Web Audio overrides. */
 function introCue(name,t){
   if(!introFired||introFired[name])return;
   introFired[name]=t;
   window.__ptIntroEvents=introFired;
   try{
-    if(name==='charge'){PTHaptics.introCharge();playIntroAudio('charge')}
-    else if(name==='impact'){PTHaptics.introImpact();playIntroAudio('impact')}
-    else if(name==='reveal'){PTHaptics.introReveal();playIntroAudio('reveal')}
+    if(name==='charge')PTHaptics.introCharge();
+    else if(name==='impact')PTHaptics.introImpact();
+    else if(name==='reveal')PTHaptics.introReveal();
   }catch(e){}
+  if(name==='charge'){
+    introCueTimers.push(setTimeout(function(){introCue('impact',0.58)},580),
+      setTimeout(function(){introCue('reveal',1.16)},1160));
+  }
 }
 function introStyles(){
   if(document.getElementById('pt-intro-styles'))return;
@@ -2157,6 +1794,20 @@ function introStyles(){
     'html body #pt-intro-overlay .pt-intro-arena::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 82% 88% at 50% 48%,transparent 38%,color-mix(in srgb,var(--pt-bg) 82%,#000) 100%)}',
     'html body #pt-intro-overlay .pt-intro-horizon{position:absolute;left:8%;right:8%;top:61%;height:2px;background:linear-gradient(90deg,transparent,var(--pt-accent-primary),var(--pt-accent-highlight),var(--pt-accent-primary),transparent);opacity:.45;filter:blur(1px)}',
     'html body #pt-intro-overlay .pt-intro-pool{position:absolute;left:50%;bottom:3%;width:min(720px,90vw);height:110px;margin-left:calc(min(720px,90vw) / -2);border-radius:50%;background:radial-gradient(ellipse at center,var(--pt-glow-1),transparent 72%);filter:blur(12px);opacity:.55}',
+    /* Startup gate: the electric backdrop pulses while the user decides when
+       to bestow greatness. The Pikachu stage stays hidden until that click. */
+    'html body #pt-intro-overlay.pt-intro-staging .pt-intro-stage{opacity:0!important;visibility:hidden!important}',
+    'html body #pt-intro-overlay.pt-intro-staging .pt-intro-arena{animation:pt-intro-stage-pulse 1.15s ease-in-out infinite}',
+    'html body #pt-intro-overlay.pt-intro-staging .pt-intro-pool{animation:pt-intro-stage-pool 1.15s ease-in-out infinite}',
+    '@keyframes pt-intro-stage-pulse{0%,100%{filter:brightness(.9)}50%{filter:brightness(1.24)}}',
+    '@keyframes pt-intro-stage-pool{0%,100%{opacity:.42;transform:scale(.94)}50%{opacity:.85;transform:scale(1.06)}}',
+    'html body #pt-intro-overlay .pt-intro-gate{position:absolute;inset:0;z-index:4;display:none;align-items:center;justify-content:center;flex-direction:column;padding:24px;text-align:center;background:radial-gradient(ellipse 58% 42% at 50% 48%,var(--pt-glow-1),transparent 74%),radial-gradient(ellipse 40% 28% at 50% 52%,var(--pt-glow-2),transparent 80%),transparent}',
+    'html body #pt-intro-overlay.pt-intro-gate-open .pt-intro-gate{display:flex}',
+    'html body #pt-intro-overlay .pt-intro-gate-kicker{margin-bottom:14px;font-size:11px;font-weight:900;letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;color:var(--pt-accent-highlight);text-shadow:0 0 18px var(--pt-glow-1)}',
+    'html body #pt-intro-overlay .pt-intro-bestow{appearance:none;-webkit-appearance:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;border:1px solid var(--pt-accent-highlight);border-radius:999px;padding:17px 34px;background:linear-gradient(135deg,var(--pt-accent,var(--pt-accent-primary)),var(--pt-accent-highlight));box-shadow:0 0 26px var(--pt-glow-1),0 0 60px var(--pt-glow-2),inset 0 0 16px color-mix(in srgb,var(--pt-accent-highlight) 42%,transparent);color:var(--pt-bg,#0c0a09);font-family:inherit;font-size:clamp(15px,3.6vw,22px);font-weight:900;letter-spacing:.01em;animation:pt-intro-gate-glow 1.6s ease-in-out infinite;transition:transform .12s ease}',
+    'html body #pt-intro-overlay .pt-intro-bestow:active{transform:scale(.97)}',
+    '@keyframes pt-intro-gate-glow{0%,100%{box-shadow:0 0 22px var(--pt-glow-1),0 0 48px var(--pt-glow-2)}50%{box-shadow:0 0 36px var(--pt-glow-1),0 0 84px var(--pt-glow-2)}}',
+    'html body #pt-intro-overlay .pt-intro-gate-skip{margin-top:16px;padding:6px 10px;border:0;background:none;color:var(--pt-text-muted);font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.08em;text-decoration:underline;text-underline-offset:3px;opacity:.75;cursor:pointer;-webkit-tap-highlight-color:transparent}',
     'html body #pt-intro-overlay .pt-intro-stage{position:absolute;inset:0;transform-origin:50% 72%;will-change:transform,opacity}',
     'html body #pt-intro-overlay .pt-intro-bolt-wrap{position:absolute;left:50%;top:-26px;width:230px;height:780px;margin-left:-115px;transform-origin:50% 0%;opacity:0;will-change:transform,opacity}',
     'html body #pt-intro-overlay .pt-intro-bolt-wrap svg{width:100%;height:100%;overflow:visible;display:block}',
@@ -2174,6 +1825,9 @@ function introStyles(){
     'html body #pt-intro-overlay .pt-intro-ring::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid var(--pt-accent-highlight);border-radius:50%;background:var(--pt-surface);box-shadow:0 0 14px var(--pt-glow-1),inset 0 0 8px var(--pt-glow-2)}',
     'html body #pt-intro-overlay .pt-intro-pika-wrap{position:absolute;left:50%;bottom:-14px;width:310px;height:330px;margin-left:-155px;transform-origin:50% 100%;will-change:transform}',
     'html body #pt-intro-overlay .pt-intro-pika-wrap svg{width:100%;height:100%;overflow:visible;display:block}',
+    /* Copied vector: gentle whole-sprite bounce + theme-matched electric aura. */
+    'html body #pt-intro-overlay #pt-intro-pika-source{transform-origin:50% 92%;animation:pt-intro-pika-breathe 2.1s ease-in-out infinite;filter:drop-shadow(0 0 9px var(--pt-glow-1)) drop-shadow(0 0 20px var(--pt-glow-2))}',
+    '@keyframes pt-intro-pika-breathe{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-5px) rotate(.4deg)}}',
     'html body #pt-intro-overlay .pt-intro-pika-body{fill:#F6D02C;stroke:#23180A;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}',
     'html body #pt-intro-overlay .pt-intro-pika-body-grad{fill:url(#pt-intro-pika-body-grad);stroke:#23180A;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}',
     'html body #pt-intro-overlay .pt-intro-pika-head{fill:url(#pt-intro-pika-head-grad);stroke:#23180A;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}',
@@ -2222,13 +1876,24 @@ function introStyles(){
 }
 function ensureIntroOverlay(){
   if(introOverlay)return introOverlay;
+  /* index.html mounts the electric backdrop on frame 0; adopt it instead of
+     creating a second overlay so there is no flash while verifySession runs. */
+  var early=document.getElementById('pt-intro-overlay'),wasEarly=!!(early&&early.classList&&early.classList.contains('pt-intro-early'));
   introStyles();
+  var earlyStyle=document.getElementById('pt-intro-early-style');
+  if(earlyStyle&&earlyStyle.parentNode)earlyStyle.parentNode.removeChild(earlyStyle);
   var boltPath='M95 0 L70 110 L120 210 L78 330 L130 450 L82 570 L122 680 L92 780 L145 780 L178 680 L138 570 L190 450 L132 330 L180 210 L130 110 L145 0 Z';
   var corePath='M112 0 L92 110 L142 210 L97 330 L152 450 L102 570 L142 680 L112 780 L128 780 L158 680 L118 570 L168 450 L113 330 L158 210 L108 110 L128 0 Z';
   var hotPath='M102 0 L82 110 L132 210 L90 330 L142 450 L94 570 L134 680 L104 780 L136 780 L166 680 L126 570 L178 450 L120 330 L168 210 L118 110 L136 0 Z';
-  introOverlay=document.createElement('div');introOverlay.id='pt-intro-overlay';introOverlay.hidden=true;
+  introOverlay=early||document.createElement('div');
+  introOverlay.id='pt-intro-overlay';
+  if(!wasEarly)introOverlay.hidden=true;
+  introOverlay.classList.remove('pt-intro-early');
   introOverlay.setAttribute('aria-hidden','true');
   introOverlay.innerHTML='<div class="pt-intro-arena"><div class="pt-intro-horizon"></div><div class="pt-intro-pool" id="pt-intro-pool"></div></div>'+
+    '<div class="pt-intro-gate" id="pt-intro-gate"><div class="pt-intro-gate-kicker">A little lightning is waiting</div>'+
+      '<button type="button" class="pt-intro-bestow" id="pt-intro-bestow">⚡ Click to Bestow the Greatness</button>'+
+      '<button type="button" class="pt-intro-gate-skip" id="pt-intro-gate-skip">Skip</button></div>'+
     '<div class="pt-intro-stage" id="pt-intro-stage">'+
       '<div class="pt-intro-bolt-wrap" id="pt-intro-bolt"><svg viewBox="0 0 230 780" preserveAspectRatio="none">'+
         '<path class="pt-intro-bolt-outline" d="'+boltPath+'"></path>'+
@@ -2239,78 +1904,7 @@ function ensureIntroOverlay(){
         '<path class="pt-intro-bolt-core" d="'+corePath+'"></path></svg>'+
         '<div class="pt-intro-bolt-tip" id="pt-intro-bolt-tip"></div></div>'+
       '<div class="pt-intro-aura" id="pt-intro-aura"></div><div class="pt-intro-speedlines" id="pt-intro-speedlines"></div><div class="pt-intro-ring" id="pt-intro-ring"></div>'+
-      '<div class="pt-intro-pika-wrap" id="pt-intro-pika"><svg viewBox="0 0 310 330" aria-hidden="true">'+
-        '<defs>'+
-          '<linearGradient id="pt-intro-pika-body-grad" x1="0.15" y1="0" x2="0.88" y2="1">'+
-            '<stop offset="0%" style="stop-color:#FFDE00"></stop>'+
-            '<stop offset="52%" style="stop-color:#F6D02C"></stop>'+
-            '<stop offset="100%" style="stop-color:#E2B408"></stop></linearGradient>'+
-          '<linearGradient id="pt-intro-pika-head-grad" x1="0.18" y1="0" x2="0.86" y2="1">'+
-            '<stop offset="0%" style="stop-color:#FFF08A"></stop>'+
-            '<stop offset="46%" style="stop-color:#FFDE00"></stop>'+
-            '<stop offset="100%" style="stop-color:#F6D02C"></stop></linearGradient>'+
-          '<radialGradient id="pt-intro-pika-cheek-grad" cx="35%" cy="30%" r="72%">'+
-            '<stop offset="0%" style="stop-color:#FF7B7B"></stop>'+
-            '<stop offset="48%" style="stop-color:#E52521"></stop>'+
-            '<stop offset="100%" style="stop-color:#B4181C"></stop></radialGradient>'+
-          '<linearGradient id="pt-intro-pika-tail-grad" x1="0" y1="1" x2="1" y2="0">'+
-            '<stop offset="0%" style="stop-color:#E2B408"></stop>'+
-            '<stop offset="45%" style="stop-color:#F6D02C"></stop>'+
-            '<stop offset="100%" style="stop-color:#FFDE00"></stop></linearGradient>'+
-        '</defs>'+
-        '<g id="pt-intro-tail">'+
-          '<path class="pt-intro-pika-rimwarm" d="M184 240 L210 226 L196 198 L238 205 L220 174 L262 181 L244 148 L296 153 L302 98 L250 98 L264 132 L222 125 L198 166 L178 202 Z"></path>'+
-          '<path class="pt-intro-pika-tail" d="M184 240 L210 226 L196 198 L238 205 L220 174 L262 181 L244 148 L296 153 L302 98 L250 98 L264 132 L222 125 L198 166 L178 202 Z"></path>'+
-          '<path class="pt-intro-pika-tail-base" d="M184 240 L210 226 L196 198 L214 203 L202 178 L228 187 L216 219 L240 226 L224 250 Z"></path>'+
-          '<path class="pt-intro-pika-tail-shine" d="M230 178 L262 182 L246 150 L286 155"></path></g>'+
-        '<g id="pt-intro-feet">'+
-          '<path class="pt-intro-pika-body" d="M114 257 C91 257 78 274 85 291 C93 308 126 306 141 289 L137 263 Z"></path>'+
-          '<path class="pt-intro-pika-body" d="M196 257 C219 257 232 274 225 291 C217 308 184 306 169 289 L173 263 Z"></path>'+
-          '<path class="pt-intro-pika-finger" d="M94 291 q4 5 9 5 M108 295 q4 4 9 3 M119 290 q4 3 8 2"></path>'+
-          '<path class="pt-intro-pika-finger" d="M216 291 q-4 5 -9 5 M202 295 q-4 4 -9 3 M191 290 q-4 3 -8 2"></path></g>'+
-        '<path class="pt-intro-pika-body-grad" d="M155 139 C119 139 99 173 103 215 C107 251 126 280 155 280 C184 280 203 251 207 215 C211 173 191 139 155 139 Z"></path>'+
-        '<path class="pt-intro-pika-shadow" d="M184 150 C203 168 209 202 202 233 C196 259 180 274 160 279 C184 274 202 251 205 215 C208 183 199 159 184 150 Z"></path>'+
-        '<path class="pt-intro-pika-light" d="M126 157 C112 172 108 200 112 224 C116 247 129 263 143 269 C124 260 111 241 108 215 C105 189 111 168 126 157 Z"></path>'+
-        '<path class="pt-intro-pika-stripe" d="M112 171 C120 164 128 162 135 166 M198 171 C190 164 182 162 175 166 M109 184 C117 178 124 177 130 180 M201 184 C193 178 186 177 180 180"></path>'+
-        '<g id="pt-intro-arms">'+
-          '<path class="pt-intro-pika-body" d="M113 181 C94 181 76 169 68 151 C64 142 71 135 79 140 C92 149 106 154 122 159 Z"></path>'+
-          '<path class="pt-intro-pika-finger" d="M69 145 q4 -1 7 3 M73 140 q4 0 6 4 M78 137 q4 1 5 5 M68 151 q5 0 8 4 M76 148 q5 1 7 5"></path>'+
-          '<path class="pt-intro-pika-body" d="M197 181 C216 181 234 169 242 151 C246 142 239 135 231 140 C218 149 204 154 188 159 Z"></path>'+
-          '<path class="pt-intro-pika-finger" d="M241 145 q-4 -1 -7 3 M237 140 q-4 0 -6 4 M232 137 q-4 1 -5 5 M242 151 q-5 0 -8 4 M234 148 q-5 1 -7 5"></path></g>'+
-        '<g id="pt-intro-ear-l">'+
-          '<path class="pt-intro-pika-body" d="M119 70 C111 54 99 36 86 12 C82 4 86 0 92 3 C104 12 119 32 133 49 C128 57 124 63 119 70 Z"></path>'+
-          '<path class="pt-intro-pika-tip" d="M86 12 C82 4 86 0 92 3 C98 7 104 13 109 20 C102 23 95 27 90 32 C88 25 87 18 86 12 Z"></path>'+
-          '<path class="pt-intro-pika-detail" d="M112 60 C103 44 93 28 88 16"></path></g>'+
-        '<g id="pt-intro-ear-r">'+
-          '<path class="pt-intro-pika-body" d="M191 70 C199 54 211 36 224 12 C228 4 224 0 218 3 C206 12 191 32 177 49 C182 57 186 63 191 70 Z"></path>'+
-          '<path class="pt-intro-pika-tip" d="M224 12 C228 4 224 0 218 3 C212 7 206 13 201 20 C208 23 215 27 220 32 C222 25 223 18 224 12 Z"></path>'+
-          '<path class="pt-intro-pika-detail" d="M198 60 C207 44 217 28 222 16"></path></g>'+
-        '<path class="pt-intro-pika-head" d="M96 106 C90 90 96 68 112 56 C126 45 143 40 155 40 C168 40 184 45 198 56 C214 68 220 90 214 106 C218 114 224 117 224 124 C224 132 214 136 206 134 L214 146 L196 144 C187 155 172 162 155 162 C138 162 123 155 114 144 L96 146 L104 134 C96 136 86 132 86 124 C86 117 92 114 96 106 Z"></path>'+
-        '<path class="pt-intro-pika-light" d="M104 94 C111 64 133 49 155 47 C130 53 110 70 103 102 C99 121 106 138 119 149 C108 139 101 120 104 94 Z"></path>'+
-        '<path class="pt-intro-pika-shadow" d="M191 57 C208 71 216 91 213 112 C210 135 193 151 172 157 C193 150 207 133 210 110 C213 87 204 69 191 57 Z"></path>'+
-        '<path class="pt-intro-pika-rimwarm" d="M101 92 C110 58 132 46 152 47"></path>'+
-        '<path class="pt-intro-pika-rim" d="M101 88 C110 58 132 47 152 48"></path>'+
-        '<circle class="pt-intro-pika-cheek-aura" cx="108" cy="121" r="23"></circle>'+
-        '<circle class="pt-intro-pika-cheek-aura" cx="202" cy="121" r="23"></circle>'+
-        '<circle class="pt-intro-pika-cheek" id="pt-intro-cheek-l" cx="108" cy="121" r="18"></circle>'+
-        '<circle class="pt-intro-pika-cheek" id="pt-intro-cheek-r" cx="202" cy="121" r="18"></circle>'+
-        '<circle class="pt-intro-pika-glint" opacity=".75" cx="103" cy="116" r="4"></circle>'+
-        '<circle class="pt-intro-pika-glint" opacity=".75" cx="197" cy="116" r="4"></circle>'+
-        '<g id="pt-intro-eye-l"><circle class="pt-intro-pika-eye" cx="129" cy="96" r="11"></circle>'+
-          '<circle class="pt-intro-pika-glint" cx="125.4" cy="91.4" r="4.2"></circle>'+
-          '<circle class="pt-intro-pika-glint" opacity=".7" cx="132" cy="100.5" r="1.6"></circle></g>'+
-        '<g id="pt-intro-eye-r"><circle class="pt-intro-pika-eye" cx="181" cy="96" r="11"></circle>'+
-          '<circle class="pt-intro-pika-glint" cx="177.4" cy="91.4" r="4.2"></circle>'+
-          '<circle class="pt-intro-pika-glint" opacity=".7" cx="184" cy="100.5" r="1.6"></circle></g>'+
-        '<path class="pt-intro-pika-mouth" d="M142 118 C147 116 151 118 155 121 C159 118 163 116 168 118 C169 130 163 142 155 146 C147 142 141 130 142 118 Z"></path>'+
-        '<path class="pt-intro-pika-tongue" d="M148 136 C151 132 159 132 162 136 C159 143 151 143 148 136 Z"></path>'+
-        '<path class="pt-intro-pika-line" d="M140 117 C146 127 151 121 155 118 C159 121 164 127 170 117"></path>'+
-        '<path class="pt-intro-pika-nose" d="M151 105 L159 105 L155 111 Z"></path>'+
-        '<g id="pt-intro-pika-bolts" class="pt-intro-pika-bolts">'+
-          '<path class="pt-intro-pika-volt" d="M92 104 L84 98 L88 108 L80 106 L90 116 L87 107 Z"></path>'+
-          '<path class="pt-intro-pika-volt" d="M218 104 L226 98 L222 108 L230 106 L220 116 L223 107 Z"></path>'+
-          '<path class="pt-intro-pika-volt" d="M254 126 L266 118 L262 130 L274 126 L260 140 L264 130 Z"></path>'+
-          '<path class="pt-intro-pika-volt" d="M62 132 L52 126 L57 137 L48 136 L59 146 L55 136 Z"></path></g></svg></div>'+
+      '<div class="pt-intro-pika-wrap" id="pt-intro-pika">'+PIKACHU_SVG+'</div>'+
       '<div class="pt-intro-shock"></div><div class="pt-intro-shock"></div><div class="pt-intro-shock"></div>'+
       '<div class="pt-intro-sparks" id="pt-intro-sparks"></div>'+
       '<div class="pt-intro-flash" id="pt-intro-flash"></div>'+
@@ -2326,7 +1920,7 @@ function ensureIntroOverlay(){
           '<path class="pt-intro-arc" d="M452 18 L486 40 L472 62 L512 78"></path></svg></div></div>'+
       '<div class="pt-intro-skip">Tap to skip</div>'+
     '</div>';
-  document.body.appendChild(introOverlay);
+  if(introOverlay.parentNode!==document.body)document.body.appendChild(introOverlay);
   var sparkBox=introOverlay.querySelector('#pt-intro-sparks'),html='';
   introSparks=[];
   for(var i=0;i<46;i++){
@@ -2350,37 +1944,20 @@ function introSeek(t){
   var descent=introClamp((t-0.34)/0.20,0,1),grow=Math.pow(descent,0.72);
   var boltFade=1-introSmooth(0.54,0.86,t);
   var impact=introPulse(t,0.58,0.14);
-  var exit=introSmooth(2.08,2.50,t);
-  /* Spring arrival: one normalized progress value drives scale, lift and limb follow-through. */
-  var pika=q('pt-intro-pika'),arms=q('pt-intro-arms'),tail=q('pt-intro-tail');
+  var exit=introSmooth(1.78,2.20,t);
+  /* Spring arrival drives the whole copied vector; its internal path geometry
+     stays untouched. The CSS breathe animation adds the gentle idle bounce. */
+  var pika=q('pt-intro-pika');
   var pin=introClamp((t-0.54)/0.32,0,1),pop=introEase(pin);
   var spring=pin>0?1+0.085*Math.sin(pin*Math.PI*1.9)*Math.pow(1-pin,1.5):0;
   var pikaScale=(0.62+0.38*pop)*spring;
   var pikaY=28*(1-pop)+1.8*charge*Math.sin(t*30)*(1-exit);
   pika.style.opacity=introClamp(pin*5,0,1).toFixed(3);
   pika.style.transform='translateY('+pikaY.toFixed(2)+'px) scale('+pikaScale.toFixed(4)+')';
-  var armLift=introSmooth(0.62,0.98,t)*(1-exit);
-  arms.style.transformOrigin='155px 172px';arms.style.transform='rotate('+(armLift*9-2).toFixed(2)+'deg)';
-  var tailWag=introSmooth(0.76,1.08,t)*(1-exit)*7*Math.sin((t-0.76)*15);
-  tail.style.transformOrigin='196px 230px';tail.style.transform='rotate('+tailWag.toFixed(2)+'deg)';
-  var earL=q('pt-intro-ear-l'),earR=q('pt-intro-ear-r');
-  var twitch=charge*3.2*Math.sin(t*26)+introPulse(t,1.14,0.12)*8+introPulse(t,1.78,0.10)*5;
-  if(earL){earL.style.transformOrigin='118px 64px';earL.style.transform='rotate('+(-twitch).toFixed(2)+'deg)'}
-  if(earR){earR.style.transformOrigin='192px 64px';earR.style.transform='rotate('+twitch.toFixed(2)+'deg)'}
-  var eyeL=q('pt-intro-eye-l'),eyeR=q('pt-intro-eye-r');
-  var blink=introClamp(1-0.9*introPulse(t,1.62,0.055)-0.72*introPulse(t,2.02,0.045),0.08,1);
-  if(eyeL){eyeL.style.transformOrigin='129px 96px';eyeL.style.transform='scaleY('+blink.toFixed(3)+')'}
-  if(eyeR){eyeR.style.transformOrigin='181px 96px';eyeR.style.transform='scaleY('+blink.toFixed(3)+')'}
-  var bolts=q('pt-intro-pika-bolts');
-  if(bolts)bolts.style.opacity=(charge*(0.38+0.62*introFlicker(t,6))*(1-exit)).toFixed(3);
-  var auras=introOverlay.querySelectorAll('.pt-intro-pika-cheek-aura');
-  var auraOpacity=(0.22+0.4*impact+0.14*Math.abs(Math.sin(t*32)))*(1-exit);
-  for(var c=0;c<auras.length;c++)auras[c].style.opacity=auraOpacity.toFixed(3);
-  var cheek=1+charge*0.1*Math.sin(t*38)+impact*0.14;
-  q('pt-intro-cheek-l').style.transformOrigin='108px 121px';
-  q('pt-intro-cheek-r').style.transformOrigin='202px 121px';
-  q('pt-intro-cheek-l').style.transform='scale('+cheek.toFixed(3)+')';
-  q('pt-intro-cheek-r').style.transform='scale('+cheek.toFixed(3)+')';
+  /* Theme-matched electric aura follows the same impact pulse as the sparks. */
+  var source=q('pt-intro-pika-source');
+  if(source)source.style.filter='drop-shadow(0 0 '+(7+11*charge+9*impact).toFixed(1)+'px var(--pt-accent-primary)) drop-shadow(0 0 '+(16+20*charge).toFixed(1)+'px var(--pt-glow-2))';
+
   q('pt-intro-aura').style.opacity=(charge*(0.68+0.32*Math.sin(t*26))*(1-introSmooth(1.28,1.72,t))).toFixed(3);
   q('pt-intro-speedlines').style.opacity=(charge*0.85*(1-introSmooth(0.72,1.05,t))).toFixed(3);
   q('pt-intro-speedlines').style.transform='scale('+(1.18-0.18*introEase(charge)).toFixed(3)+')';
@@ -2446,12 +2023,7 @@ function introSeek(t){
   window.__ptIntroEvents=introFired;
 }
 function introFinish(){
-  introActive=false;introAudioActive=false;window.__ptIntroActive=false;
-  stopIntroKeepAlive();
-  if(introRaf){cancelAnimationFrame(introRaf);introRaf=0}
-  introCueTimers.forEach(clearTimeout);introCueTimers=[];
-  if(introOverlay)introOverlay.hidden=true;
-  introClearCurtain();
+  introHardCleanup();
 }
 function introTick(now){
   if(!introActive)return;
@@ -2459,6 +2031,77 @@ function introTick(now){
   introSeek(t);
   if(t<INTRO_DURATION)introRaf=requestAnimationFrame(introTick);
   else introFinish();
+}
+/* Unconditional exit: always drops the curtain, the curtain style and the
+   overlay, even if audio never resumed or verifySession() never answered. */
+function introHardCleanup(){
+  introCancelStage();
+  introGateActive=false;
+  if(introOverlay&&introOverlay.classList)introOverlay.classList.remove('pt-intro-gate-open');
+  if(introFailsafeTimer){clearTimeout(introFailsafeTimer);introFailsafeTimer=null}
+  if(window.__ptIntroFailsafeTimer){clearTimeout(window.__ptIntroFailsafeTimer);window.__ptIntroFailsafeTimer=null}
+  introActive=false;introAudioActive=false;window.__ptIntroActive=false;
+  if(introRaf){cancelAnimationFrame(introRaf);introRaf=0}
+  introCueTimers.forEach(clearTimeout);introCueTimers=[];
+  var ov=introOverlay||document.getElementById('pt-intro-overlay');
+  if(ov){
+    ov.hidden=true;
+    if(ov.classList)ov.classList.remove('pt-intro-staging');
+    ov.style.opacity='';ov.style.transform='';
+  }
+  if(!window.__ptIntroFinishedAt)window.__ptIntroFinishedAt=(window.performance&&performance.now)?performance.now():Date.now();
+  introClearCurtain();
+}
+function introHideBackdrop(){introHardCleanup()}
+function introCancelStage(){
+  if(introOverlay&&introOverlay.classList){
+    introOverlay.classList.remove('pt-intro-staging','pt-intro-gate-open');
+  }
+}
+/* Normal startup waits for the user's click. No auto-kill timer runs here. */
+function openIntroGate(){
+  introCancelStage();
+  if(!introOverlay)return false;
+  introOverlay.hidden=false;
+  introOverlay.classList.add('pt-intro-staging','pt-intro-gate-open');
+  introGateActive=true;
+  window.__ptIntroLaunched=false;
+  window.__ptIntroAnimationStart=0;
+  window.__ptIntroGateAt=(window.performance&&performance.now)?performance.now():Date.now();
+  return true;
+}
+/* Started only when the intro actually launches (gate click or replay), never
+   while the user is still deciding on the gate. */
+function startIntroFailsafe(){
+  if(window.__ptIntroFailsafeTimer){clearTimeout(window.__ptIntroFailsafeTimer);window.__ptIntroFailsafeTimer=null}
+  if(introFailsafeTimer){clearTimeout(introFailsafeTimer);introFailsafeTimer=null}
+  introFailsafeTimer=setTimeout(function(){
+    introFailsafeTimer=null;
+    window.__ptIntroFailsafeFired=true;
+    introHardCleanup();
+  },INTRO_FAILSAFE_MS);
+}
+function launchIntroAnimation(){
+  introCancelStage();
+  introGateActive=false;
+  startIntroFailsafe();
+  introFired={};window.__ptIntroEvents=introFired;
+  introStart=performance.now();introActive=true;window.__ptIntroActive=true;
+  window.__ptIntroLaunched=true;
+  window.__ptIntroAnimationStart=introStart;
+  introCueTimers.forEach(clearTimeout);introCueTimers=[];
+  /* Same three-line Web Audio path for playIntro(false) and playIntro(true).
+     Mute Intro Audio is the only condition; nothing checks ctx.state. */
+  introAudioActive=introSoundEnabled();
+  if(introAudioActive){
+    armSound();
+    PTSound.introCharge();
+    introCueTimers.push(setTimeout(function(){PTSound.introImpact()},580),
+      setTimeout(function(){PTSound.introReveal()},1160));
+  }
+  introCue('charge',0);
+  introSeek(0);
+  introRaf=requestAnimationFrame(introTick);
 }
 function playIntro(force){
   /* The curtain must stay up until <body> exists and the opaque overlay is painted. */
@@ -2470,57 +2113,75 @@ function playIntro(force){
     else requestAnimationFrame(mount);
     return true;
   }
-  /* Normal startup is gated once by shouldPlayIntro() in maybePlayIntro();
-     Replay Intro calls this with force=true to bypass that one-per-tab gate. */
-  introMarkPlayed(); /* one start per tab; Replay Intro re-arms it explicitly */
+  /* Normal startup waits on the gate button; Replay Intro (force=true) comes
+     from a Settings click and launches immediately. */
+  introMarkPlayed();
   if(introActive)introFinish();
+  var gate,bestow,skipLink;
   try{
     ensureIntroOverlay();
     if(!introOverlay||introOverlay.parentNode!==document.body)throw new Error('intro mount failed');
     var welcome=introOverlay.querySelector('#pt-intro-welcome'),badge=profileBadgeText(currentUser());
     if(welcome)welcome.textContent=badge?('Welcome back, '+badge):'Welcome to your practice workspace';
+    gate=introOverlay.querySelector('#pt-intro-gate');
+    bestow=introOverlay.querySelector('#pt-intro-bestow');
+    skipLink=introOverlay.querySelector('#pt-intro-gate-skip');
+    if(!introGateBound){
+      introGateBound=true;
+      var launchFromGate=function(e){
+        if(e&&e.stopPropagation)e.stopPropagation();
+        if(e&&e.preventDefault)e.preventDefault();
+        if(!introGateActive)return;
+        introGateActive=false;
+        if(gate)gate.hidden=true;
+        introOverlay.classList.remove('pt-intro-gate-open');
+        /* Trusted button gesture: unlock audio here, then launch animation. */
+        armSound();
+        launchIntroAnimation();
+      };
+      if(bestow){
+        bestow.addEventListener('pointerdown',function(e){e.stopPropagation()},{passive:true});
+        bestow.addEventListener('click',launchFromGate);
+      }
+      if(skipLink){
+        skipLink.addEventListener('pointerdown',function(e){e.stopPropagation()},{passive:true});
+        skipLink.addEventListener('click',function(e){
+          e.stopPropagation();e.preventDefault();introHideBackdrop();
+        });
+      }
+    }
     if(!introSkipBound){
       introSkipBound=true;
-      introOverlay.addEventListener('click',function(){
-        if(introActive)introFinish();
-      });
+      /* Animation-only skip: the gate must be clicked or skipped explicitly. */
+      var skipIntro=function(){
+        if(introGateActive)return;
+        var ov=introOverlay||document.getElementById('pt-intro-overlay');
+        if(ov&&!ov.hidden)introFinish();
+      };
+      introOverlay.addEventListener('pointerdown',skipIntro,{passive:true});
+      introOverlay.addEventListener('click',skipIntro);
     }
-    introOverlay.hidden=false;
-    introOverlay.style.opacity='1';
-    introOverlay.style.transform='none';
-  }catch(e){introClearCurtain();return false}
+  }catch(e){introHideBackdrop();return false}
   requestAnimationFrame(function(){requestAnimationFrame(introClearCurtain)});
-  introFired={};window.__ptIntroEvents=introFired;
-  introAudioPending={};introAudioCalls=[];introAudioFallbackDone={};introSynthDone={};
-  introHtmlPlayAttempted=false;introHtmlPlayState='idle';introFallbackCues={};
-  introHtmlProgressSeen=false;introHtmlWatchdogArmed=false;introPreprimeLastAt=0;
-  clearTimeout(introHtmlWatchdogTimer);introHtmlWatchdogTimer=null;
-  window.__ptIntroAudioProgressConfirmed=false;
-  window.__ptIntroAudio.pending=introAudioPending;
-  window.__ptIntroAudio.calls=introAudioCalls;
-  introStart=performance.now();introActive=true;window.__ptIntroActive=true;
-  introCueTimers.forEach(clearTimeout);
-  introBindAudioUnlock();
-  /* Auto-start the audio engine at frame zero whenever Mute Intro Audio is
-     OFF. No gesture or button is required; suspended contexts are resumed by
-     the silent unlock listeners. */
-  if(introSoundEnabled()){ensureIntroAudioElement();armSound();introAudioUnlock()}
-  introCue('charge',0);
-  introCueTimers=[setTimeout(function(){introCue('impact',0.58)},580),
-    setTimeout(function(){introCue('reveal',1.16)},1160)];
-  introSeek(0);
-  introRaf=requestAnimationFrame(introTick);
-  return true;
+  if(force){
+    if(gate)gate.hidden=true;
+    introOverlay.classList.remove('pt-intro-gate-open');
+    launchIntroAnimation();
+    return true;
+  }
+  if(gate)gate.hidden=false;
+  return openIntroGate();
 }
 function maybePlayIntro(){
-  if(introMountPending||introActive)return true;
+  if(introMountPending||introActive||introGateActive)return true;
   window.__ptIntroAuthDecision=shouldPlayIntro();
   if(!window.__ptIntroAuthDecision){
     if(isInternalTestReferrer()||introReduced()||lsGet(INTRO_KEY)==='off')introMarkPlayed();
-    introClearCurtain();
+    introHideBackdrop();
     return false;
   }
   introMarkPlayed();
+  /* Startup opens the click gate; the button starts the audio + animation. */
   return playIntro(false);
 }
 window.PTIntro={play:playIntro,maybe:maybePlayIntro,enabled:introEnabled,shouldPlay:shouldPlayIntro};
@@ -2610,16 +2271,10 @@ function wireBack(){
 function wireForm(handler){
   var form=gate.querySelector('#pt-auth-form');
   if(!form)return;
-  /* Only the password step (Log In / Save Password & Enter) precedes the intro. */
-  var finalStep=!!form.querySelector('#pt-auth-pass');
-  var prime=function(){unlockIntroAudioContext(finalStep)};
-  var primary=form.querySelector('.pt-auth-primary');
-  if(primary&&primary.addEventListener){
-    /* pointerdown + submit are deduped to one blessing inside the gesture. */
-    primary.addEventListener('pointerdown',prime,{capture:true,passive:true});
-  }
+  /* Log In / Save Password & Enter arms the shared AudioContext synchronously
+     inside the trusted submit gesture, before any await fetch(). */
   form.onsubmit=async function(e){
-    unlockIntroAudioContext(finalStep); /* re-blesses WAV + resumes context before any await fetch() */
+    armSound();
     e.preventDefault();
     var btn=form.querySelector('.pt-auth-primary');
     gateError('');gateBusy(btn);
@@ -2817,6 +2472,7 @@ function unlock(s){
   ensureBar();
   bar.classList.add('pt-auth-on');
   if(ptTopbarShell)ptTopbarShell.classList.add('pt-topbar-on');
+  document.body.classList.add('pt-topbar-visible');
   ptTopbarUpdateArrows();
   updateTopOffset();
   updateProfileUI();
@@ -2841,6 +2497,7 @@ function lock(){
   if(settingsModal)closeSettings();
   if(bar)bar.classList.remove('pt-auth-on');
   if(ptTopbarShell)ptTopbarShell.classList.remove('pt-topbar-on');
+  document.body.classList.remove('pt-topbar-visible');
   updateTopOffset();
   renderGate('user');
   callbacks.lock.forEach(function(fn){try{fn()}catch(e){}});
@@ -2859,11 +2516,11 @@ function boot(){
   booted=true;
   ensureBar();
   var s=getSession();
-  if(!s){introClearCurtain();renderGate('user');return}
+  if(!s){introHideBackdrop();renderGate('user');return}
   renderGate('checking');
   verifySession(s).then(function(valid){
     if(valid&&valid.username){session=valid;lsSet(K_ROLE,valid.role||'student');unlock(valid)}
-    else{clearSession();introClearCurtain();renderGate('user')}
+    else{clearSession();introHideBackdrop();renderGate('user')}
   });
 }
 
@@ -3756,9 +3413,10 @@ function openUpdatesModal(){
   var latest=PT_UPDATES.length?PT_UPDATES[0].version:'';
   if(latest)lsSet('pt_seen_update_version',latest);
   updateUpdatesButton();
-  var cards=PT_UPDATES.map(function(u){
+  var cards=PT_UPDATES.map(function(u,i){
     var items=(u.items||[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('');
-    return '<article class="pt-update-card"><div class="pt-update-meta">'+
+    return '<article class="pt-update-card'+(i===0?' pt-update-latest-card':'')+'"><div class="pt-update-meta">'+
+      (i===0?'<span class="pt-update-latest">LATEST</span>':'')+
       '<span class="pt-update-version">'+esc(u.version)+'</span><span class="pt-update-date">'+esc(u.date)+'</span></div>'+
       '<h3 class="pt-update-title">'+esc(u.title)+'</h3>'+
       (u.note?'<p class="pt-update-note">'+esc(u.note)+'</p>':'')+
@@ -3767,7 +3425,8 @@ function openUpdatesModal(){
   var m=document.createElement('div');m.id='pt-updates-modal';
   m.innerHTML='<div class="pt-updates-card"><div class="pt-updates-body">'+
     '<div class="pt-updates-head"><div>'+
-    '<h2>What’s new</h2><p>Release notes for your study workspace</p></div>'+
+    '<h2>What’s new</h2><p>Release notes for your study workspace</p>'+
+    (latest?'<span class="pt-update-version pt-updates-version-badge">'+esc(latest)+'</span>':'')+'</div>'+
     '<button type="button" class="pt-updates-close">Close ✕</button></div>'+
     cards+'</div></div>';
   document.body.appendChild(m);
@@ -4698,7 +4357,6 @@ var PTAuth={
   openSettings:openSettings,
   playIntro:function(){return playIntro(true)},
   unlockIntroAudioContext:unlockIntroAudioContext,
-  playIntroAudio:playIntroAudio,
   maybePlayIntro:maybePlayIntro,
   introEnabled:introEnabled,
   introSoundEnabled:introSoundEnabled,
@@ -5437,9 +5095,6 @@ function ptInjectCompletionCard(meta){
 function ptUpdateScrollUI(){
   ptPositionFloatPills();
   var y=window.pageYOffset||document.documentElement.scrollTop||0;
-  var doc=document.documentElement,max=Math.max(1,doc.scrollHeight-doc.clientHeight);
-  var bar=document.getElementById('pt-reading-progress');
-  if(bar)bar.style.width=Math.min(100,Math.max(0,Math.round(y/max*100)))+'%';
   var top=document.getElementById('pt-top-pill');if(top)top.hidden=y<220;
   var barShell=document.querySelector('.pt-topbar-shell');
   if(barShell){
@@ -5452,8 +5107,6 @@ function ptUpdateScrollUI(){
 }
 function initPTGlobalUI(){
   if(PT_ERG.globalReady)return;PT_ERG.globalReady=true;
-  var progress=document.createElement('div');progress.id='pt-reading-progress';
-  progress.innerHTML='<span></span>';document.body.appendChild(progress);
   var exit=document.createElement('button');exit.type='button';exit.id='pt-zen-exit';
   exit.innerHTML='🧘 Exit Zen Mode (Z)';document.body.appendChild(exit);
   document.addEventListener('keydown',ptGlobalKeys,true);
@@ -5931,11 +5584,10 @@ ptStudyExtrasStyle.textContent=[
  'html body .pt-badge-state{justify-self:start;padding:3px 8px;border-radius:999px;background:var(--pt-surface);border:1px solid var(--pt-border);color:var(--pt-text-muted);font-size:.62rem;font-weight:800}',
  'html body .pt-badge.unlocked .pt-badge-state{background:var(--pt-accent-soft);color:var(--pt-accent-primary);border-color:var(--pt-accent-border)}',
  /* In-test ergonomics, Zen Mode and review helpers. */
- 'html body #pt-reading-progress{position:fixed;top:0;left:0;width:0;height:3px;z-index:9500;pointer-events:none;background:linear-gradient(90deg,var(--pt-accent-primary),var(--pt-accent-highlight));box-shadow:0 0 12px var(--pt-accent-soft);transition:width .12s linear}',
  'html body .pt-topbar-shell{transition:transform .3s var(--pt-ease)}',
  'html body .pt-topbar-shell.pt-auth-bar-hidden{transform:translateY(-110%)}',
  'html body #pt-auth-bar.pt-auth-bar-hidden{transform:none}',
- 'html body.pt-zen-on #pt-auth-bar,html body.pt-zen-on .pt-topbar-shell,html body.pt-zen-on #pt-reading-progress,html body.pt-zen-on .pt-intro-row,html body.pt-zen-on #app > .row,html body.pt-zen-on #app > .bar,html body.pt-zen-on .pt-outer-actions,html body.pt-zen-on #pt-note-box,html body.pt-zen-on #pt-float-pills,html body.pt-zen-on #pt-next-unanswered,html body.pt-zen-on #pt-nav-drawer,html body.pt-zen-on #pt-mix-banner,html body.pt-zen-on #pt-difficulty-prompt,html body.pt-zen-on #pt-difficulty-picker{display:none!important}',
+ 'html body.pt-zen-on #pt-auth-bar,html body.pt-zen-on .pt-topbar-shell,html body.pt-zen-on .pt-intro-row,html body.pt-zen-on #app > .row,html body.pt-zen-on #app > .bar,html body.pt-zen-on .pt-outer-actions,html body.pt-zen-on #pt-note-box,html body.pt-zen-on #pt-float-pills,html body.pt-zen-on #pt-next-unanswered,html body.pt-zen-on #pt-nav-drawer,html body.pt-zen-on #pt-mix-banner,html body.pt-zen-on #pt-difficulty-prompt,html body.pt-zen-on #pt-difficulty-picker{display:none!important}',
  'html body #pt-zen-exit{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9600;display:none;padding:9px 14px;border-radius:999px;border:1px solid var(--pt-accent-border);background:var(--pt-surface);color:var(--pt-accent-primary);font:800 .76rem/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 10px 28px var(--pt-shadow);cursor:pointer;opacity:.84}',
  'html body.pt-zen-on #pt-zen-exit{display:inline-flex;align-items:center;gap:6px;animation:ptModalIn .25s var(--pt-ease)}',
  'html body #pt-zen-exit:hover{opacity:1}',
@@ -5981,12 +5633,12 @@ ptStudyExtrasStyle.textContent=[
  'html[data-pt-theme] body .pt-streak-banner{background:var(--pt-surface);border-color:var(--pt-accent-border);color:var(--pt-accent-highlight);box-shadow:0 16px 42px var(--pt-shadow)}',
  'html body .pt-streak-banner-out{animation:ptToastOut .35s var(--pt-ease) forwards}',
  'html.pt-fx-level-off body .pt-streak-banner{display:none}',
- '@media (max-width:640px){html body #pt-reading-progress{z-index:9500}html body #pt-difficulty-prompt{left:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}html body #pt-difficulty-picker{right:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}html body #pt-float-pills{right:10px;bottom:calc(70px + env(safe-area-inset-bottom,0px));gap:6px;max-width:calc(100vw - 20px)}html body #pt-float-pills button.pt-float-pill{padding:6px 10px;font-size:12px}html body #pt-float-pills #pt-next-unanswered{padding:6px 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis}html body .pt-streak-banner{top:70px;font-size:.76rem;max-width:calc(100vw - 24px);white-space:normal;text-align:center}}',
+ '@media (max-width:640px){html body #pt-difficulty-prompt{left:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}html body #pt-difficulty-picker{right:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}html body #pt-float-pills{right:10px;bottom:calc(70px + env(safe-area-inset-bottom,0px));gap:6px;max-width:calc(100vw - 20px)}html body #pt-float-pills button.pt-float-pill{padding:6px 10px;font-size:12px}html body #pt-float-pills #pt-next-unanswered{padding:6px 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis}html body .pt-streak-banner{top:70px;font-size:.76rem;max-width:calc(100vw - 24px);white-space:normal;text-align:center}}',
  '@media (max-width:560px){html body #pt-nav-drawer{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;right:10px;width:auto;max-height:70vh}html body #pt-mix-banner{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));border-radius:14px;flex-wrap:wrap;justify-content:center}html body .pt-note-entry{grid-template-columns:minmax(0,1fr)}html body .pt-study-modal-head{padding:14px}}'
 ].join('\n');
 document.head.appendChild(ptStudyExtrasStyle);
 
-/* iPhone 16 safe-area + top-bar clearance. Loaded last so older fixed offsets
+/* Phone safe-area + top-bar clearance. Loaded last so older fixed offsets
    cannot win; --pt-safe-* stay overridable for headless device simulation. */
 var ptSafeAreaStyle=document.createElement('style');
 ptSafeAreaStyle.id='pt-safe-area-style';
@@ -5994,6 +5646,7 @@ ptSafeAreaStyle.textContent=[
  ':root{--pt-safe-top:env(safe-area-inset-top,0px);--pt-safe-bottom:env(safe-area-inset-bottom,0px);--pt-top-offset:calc(64px + env(safe-area-inset-top,0px))}',
  'html:root{scroll-padding-top:calc(var(--pt-top-offset,64px) + 16px)}',
  'html:root .qcard,html:root .card,html:root h1,html:root h2,html:root h3,html:root section,html:root header,html:root [data-pt-question]{scroll-margin-top:calc(var(--pt-top-offset,64px) + 16px)}',
+ 'html:root body.pt-topbar-visible main,html:root body.pt-topbar-visible #app{padding-top:calc(var(--pt-top-offset,64px) + 12px)!important}',
  'html body .pt-topbar-shell{padding-top:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 6px)}',
   'html body .pt-topbar-shell,html body #pt-auth-bar,html body .pt-topbar-scroll{border-bottom:none!important;box-shadow:none!important}',
   'html body .pt-topbar-shell,html body #pt-auth-bar,html body .pt-topbar-scroll,html body #pt-auth-bar *{scrollbar-width:none!important;-ms-overflow-style:none!important}',

@@ -4,6 +4,7 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="pt-app-version" content="v1.6.1-HotFix">
 <script>
 (function(){
   var T={
@@ -147,6 +148,39 @@
       if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
       return true;
     }
+    /* Mount the dark electric backdrop on frame 0, before auth.js loads and
+       before verifySession() makes its network request. auth.js adopts this
+       same node once the intro actually opens. */
+    function showIntroBackdrop(){
+      var ov=document.getElementById('pt-intro-overlay');
+      if(!ov){
+        ov=document.createElement('div');ov.id='pt-intro-overlay';
+        ov.className='pt-intro-early pt-intro-staging';
+        ov.setAttribute('aria-hidden','true');
+        ov.innerHTML='<div class="pt-intro-arena"><div class="pt-intro-horizon"></div><div class="pt-intro-pool" id="pt-intro-pool"></div></div>';
+        var st=document.createElement('style');st.id='pt-intro-early-style';
+        st.textContent=[
+          '#pt-intro-overlay{position:fixed;inset:0;z-index:100005;overflow:hidden;background:var(--pt-bg,#0c0a09);color:var(--pt-text,#fff)}',
+          '#pt-intro-overlay[hidden]{display:none!important}',
+          '#pt-intro-overlay .pt-intro-arena{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 78%,var(--pt-glow-1,#312e81),transparent 70%),radial-gradient(ellipse 78% 62% at 50% 12%,var(--pt-glow-2,#0ea5e9),transparent 72%),var(--pt-bg,#0c0a09);animation:pt-intro-early-pulse 1.4s ease-in-out infinite}',
+          '#pt-intro-overlay .pt-intro-horizon{position:absolute;left:8%;right:8%;top:61%;height:2px;background:linear-gradient(90deg,transparent,var(--pt-accent-primary,#fbbf24),var(--pt-accent-highlight,#fff),var(--pt-accent-primary,#fbbf24),transparent);opacity:.5;filter:blur(1px)}',
+          '#pt-intro-overlay .pt-intro-pool{position:absolute;left:50%;bottom:3%;width:min(720px,90vw);height:110px;margin-left:calc(min(720px,90vw) / -2);border-radius:50%;background:radial-gradient(ellipse at center,var(--pt-glow-1,#312e81),transparent 72%);filter:blur(12px);opacity:.7;animation:pt-intro-early-pool 1.4s ease-in-out infinite}',
+          '@keyframes pt-intro-early-pulse{0%,100%{filter:brightness(.88)}50%{filter:brightness(1.18)}}',
+          '@keyframes pt-intro-early-pool{0%,100%{opacity:.45;transform:scale(.94)}50%{opacity:.85;transform:scale(1.06)}}',
+          '#pt-intro-overlay.pt-intro-staging .pt-intro-stage{opacity:0!important;visibility:hidden!important}'
+        ].join('\n');
+        document.head.appendChild(st);
+      }
+      var mount=function(){if(document.body&&ov.parentNode!==document.body)document.body.appendChild(ov)};
+      mount();
+      if(!document.body){
+        if(window.MutationObserver){
+          var mo=new MutationObserver(function(){mount();if(document.body)mo.disconnect()});
+          mo.observe(document.documentElement,{childList:true});
+        }else document.addEventListener('DOMContentLoaded',mount,{once:true});
+      }
+      window.__ptIntroBackdropAt=(window.performance&&performance.now)?performance.now():Date.now();
+    }
     /* auth.js re-checks this same rule, then marks the tab as played only
        after every skip condition has passed, so this first opening reaches
        the overlay. */
@@ -156,6 +190,9 @@
       curtain.textContent='html.pt-intro-pending body > *:not(#pt-intro-overlay){opacity:0!important;visibility:hidden!important}html.pt-intro-pending{background:var(--pt-bg,#0c0a09)!important;overflow:hidden!important}';
       document.head.appendChild(curtain);
       document.documentElement.classList.add('pt-intro-pending');
+      showIntroBackdrop();
+      /* No auto-kill here: startup now waits on the user's Bestow button.
+         auth.js starts its completion failsafe only after the click. */
     }else if(isInternalTestReferrer()){
       try{sessionStorage.setItem('pt_intro_played','1')}catch(e){}
     }
