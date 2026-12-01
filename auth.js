@@ -2628,6 +2628,9 @@ async function verifySession(s){
     var rows=await sb('app_users?username=eq.'+enc(s.username)+'&select=*');
     if(!rows||!rows.length)return null;
     var row=rows[0];
+    /* A stored session for an account with no password is no longer valid
+       (e.g. after Admin reset). boot() will clear it and show the login gate. */
+    if(!rowPasswordHash(row))return null;
     hydrateProfile(row);
     return {username:norm(row.username),role:row.role||'student'};
   }catch(e){return s} /* offline: keep the locally stored session */
@@ -2990,6 +2993,8 @@ function bindAdminActions(host){
         await sb('app_users?username=eq.'+enc(u),{method:'PATCH',headers:{'Prefer':'return=minimal'},
           body:JSON.stringify({password:''})});
         adminMsg('Password reset for '+displayName(u)+'. They will create a new password next login.');
+        /* If Admin resets their own account, end that session immediately. */
+        if(norm(u)===currentUserId()){lock();return}
         await refreshHostModal(host);
       }else if(act==='delete'){
         if(b.dataset.confirmed!=='1'){b.dataset.confirmed='1';b.textContent='Confirm delete?';return}
