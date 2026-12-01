@@ -324,7 +324,7 @@ var progressRegistry={};
 
 var mem={}, session=null, pendingUser=null, booted=false, gate=null, bar=null, adminModal=null, patternModal=null, adminKeyHandler=null;
 var settingsModal=null, settingsKeyHandler=null;
-var profileCache=null, ptHadThemeAtBoot=false;
+var profileCache=null, ptHadThemeAtBoot=false, adminRows=[];
 /* app_users has only its original SQL columns. Everything introduced after
    v1.6.1 (emoji, nickname, theme, custom_theme, intro_sound, onboarded,
    patternIdea, …) lives inside the existing settings JSONB column. Older rows
@@ -2215,9 +2215,20 @@ async function sb(path,options){
     });
   }catch(e){throw new Error('Network unavailable. Your answers are saved on this device.')}
   if(!res.ok){
-    var detail='';
-    try{var j=await res.json();detail=j.message||j.details||j.hint||''}catch(e){}
-    throw new Error(detail||('Request failed ('+res.status+')'));
+    /* Supabase/PostgREST splits failures across HTTP status, code, message,
+       details and hint. Read the raw body and surface every available piece
+       so User Management shows the exact database/RLS reason. */
+    var raw='';
+    try{raw=await res.text()}catch(e){}
+    var parts=['HTTP '+res.status],j=null;
+    try{j=JSON.parse(raw)}catch(e){}
+    if(j&&typeof j==='object'){
+      if(j.code)parts.push('code '+j.code);
+      ['message','details','hint'].forEach(function(k){
+        if(j[k]!=null&&String(j[k]).trim()!=='')parts.push(String(j[k]).trim());
+      });
+    }else if(String(raw).trim())parts.push(String(raw).trim());
+    throw new Error(parts.join(' · '));
   }
   if(res.status===204||res.status===205)return null;
   var text=await res.text();
@@ -2298,10 +2309,11 @@ function wireForm(handler){
     finally{gateIdle(btn,btn&&btn.dataset.label?btn.dataset.label:(form.querySelector('#pt-auth-pass')?'Log In':form.querySelector('#pt-auth-new')?'Save Password & Enter':'Continue'))}
   };
 }
-/* Passwords live in the original password_hash column. SHA-256 is used when
+/* Passwords live in the original password column. SHA-256 is used when
    Web Crypto is available; a legacy plaintext value is still accepted so
-   existing accounts keep working. */
-function rowPasswordHash(row){return row?(row.password_hash||row.password||null):null}
+   existing accounts keep working. Older rows with a password_hash value are
+   still readable, but that column is never written — it is not in the schema. */
+function rowPasswordHash(row){return row?(row.password||row.password_hash||null):null}
 async function passwordDigest(pw){
   try{
     if(window.crypto&&crypto.subtle&&crypto.subtle.digest&&window.TextEncoder){
@@ -2358,7 +2370,7 @@ async function handleCreate(form){
   try{
     await sb('app_users?username=eq.'+enc(pendingUser.username),{
       method:'PATCH',headers:{'Prefer':'return=minimal'},
-      body:JSON.stringify({password_hash:await passwordDigest(pw)})
+      body:JSON.stringify({password:await passwordDigest(pw)})
     });
     saveSession(pendingUser.username,pendingUser.role);
     hydrateProfile(pendingUser);
@@ -2542,6 +2554,60 @@ function boot(){
 
 /* ---------- admin / user management ---------- */
 
+/* The insert payload is derived from rows already fetched from app_users, so
+   it only ever uses SQL columns that are actually present in the schema.
+   Auto-generated id/created_at and the legacy read-only password_hash are
+   deliberately excluded. */
+function appUsersColumns(){
+  var rows=[];
+  if(Array.isArray(adminRows))rows=rows.concat(adminRows);
+  if(profileCache&&typeof profileCache==='object')rows.push(profileCache);
+  var skip={id:1,created_at:1,password_hash:1},cols=[];
+  rows.forEach(function(row){
+    if(!row||typeof row!=='object')return;
+    Object.keys(row).forEach(function(k){
+      if(!skip[k]&&cols.indexOf(k)<0)cols.push(k);
+    });
+  });
+  return cols;
+}
+function appUsersPasswordColumn(cols){
+  var preferred=['password','pass'];
+  for(var i=0;i<preferred.length;i++){if(cols.indexOf(preferred[i])>=0)return preferred[i]}
+  for(var j=0;j<cols.length;j++){if(/pass/i.test(cols[j])&&cols[j]!=='password_hash')return cols[j]}
+  return 'password';
+}
+function adminSelectedRole(){
+  var el=adminModal&&adminModal.querySelector('.pt-auth-role-tag');
+  return norm(String(el&&el.textContent||'').replace(/^role\s*:\s*/,''))||'student';
+}
+/* An explicit id is only sent if the database rejects an insert without one.
+   Its type is copied from the already-fetched app_users rows (integer -> max+1,
+   UUID string -> crypto.randomUUID()), never guessed. */
+function appUsersIdRows(){
+  var rows=[];
+  if(Array.isArray(adminRows)&&adminRows.length)rows=rows.concat(adminRows);
+  if(profileCache&&typeof profileCache==='object')rows.push(profileCache);
+  return rows.filter(function(r){return r&&Object.prototype.hasOwnProperty.call(r,'id')});
+}
+function generatedAppUserId(){
+  var rows=appUsersIdRows();if(!rows.length)return null;
+  if(typeof rows[0].id==='number'){
+    var max=-Infinity;
+    rows.forEach(function(r){var n=Number(r.id);if(isFinite(n)&&n>max)max=n});
+    return isFinite(max)?max+1:null;
+  }
+  if(typeof rows[0].id==='string'){
+    if(window.crypto&&crypto.randomUUID)try{return crypto.randomUUID()}catch(e){}
+    return 'id_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
+  }
+  return null;
+}
+function insertNeedsIdError(err){
+  var m=String((err&&err.message)||err||'');
+  return /column\s+["']?id["']?/i.test(m)&&/(not.?null|null value|required|missing)/i.test(m);
+}
+
 function adminMsg(text,bad){
   var host=patternModal||adminModal;
   if(!host)return;
@@ -2676,8 +2742,8 @@ async function refreshAdmin(){
   try{
     var rows=await sb('app_users?select=*');
     rows=(rows||[]).slice().sort(function(a,b){return String(a.username||'').localeCompare(String(b.username||''))});
+    adminRows=rows; /* live in-memory rows used to derive the POST payload */
     if(!body||!body.isConnected)return;
-    renderPatternRequests(rows,adminModal);
     body.innerHTML=rows.map(function(r){
       var pass=rowPasswordHash(r);
       return '<tr><td><b>'+esc(displayName(r.username))+'</b></td><td>'+esc(r.role||'student')+'</td>'+
@@ -2694,10 +2760,6 @@ async function refreshAdmin(){
     adminMsg('User Management load failed: '+msg,true);
     if(body&&body.isConnected&&/Loading/.test(body.textContent)){
       body.innerHTML='<tr><td colspan="4">Could not load users: '+esc(msg)+'</td></tr>';
-    }
-    var pats=adminModal.querySelector('#pt-pattern-rows');
-    if(pats&&/Loading/.test(pats.textContent)){
-      pats.innerHTML='<div class="pt-pattern-empty">Could not load pattern requests: '+esc(msg)+'</div>';
     }
   }
 }
@@ -2827,7 +2889,7 @@ function bindAdminActions(host){
         await refreshHostModal(host);
       }else if(act==='reset'){
         await sb('app_users?username=eq.'+enc(u),{method:'PATCH',headers:{'Prefer':'return=minimal'},
-          body:JSON.stringify({password_hash:null})});
+          body:JSON.stringify({password:''})});
         adminMsg('Password reset for '+displayName(u)+'. They will create a new password next login.');
         await refreshHostModal(host);
       }else if(act==='delete'){
@@ -2843,16 +2905,10 @@ function bindAdminActions(host){
     }
   });
 }
-function openAdmin(opts){
+function openAdmin(){
   if(!isAdminAccount())return;
   if(patternModal)closePatternModal();
-  if(adminModal){
-    if(opts&&opts.focusPattern){
-      var existing=adminModal.querySelector('.pt-pattern-requests');
-      if(existing)existing.scrollIntoView({behavior:'smooth',block:'start'});
-    }
-    return;
-  }
+  if(adminModal)return;
   adminModal=document.createElement('div');adminModal.className='pt-auth-admin-modal';adminModal.id='pt-auth-admin-modal';
   adminModal.innerHTML='<div class="pt-auth-admin-card" role="dialog" aria-modal="true" aria-label="User management">'+
     '<div class="pt-auth-admin-head"><h2>User Management</h2><button type="button" data-act="close" aria-label="Close">\u2715</button></div>'+
@@ -2860,10 +2916,6 @@ function openAdmin(opts){
     '<p class="pt-auth-admin-msg" id="pt-auth-admin-msg"></p>'+
     '<form class="pt-auth-add" id="pt-auth-add-form"><input class="pt-auth-input" id="pt-auth-new-user" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="New username">'+
     '<span class="pt-auth-role-tag">role: student</span><button class="pt-auth-btn-small" type="submit">Add New User</button></form>'+
-    '<section class="pt-pattern-requests" aria-label="Pattern Requests">'+
-      '<div class="pt-pattern-head"><h3>🎨 Pattern Requests <span class="pt-pattern-count" id="pt-pattern-request-count">0 new</span></h3>'+
-      '<p>Custom theme ideas submitted by users</p></div>'+
-      '<div id="pt-pattern-rows"><div class="pt-pattern-empty">Loading pattern requests…</div></div></section>'+
     '<div class="pt-auth-table-wrap"><table class="pt-auth-table"><thead><tr><th>User</th><th>Role</th><th>Password</th><th>Actions</th></tr></thead>'+
     '<tbody id="pt-auth-admin-rows"><tr><td colspan="4">Loading\u2026</td></tr></tbody></table></div></div>';
   document.body.appendChild(adminModal);
@@ -2876,8 +2928,26 @@ function openAdmin(opts){
     var u=norm(input.value);
     if(!u){adminMsg('Enter a username.',true);return}
     try{
-      await sb('app_users',{method:'POST',headers:{'Prefer':'return=minimal'},
-        body:JSON.stringify({username:u,role:'student',password_hash:null,settings:JSON.stringify({})})});
+      var cols=appUsersColumns(),passCol=appUsersPasswordColumn(cols);
+      if(cols.indexOf('username')<0||cols.indexOf('role')<0||cols.indexOf(passCol)<0){
+        throw new Error('Could not determine the app_users columns from the loaded rows.');
+      }
+      var payload={username:u,role:adminSelectedRole()};
+      /* Empty string marks "no password yet" and satisfies a NOT NULL password
+         column; rowPasswordHash() treats it as unset so first login creates one. */
+      payload[passCol]='';
+      var post=function(body){return sb('app_users',{method:'POST',headers:{'Prefer':'return=minimal'},
+        body:JSON.stringify(body)})};
+      try{
+        await post(payload);
+      }catch(err){
+        /* Retry only when the database says the primary key is required. */
+        if(!insertNeedsIdError(err))throw err;
+        var newId=generatedAppUserId();
+        if(newId==null)throw err;
+        payload.id=newId;
+        await post(payload);
+      }
       input.value='';adminMsg('Added '+displayName(u)+'. They can set a password on their first login.');
       await refreshAdmin();
     }catch(err){
@@ -2888,12 +2958,6 @@ function openAdmin(opts){
   };
   bindAdminActions(adminModal);
   refreshAdmin();
-  if(opts&&opts.focusPattern){
-    var section=adminModal.querySelector('.pt-pattern-requests');
-    if(section)requestAnimationFrame(function(){
-      if(section&&section.isConnected)try{section.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}
-    });
-  }
 }
 /* Standalone top-bar modal: pattern requests only — no account table or form. */
 function openPatternModal(){
