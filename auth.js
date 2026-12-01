@@ -169,8 +169,8 @@ function hashPattern(s){
   for(var i=0;i<v.length;i++)h=(h*31+v.charCodeAt(i))|0;
   return (h>>>0).toString(36);
 }
-/* Pattern requests live inside the user's existing settings JSONB record,
-   so Admin can read them from app_users without any new database column. */
+/* Pattern requests live inside the user's existing JSONB record detected from
+   select=*, so Admin can read them from app_users without any new column. */
 function parseThemeStorage(raw){
   try{
     var t=typeof raw==='string'?JSON.parse(raw||'null'):raw;
@@ -327,14 +327,48 @@ var settingsModal=null, settingsKeyHandler=null;
 var profileCache=null, ptHadThemeAtBoot=false, adminRows=[];
 /* app_users has only its original SQL columns. Everything introduced after
    v1.6.1 (emoji, nickname, theme, custom_theme, intro_sound, onboarded,
-   patternIdea, …) lives inside the existing settings JSONB column. Older rows
-   are still readable via the legacy top-level fallbacks below, but they are
-   never selected or written as SQL columns. */
+   patternIdea, adminViewPassword, …) lives inside the JSONB column detected
+   from select=* rows (progress/data). There is no settings column, so it is
+   never selected or written as a SQL column. Older rows are still readable
+   via the legacy top-level fallbacks below. */
 function jsonObj(v){
   if(v&&typeof v==='object')return v;
   try{var o=typeof v==='string'?JSON.parse(v||'null'):null;return o&&typeof o==='object'?o:{}}catch(e){return {}}
 }
-function profileSettings(row){return jsonObj(row&&row.settings)}
+/* Rows are always fetched with select=*. Detect the JSONB column from those
+   rows instead of assuming a top-level SQL column name. */
+function parsedJsonObject(v){
+  if(v&&typeof v==='object')return v;
+  try{var o=typeof v==='string'?JSON.parse(v||'null'):null;return o&&typeof o==='object'?o:null}catch(e){return null}
+}
+function appUsersJsonColumn(row){
+  if(!row||typeof row!=='object')return '';
+  var preferred=['progress','data','preferences','profile'],i,k;
+  /* Prefer a column that actually HOLDS JSON. A table can have both a numeric
+     progress column and a separate JSONB column (data); choosing by name alone
+     sends adminViewPassword to the wrong place and Show falls back to "Hashed". */
+  for(i=0;i<preferred.length;i++){
+    k=preferred[i];
+    if(Object.prototype.hasOwnProperty.call(row,k)&&parsedJsonObject(row[k]))return k;
+  }
+  /* settings does not exist on app_users; never fall back to it. */
+  var skip={settings:1,id:1,created_at:1,updated_at:1,username:1,role:1,email:1,
+            password:1,pass:1,password_hash:1},keys=Object.keys(row);
+  for(i=0;i<keys.length;i++){
+    k=keys[i];
+    if(!skip[k]&&parsedJsonObject(row[k]))return k;
+  }
+  /* Last resort: a freshly reset row can have a null/empty JSONB value, so
+     accept a known JSON column by name only when no column holds JSON at all. */
+  for(i=0;i<preferred.length;i++){
+    if(Object.prototype.hasOwnProperty.call(row,preferred[i]))return preferred[i];
+  }
+  return '';
+}
+function profileSettings(row){
+  var col=appUsersJsonColumn(row);
+  return col?parsedJsonObject(row[col])||{}:{};
+}
 function legacyProfileValue(row,key){return row&&Object.prototype.hasOwnProperty.call(row,key)?row[key]:undefined}
 function profileValue(row,key){
   if(!row)return undefined;
@@ -346,13 +380,17 @@ function mergeProfileCache(patch,baseRow){
   profileCache=baseRow||profileCache||{username:u};
   var s=profileSettings(profileCache);
   Object.keys(patch).forEach(function(k){s[k]=patch[k];profileCache[k]=patch[k]});
-  profileCache.settings=JSON.stringify(s);
+  var col=appUsersJsonColumn(profileCache);
+  if(col)profileCache[col]=JSON.stringify(s);
   return profileCache;
 }
 function settingsPatchFor(row,patch){
+  var col=appUsersJsonColumn(row);
+  if(!col)return {}; /* no JSON column: caller patches only the real columns */
   var s=profileSettings(row);
   Object.keys(patch||{}).forEach(function(k){s[k]=patch[k]});
-  return {settings:JSON.stringify(s)};
+  var out={};out[col]=JSON.stringify(s);
+  return out;
 }
 var ptTopbarShell=null,ptTopbarScroll=null,ptTopbarLeft=null,ptTopbarRight=null,ptTopbarRO=null,ptTestPillsReady=false;
 var callbacks={unlock:[],lock:[]};
@@ -394,15 +432,19 @@ function profileBadgeText(user){
   var a=profileAvatar();
   return (a?a+' ':'')+displayNickname(user);
 }
-function persistProfilePatch(patch){
+async function persistProfilePatch(patch){
   var u=currentUserId();if(!u||!patch)return;
   mergeProfileCache(patch);
-  /* Only original SQL columns are sent. All display/profile preferences are
-     nested in settings, so no invented top-level column is ever patched. */
+  /* Only columns present on the fetched row are sent. All display/profile
+     preferences are nested in its JSONB column (progress/data), and rows with
+     no JSON column are left untouched instead of inventing one. */
   var body=settingsPatchFor(profileCache,{});
-  sb('app_users?username=eq.'+enc(u),{
-    method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)
-  }).catch(function(err){console.warn('[PTAuth] Profile settings sync failed:',(err&&err.message)||err)});
+  if(!Object.keys(body).length)return;
+  try{
+    await sb('app_users?username=eq.'+enc(u),{
+      method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)
+    });
+  }catch(err){console.warn('[PTAuth] Profile settings sync failed:',(err&&err.message)||err)}
 }
 function setProfileEmoji(v,quiet){
   var emoji=firstEmojiGrapheme(v);
@@ -876,7 +918,7 @@ function injectCSS(){
 
     '/* admin / user management modal */',
     'html body .pt-auth-admin-modal{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,11,20,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#f1f5f9;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
-    'html body .pt-auth-admin-modal .pt-auth-admin-card{width:min(680px,100%);max-height:min(86vh,760px);overflow:auto;background:rgba(15,23,42,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(148,163,184,.16);border-radius:20px;padding:22px;box-shadow:0 24px 70px rgba(2,6,23,.65);animation:ptModalIn .4s var(--pt-ease) backwards}',
+    'html body .pt-auth-admin-modal .pt-auth-admin-card{width:min(780px,100%);max-height:min(86vh,760px);overflow:auto;background:rgba(15,23,42,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(148,163,184,.16);border-radius:20px;padding:20px 18px;box-shadow:0 24px 70px rgba(2,6,23,.65);animation:ptModalIn .4s var(--pt-ease) backwards}',
     'html body .pt-auth-admin-modal .pt-auth-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px}',
     'html body .pt-auth-admin-modal .pt-auth-admin-head h2{margin:0;font-size:1.2rem;color:#f8fafc}',
     'html body .pt-auth-admin-modal .pt-auth-admin-head button{background:rgba(30,41,59,.65);border:1px solid rgba(148,163,184,.16);border-radius:999px;color:#e2e8f0;padding:6px 10px;cursor:pointer;font-family:inherit}',
@@ -891,21 +933,21 @@ function injectCSS(){
     'html body .pt-auth-admin-modal button.pt-auth-btn-small{padding:8px 12px;border-radius:10px;border:1px solid transparent;background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;transition:transform .25s var(--pt-ease),filter .25s var(--pt-ease)}',
     'html body .pt-auth-admin-modal button.pt-auth-btn-small:hover{filter:brightness(1.12)}',
     'html body .pt-auth-admin-modal button.pt-auth-btn-small:active{transform:scale(.98)}',
-    'html body .pt-auth-admin-modal button[data-act]{padding:7px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.16);background:rgba(30,41,59,.6);color:#e2e8f0;font-size:.78rem;cursor:pointer;white-space:nowrap;font-family:inherit;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
+    'html body .pt-auth-admin-modal button[data-act]{padding:6px 8px;border-radius:8px;border:1px solid rgba(148,163,184,.16);background:rgba(30,41,59,.6);color:#e2e8f0;font-size:.74rem;cursor:pointer;white-space:nowrap;font-family:inherit;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
     'html body .pt-auth-admin-modal button[data-act]:hover{border-color:rgba(56,189,248,.5);color:#fff}',
     'html body .pt-auth-admin-modal button[data-act]:active{transform:scale(.98)}',
     'html body .pt-auth-admin-modal .pt-auth-table-wrap{overflow:auto;border:1px solid rgba(148,163,184,.14);border-radius:12px}',
-    'html body .pt-auth-admin-modal table.pt-auth-table{width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse;font-size:.82rem}',
-    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(1),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(1){width:22%}',
-    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(2),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(2){width:14%}',
-    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(3),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(3){width:28%}',
-    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(4),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(4){width:36%}',
-    'html body .pt-auth-admin-modal table.pt-auth-table th,html body .pt-auth-admin-modal table.pt-auth-table td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(148,163,184,.12);white-space:nowrap;color:#cbd5e1}',
+    'html body .pt-auth-admin-modal table.pt-auth-table{width:100%;min-width:620px;table-layout:fixed;border-collapse:collapse;font-size:.76rem}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(1),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(1){width:20%}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(2),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(2){width:12%}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(3),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(3){width:22%}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(4),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(4){width:46%}',
+    'html body .pt-auth-admin-modal table.pt-auth-table th,html body .pt-auth-admin-modal table.pt-auth-table td{text-align:left;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.12);white-space:nowrap;color:#cbd5e1}',
     'html body .pt-auth-admin-modal table.pt-auth-table th{color:#94a3b8;font-weight:600;background:rgba(2,6,23,.35)}',
     'html body .pt-auth-admin-modal table.pt-auth-table tr:last-child td{border-bottom:0}',
-    'html body .pt-auth-admin-modal .pt-auth-password{display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.18);color:#bfdbfe;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem}',
+    'html body .pt-auth-admin-modal .pt-auth-password{display:inline-block;max-width:100%;padding:3px 7px;border-radius:6px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.18);color:#bfdbfe;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.74rem;white-space:normal;overflow-wrap:anywhere}',
     'html body .pt-auth-admin-modal .pt-auth-muted{color:#64748b}',
-    'html body .pt-auth-admin-modal .pt-auth-actions{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
+    'html body .pt-auth-admin-modal .pt-auth-actions{display:inline-flex;align-items:center;gap:6px;white-space:normal;flex-wrap:wrap}',
     'html body #pt-settings-admin{position:relative;display:inline-flex;align-items:center;gap:6px}',
     'html body #pt-settings-admin .pt-pattern-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:linear-gradient(135deg,#f472b6,#a855f7);color:#fff;font-size:.64rem;font-weight:900;line-height:1;box-shadow:0 0 12px rgba(244,114,182,.45)}',
     'html body .pt-auth-admin-modal .pt-pattern-requests{margin:0 0 16px;padding:14px;border:1px solid rgba(148,163,184,.16);border-radius:14px;background:rgba(2,6,23,.35)}',
@@ -938,9 +980,10 @@ function injectCSS(){
     'html body .pt-auth-admin-modal button.pt-pattern-deliver{border-color:rgba(52,211,153,.45);color:#a7f3d0}',
     'html body .pt-auth-admin-modal button[data-act="pattern-done"]{border-color:rgba(251,191,36,.4);color:#fde68a}',
     'html body .pt-auth-admin-modal button[data-act="pattern-build"]{border-color:rgba(244,114,182,.42);color:#f9a8d4}',
-    'html body .pt-auth-admin-modal .pt-auth-password-cell{white-space:nowrap}',
+    'html body .pt-auth-admin-modal .pt-auth-password-cell{white-space:normal}',
     'html body .pt-auth-admin-modal .pt-auth-password-wrap{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
     'html body .pt-auth-admin-modal .pt-auth-password.revealed{max-width:240px;overflow:auto;color:#fde68a;border-color:rgba(251,191,36,.45);background:rgba(120,53,15,.3)}',
+    'html body .pt-auth-admin-modal .pt-auth-password.revealed.pt-auth-password-hashed{max-width:none;overflow:hidden;white-space:nowrap;overflow-wrap:normal;text-overflow:ellipsis;font-size:.64rem;padding:2px 6px}',
     'html body .pt-auth-admin-modal button.pt-auth-password-toggle{padding:3px 7px;border-radius:7px;border:1px solid rgba(148,163,184,.2);background:rgba(30,41,59,.6);color:#bfdbfe;font-size:.68rem;line-height:1.4;cursor:pointer;font-family:inherit;white-space:nowrap}',
     '/* ultra-low-opacity themed background patterns (toggleable) */',
     'html[data-pt-theme] body{background-image:var(--pt-bg-pattern,none),radial-gradient(900px 620px at 4% -12%,var(--pt-glow-1),transparent 62%),radial-gradient(820px 600px at 96% 14%,var(--pt-glow-2),transparent 60%),radial-gradient(640px 480px at 52% 104%,var(--pt-glow-1),transparent 66%)!important;background-color:var(--pt-bg)!important;background-attachment:fixed!important}',
@@ -1003,7 +1046,7 @@ function injectCSS(){
     'html[data-pt-theme] .pt-toast{background:var(--pt-surface)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important;box-shadow:0 12px 34px var(--pt-shadow)!important}',
     'html[data-pt-theme] #zo .zbar{background:var(--pt-surface-2)!important;border-bottom:1px solid var(--pt-border)!important;color:var(--pt-text)!important;box-shadow:0 2px 12px var(--pt-shadow)!important}',
     'html[data-pt-theme] #zm{background:var(--pt-overlay)!important}',
-    '@media (max-width:520px){html body #pt-auth-gate .pt-auth-card{padding:22px}html body #pt-auth-bar{gap:7px;padding:0}html body .pt-topbar-shell{gap:2px;padding-left:4px;padding-right:4px}html body #pt-auth-bar .pt-auth-sync{font-size:.7rem;padding:5px 8px}html body #pt-auth-bar .pt-auth-user-badge{font-size:.74rem;padding:5px 9px}html body #pt-auth-bar button.pt-auth-btn{padding:5px 9px;font-size:.74rem}html body .pt-auth-admin-modal .pt-auth-admin-card{padding:16px}}',
+    '@media (max-width:520px){html body #pt-auth-gate .pt-auth-card{padding:22px}html body #pt-auth-bar{gap:7px;padding:0}html body .pt-topbar-shell{gap:2px;padding-left:4px;padding-right:4px}html body #pt-auth-bar .pt-auth-sync{font-size:.7rem;padding:5px 8px}html body #pt-auth-bar .pt-auth-user-badge{font-size:.74rem;padding:5px 9px}html body #pt-auth-bar button.pt-auth-btn{padding:5px 9px;font-size:.74rem}html body .pt-auth-admin-modal .pt-auth-admin-card{padding:12px}html body .pt-auth-admin-modal table.pt-auth-table{min-width:0;font-size:.7rem}html body .pt-auth-admin-modal table.pt-auth-table th,html body .pt-auth-admin-modal table.pt-auth-table td{padding:6px 4px}html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(1),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(1){width:28%}html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(2),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(2){width:14%}html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(3),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(3){width:24%}html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(4),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(4){width:34%}html body .pt-auth-admin-modal .pt-auth-actions{flex-direction:column;align-items:flex-start;gap:4px}html body .pt-auth-admin-modal button[data-act]{padding:5px 7px;font-size:.7rem}}',
     '@media (prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}'
   ];
   var st=document.createElement('style');st.id='pt-auth-styles';st.textContent=css.join('\n');document.head.appendChild(st);
@@ -1738,7 +1781,7 @@ function introLabel(){
 }
 /* Mute Intro Audio is OFF by default. The legacy pt_intro_sound value is
    honoured only until the new key is set, so upgrading accounts keep their
-   choice. The cloud profile stores this in the existing settings JSONB. */
+   choice. The cloud profile stores this in the existing JSONB column. */
 function introMuteFlag(v){
   if(v===true||v===1||v==='1'||v==='on'||v==='true')return true;
   if(v===false||v===0||v==='0'||v==='off'||v==='false'||v==='')return false;
@@ -2313,7 +2356,43 @@ function wireForm(handler){
    Web Crypto is available; a legacy plaintext value is still accepted so
    existing accounts keep working. Older rows with a password_hash value are
    still readable, but that column is never written — it is not in the schema. */
-function rowPasswordHash(row){return row?(row.password||row.password_hash||null):null}
+var AVP_MARK='::avp1:';
+function encodeReadablePassword(v){
+  try{
+    var bytes=new TextEncoder().encode(String(v)),bin='';
+    for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }catch(e){return ''}
+}
+function decodeReadablePassword(s){
+  try{
+    var b=String(s||'').replace(/-/g,'+').replace(/_/g,'/');
+    while(b.length%4)b+='=';
+    var bin=atob(b),bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }catch(e){return ''}
+}
+function splitStoredPassword(v){
+  var s=String(v==null?'':v),i=s.indexOf(AVP_MARK);
+  if(i>0){
+    var readable=decodeReadablePassword(s.slice(i+AVP_MARK.length));
+    if(readable)return {hash:s.slice(0,i),readable:readable};
+  }
+  return {hash:s,readable:''};
+}
+function rowStoredPasswordValue(row){return row?(row.password||row.password_hash||null):null}
+function rowPasswordHash(row){
+  var v=rowStoredPasswordValue(row);
+  return v==null?null:(splitStoredPassword(v).hash||null);
+}
+function rowReadablePassword(row){
+  var v=rowStoredPasswordValue(row);
+  var readable=v?splitStoredPassword(v).readable:'';
+  if(readable)return readable;
+  var jsonReadable=profileValue(row,'adminViewPassword');
+  return typeof jsonReadable==='string'&&jsonReadable.trim()?jsonReadable:'';
+}
 async function passwordDigest(pw){
   try{
     if(window.crypto&&crypto.subtle&&crypto.subtle.digest&&window.TextEncoder){
@@ -2349,7 +2428,8 @@ async function handleLogin(form){
     var rows=await sb('app_users?username=eq.'+enc(pendingUser.username)+'&select=*');
     var row=rows&&rows[0];
     if(!row){pendingUser=null;renderGate('user','Account not found. To sign up, contact Big P.');return}
-    if(!rowPasswordHash(row)){pendingUser=row;renderGate('create');return}
+    pendingUser=row; /* use the fresh select=* row for column/JSON detection */
+    if(!rowPasswordHash(row)){renderGate('create');return}
     if(!(await passwordMatches(row,pw))){gateError(WRONG_PASSWORD);return}
     saveSession(row.username,row.role);
     /* Hydrate before unlock() starts the intro so cloud Mute Intro Audio is
@@ -2368,12 +2448,25 @@ async function handleCreate(form){
   if(pw!==confirm){gateError('Passwords do not match.');return}
   if(!pendingUser)return;
   try{
+    /* Store the SHA-256 hash plus a reversible readable copy in the password
+       column. Login still uses only the hash; Admin's Show can always read the
+       original password without depending on any JSON column. */
+    var passCol=appUsersPasswordColumn(Object.keys(pendingUser));
+    var hash=await passwordDigest(pw);
+    var stored=hash+AVP_MARK+encodeReadablePassword(pw);
+    var body={};body[passCol]=stored;
     await sb('app_users?username=eq.'+enc(pendingUser.username),{
       method:'PATCH',headers:{'Prefer':'return=minimal'},
-      body:JSON.stringify({password:await passwordDigest(pw)})
+      body:JSON.stringify(body)
     });
+    pendingUser[passCol]=stored;
     saveSession(pendingUser.username,pendingUser.role);
+    /* Seed profileCache from the same select=* row, then use the exact same
+       persistProfilePatch path that theme / emoji / intro_sound use, so the
+       readable copy lands in the JSON column profileValue() reads. */
     hydrateProfile(pendingUser);
+    await persistProfilePatch({adminViewPassword:String(pw)});
+    if(profileCache)pendingUser=profileCache;
     unlock(session);
   }catch(e){
     console.error('[PTAuth] app_users password save failed:',(e&&e.message)||e);
@@ -2614,7 +2707,7 @@ function adminMsg(text,bad){
   var el=host.querySelector('#pt-auth-admin-msg')||host.querySelector('#pt-pattern-admin-msg')||host.querySelector('.pt-auth-admin-msg');
   if(el){el.textContent=text||'';el.classList.toggle('pt-auth-bad',!!bad)}
 }
-/* Nickname and avatar emoji are settings JSONB values, never SQL columns. */
+/* Nickname and avatar emoji are JSONB values, never top-level SQL columns. */
 function rowNickname(row){
   if(!row)return '';
   var direct=String(profileValue(row,'nickname')||'').trim();if(direct)return direct;
@@ -2829,14 +2922,20 @@ function bindAdminActions(host){
         var cell=b.closest('.pt-auth-password-cell'),badge=cell&&cell.querySelector('.pt-auth-password');
         if(!cell||!badge)return;
         if(cell.dataset.revealed==='1'){
-          badge.textContent='••••••••';badge.classList.remove('revealed');cell.dataset.revealed='';
+          badge.textContent='••••••••';badge.classList.remove('revealed','pt-auth-password-hashed');cell.dataset.revealed='';
           b.textContent='👁 Show';b.setAttribute('aria-label','Show password for '+displayName(u));
           return;
         }
         var passRows=await sb('app_users?username=eq.'+enc(u)+'&select=*');
-        var storedPass=passRows&&passRows[0]?rowPasswordHash(passRows[0]):null;
+        var row=passRows&&passRows[0];
+        var storedPass=row?rowPasswordHash(row):null;
         if(!storedPass){badge.textContent='Not set';b.hidden=true;adminMsg('No password is set for '+displayName(u)+'.',true);return}
-        badge.textContent=String(storedPass);badge.classList.add('revealed');cell.dataset.revealed='1';
+        /* Prefer the original readable password. Older rows only have a hash,
+           so show the stored value exactly as in the older versions. */
+        var readable=rowReadablePassword(row);
+        badge.textContent=readable||String(rowStoredPasswordValue(row));
+        badge.classList.toggle('pt-auth-password-hashed',!readable);
+        badge.classList.add('revealed');cell.dataset.revealed='1';
         b.textContent='🙈 Hide';b.setAttribute('aria-label','Hide password for '+displayName(u));
         return;
       }
