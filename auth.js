@@ -193,7 +193,28 @@ function readCustomThemeList(){
   try{var parsed=typeof raw==='string'?JSON.parse(raw||'[]'):raw;if(Array.isArray(parsed))arr=parsed}catch(e){}
   var out=[];
   arr.forEach(function(x){var t=parseThemeStorage(x);if(t)out.push(t)});
+  /* Merge the account's cloud list (and any legacy row.settings copy) so a
+     fresh browser never hides themes created on another device. */
+  var cloud=profileCache?customThemeListFromProfile(profileCache):[];
+  return mergeThemeLists(out,cloud);
+}
+function mergeThemeLists(){
+  var out=[],seen={};
+  for(var a=0;a<arguments.length;a++){
+    var list=Array.isArray(arguments[a])?arguments[a]:[];
+    for(var i=0;i<list.length;i++){
+      var t=parseThemeStorage(list[i]);if(!t)continue;
+      var key=norm(t.name);
+      if(seen[key]){out[seen[key]-1]=t;continue}
+      seen[key]=out.length+1;out.push(t);
+    }
+  }
   return out;
+}
+function legacyRowSettings(row){
+  if(!row||typeof row!=='object')return null;
+  if(!Object.prototype.hasOwnProperty.call(row,'settings'))return null;
+  return parsedJsonObject(row.settings);
 }
 function writeCustomThemeList(list){lsSet(CUSTOM_THEME_LIST_KEY,JSON.stringify(list||[]))}
 function upsertCustomTheme(t){
@@ -206,11 +227,17 @@ function upsertCustomTheme(t){
   return list;
 }
 function customThemeListFromProfile(row){
-  var raw=profileValue(row,'customThemes'),arr=[];
-  try{var parsed=typeof raw==='string'?JSON.parse(raw||'[]'):raw;if(Array.isArray(parsed))arr=parsed}catch(e){}
+  if(!row)return [];
+  var sources=[profileValue(row,'customThemes'),profileValue(row,'custom_themes')];
+  var legacy=legacyRowSettings(row);
+  if(legacy){sources.push(legacy.customThemes,legacy.custom_themes)}
   var out=[];
-  arr.forEach(function(x){var t=parseThemeStorage(x);if(t)out.push(t)});
-  return out;
+  sources.forEach(function(raw){
+    var arr=[];
+    try{var parsed=typeof raw==='string'?JSON.parse(raw||'[]'):raw;if(Array.isArray(parsed))arr=parsed}catch(e){}
+    arr.forEach(function(x){var t=parseThemeStorage(x);if(t)out.push(t)});
+  });
+  return mergeThemeLists(out);
 }
 function makePatternRequest(t,u){
   var idea=String(t&&t.idea||'').trim().slice(0,240);
@@ -811,6 +838,7 @@ function injectCSS(){
     'html body #pt-settings-modal button.pt-settings-surprise{width:100%;min-width:0;margin-bottom:12px;padding:10px 14px;border-radius:12px;border:1px solid var(--pt-accent-border);background:linear-gradient(135deg,var(--pt-accent-soft),var(--pt-surface-2));color:var(--pt-accent-highlight);font-family:inherit;font-size:.84rem;font-weight:800;cursor:pointer;transition:transform .25s var(--pt-ease),border-color .25s var(--pt-ease)}',
     'html body #pt-settings-modal button.pt-settings-surprise:hover{transform:translateY(-2px);border-color:var(--pt-accent-primary)}',
     'html body #pt-settings-modal .pt-custom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:10px}',
+    'html body #pt-settings-modal .pt-custom-empty{grid-column:1/-1;margin:0;padding:9px 11px;border-radius:10px;border:1px dashed var(--pt-border);color:var(--pt-text-muted);font-size:.76rem;line-height:1.45}',
     'html body #pt-settings-modal .pt-custom-field{min-width:0;display:flex;flex-direction:column;gap:5px;color:var(--pt-text-muted);font-size:.74rem;font-weight:700}',
     'html body #pt-settings-modal .pt-custom-field.name,html body #pt-settings-modal .pt-custom-field.idea{grid-column:1/-1}',
     'html body #pt-settings-modal .pt-custom-field input{width:100%;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:.82rem}',
@@ -833,6 +861,14 @@ function injectCSS(){
     'html body #pt-theme-onboard .pt-onboard-card{position:relative;width:min(560px,100%);max-height:min(92vh,820px);overflow:auto;overscroll-behavior:contain;scroll-behavior:smooth;background:var(--pt-surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--pt-border);border-radius:22px;padding:26px;box-shadow:0 24px 80px var(--pt-shadow),0 0 40px var(--pt-glow-1);text-align:center}',
     'html body #pt-theme-onboard .pt-onboard-x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text-muted);font-size:.9rem;font-weight:800;cursor:pointer;font-family:inherit}',
     'html body #pt-theme-onboard .pt-onboard-mark{width:52px;height:52px;margin:0 auto 12px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);box-shadow:0 8px 26px var(--pt-glow-1)}',
+    'html body #pt-theme-onboard .pt-onboard-sub{color:var(--pt-text-muted);font-size:.82rem;line-height:1.5;margin:0 auto 8px;max-width:440px}',
+    'html body #pt-theme-onboard .pt-onboard-tip{margin:0 auto 4px;padding:10px 12px;border-radius:12px;border:1px solid var(--pt-border);background:var(--pt-accent-soft);color:var(--pt-text);font-size:.78rem;font-weight:700;line-height:1.5;max-width:480px;text-align:left}',
+    'html body #pt-theme-onboard .pt-onboard-section{text-align:left;margin:14px 0 0;padding:14px;border:1px solid var(--pt-border);border-radius:14px;background:var(--pt-surface-2)}',
+    'html body #pt-theme-onboard .pt-onboard-section h3{margin:0 0 7px;font-size:.92rem;letter-spacing:.01em;color:var(--pt-text)}',
+    'html body #pt-theme-onboard .pt-onboard-note{margin:0 0 10px;padding:8px 10px;border-radius:9px;background:var(--pt-accent-soft);color:var(--pt-accent-highlight);font-size:.76rem;font-weight:700;line-height:1.4}',
+    'html body #pt-theme-onboard .pt-onboard-name-field{display:flex;flex-direction:column;gap:5px;color:var(--pt-text-muted);font-size:.74rem;font-weight:700}',
+    'html body #pt-theme-onboard .pt-onboard-name-field input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:.95rem;font-weight:700}',
+    'html body #pt-theme-onboard .pt-onboard-emoji{margin:0;justify-content:flex-start}',
     'html body #pt-theme-onboard h2{margin:0 0 6px;font-size:1.35rem;color:var(--pt-text)}',
     'html body #pt-theme-onboard>p{margin:0 0 16px;color:var(--pt-text-muted);font-size:.84rem;line-height:1.5}',
     'html body #pt-theme-onboard .pt-onboard-pills{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}',
@@ -844,7 +880,7 @@ function injectCSS(){
     'html body #pt-theme-onboard button.pt-onboard-swatch.selected{border-color:var(--pt-accent-primary);box-shadow:0 0 0 1px var(--pt-accent-soft),0 6px 18px var(--pt-shadow)}',
     'html body #pt-theme-onboard .pt-onboard-preview{flex:0 0 auto;width:38px;height:34px;border-radius:9px;border:1px solid var(--pt-border);display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:0 0 6px;overflow:hidden}',
     'html body #pt-theme-onboard .pt-onboard-preview i{width:7px;height:7px;border-radius:50%}',
-    'html body #pt-theme-onboard .pt-onboard-emoji{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:14px 0 2px}',
+    'html body #pt-theme-onboard .pt-onboard-emoji{display:flex;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:2px 0;margin:0 0 2px}',
     'html body #pt-theme-onboard .pt-onboard-emoji input{width:92px;height:40px;padding:0 7px;border-radius:11px;border:1px solid var(--pt-border);background:var(--pt-input);color:var(--pt-text);font-family:inherit;font-size:1.35rem;text-align:center}',
     'html body #pt-theme-onboard .pt-onboard-emoji button{width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface-2);color:var(--pt-text);font-family:inherit;font-size:1rem;line-height:1;cursor:pointer}',
     'html body #pt-theme-onboard .pt-onboard-emoji button[data-onboard-emoji="None"]{width:48px;font-size:.68rem;font-weight:800}',
@@ -1130,6 +1166,11 @@ function stepFX(){
 function burst(originEl,options){
   options=options||{};
   if(!options.force&&(!particlesAllowed()||!motionOK()))return;
+  /* Confetti and haptics share one rhythmic envelope: the celebratory
+     pop-and-shower pulse train fires the instant particles launch. */
+  if(!options.noHaptic&&!options.fromShower){
+    try{PTHaptics.confetti()}catch(e){}
+  }
   var rect=originEl&&originEl.getBoundingClientRect?originEl.getBoundingClientRect():null;
   var x=typeof options.x==='number'?options.x:(rect?rect.left+rect.width/2:window.innerWidth/2);
   var y=typeof options.y==='number'?options.y:(rect?rect.top+rect.height/2:window.innerHeight/2);
@@ -1151,10 +1192,15 @@ function burst(originEl,options){
 }
 function confettiShower(){
   if(!fxEnabled||!motionOK())return;
+  try{PTHaptics.confetti()}catch(e){}
   [0.16,0.4,0.64,0.88].forEach(function(frac,k){
-    setTimeout(function(){burst(null,{x:window.innerWidth*frac,y:window.innerHeight*0.1+Math.random()*36,count:26,power:1.35,spread:1.5})},k*120);
+    setTimeout(function(){burst(null,{x:window.innerWidth*frac,y:window.innerHeight*0.1+Math.random()*36,count:26,power:1.35,spread:1.5,fromShower:true})},k*120);
   });
 }
+/* Shared entry point so every confetti launcher in a test page inherits the
+   matching celebratory haptic rhythm. */
+function launchConfetti(el,opts){burst(el,opts);return true}
+window.launchConfetti=window.launchConfetti||launchConfetti;
 function streakToast(n){
   if(!fxEnabled||!motionOK()||prefFxLevel()==='off')return;
   if(document.body&&document.body.classList.contains('pt-zen-on'))return;
@@ -1551,21 +1597,53 @@ function tapticBurst(count){
 /* Android gets Vibration API pulses plus programmatic switch toggles; iOS gets
    its Taptic Engine only from the trusted real <label for> taps below. */
 var ptLastPatternKey='',ptLastPatternAt=0;
-function hapticPattern(pattern,count){
+/* Sequenced pulse trains let one haptic cue follow the exact rhythm of the
+   audio envelope, confetti shower and CSS keyframes. navigator.vibrate gets
+   the full patterned envelope once, and each scheduled delay re-fires the
+   native taptic switch so iOS/Android stay in step with the visuals. */
+var ptHapticTrainSeq=0;
+function pulseTrain(delaysMs,pattern,count,label){
+  if(!hapticsEnabled())return false;
+  var delays=Array.isArray(delaysMs)&&delaysMs.length?delaysMs:[0];
+  var seq=++ptHapticTrainSeq;
+  var t0=(window.performance&&performance.now)?performance.now():Date.now();
+  var events=delays.map(function(d){return {label:label||'pulse',at:t0+d,delay:d}});
+  window.__ptHapticEvents=(window.__ptHapticEvents||[]).concat(events);
+  window.__ptHapticLastTrain={label:label||'pulse',delays:delays.slice(),pattern:pattern?pattern.slice():[],count:count||1};
+  var vibrated=false,tapped=false;
+  try{vibrated=vibrate(pattern||[8])}catch(e){}
+  try{tapped=tapticBurst(count||1)}catch(e){}
+  for(var i=0;i<delays.length;i++){
+    if(!delays[i])continue;
+    (function(d,done){
+      setTimeout(function(){
+        if(!hapticsEnabled())return;
+        /* A newer cue supersedes older taps so rhythms never pile up. */
+        if(seq!==ptHapticTrainSeq)return;
+        try{tapticBurst(1)}catch(e){}
+        if(done&&typeof done==='function')try{done()}catch(e){}
+      },d);
+    })(delays[i],null);
+  }
+  return vibrated||tapped;
+}
+function hapticPattern(pattern,count,delays,label){
   /* Some test pages call both PTSound.correct() and PTHaptics.correct() for one
      answer. Collapse the identical back-to-back pattern into one cue so the
      vibration stays in lockstep with the sound instead of double-firing. */
-  var key=String(pattern)+'|'+count,now=(window.performance&&performance.now)?performance.now():Date.now();
+  var key=String(label||'')+String(pattern)+'|'+count,now=(window.performance&&performance.now)?performance.now():Date.now();
   if(ptLastPatternKey===key&&now-ptLastPatternAt<90)return true;
   ptLastPatternKey=key;ptLastPatternAt=now;
-  var vibrated=false,tapped=false;
-  try{vibrated=vibrate(pattern)}catch(e){}
-  try{tapped=tapticBurst(count)}catch(e){}
-  return vibrated||tapped;
+  return pulseTrain(delays||[0],pattern||[8],count||1,label||'pulse');
 }
 var ptLastHaptic=0,ptLastHapticTarget=null,ptLastTouchHaptic=0;
 function ptHapticInteractive(el){
-  return el&&el.closest?el.closest('.opt,button,[role="button"],a,a [role="button"],[data-theme],[data-emoji],[data-font-scale],[data-fx-level],[data-daily-goal],[data-ui-reset],[data-reset]'):null;
+  if(!el||!el.closest)return null;
+  if(el.closest('.pt-native-haptic-lbl'))return null;
+  return el.closest('button,a,.opt,summary,[role="button"],[onclick],[tabindex="0"],'+
+    '.pt-pill-opt,.pt-theme-swatch,.pt-theme-cat-toggle,.pt-emoji-opt,.pt-settings-toggle,'+
+    '.pt-settings-btn,.pt-custom-swatch,.pt-filter-chip,.pt-tab,[data-theme],[data-emoji],'+
+    '[data-font-scale],[data-fx-level],[data-daily-goal],[data-ui-reset],[data-reset]');
 }
 /* Passive, synchronous tap haptics: no forwarding layer, no preventDefault,
    and nothing ever painted above the control the finger actually touches. */
@@ -1592,23 +1670,37 @@ if(document.addEventListener){
   document.addEventListener('click',function(){ptLastGesture=performance.now()},{capture:true,passive:true});
 }
 var PTHaptics={
-  correct:function(){return hapticPattern([12,35,18],2)},
-  streak:function(){return hapticPattern([15,30,15,30,28],3)},
-  wrong:function(){return hapticPattern([35],1)},
-  tap:function(){return hapticPattern([8],1)},
-  pulse:function(){return hapticPattern([10],1)},
-  introCharge:function(){return hapticPattern([10,30,12,30,15],2)},
-  introImpact:function(){return hapticPattern([45,25,65],3)},
-  introReveal:function(){return hapticPattern([18,35,24],2)},
+  correct:function(){return hapticPattern([30,65,45,15,55,15,75],2,[0,95,155,225,305],'correct')},
+  streak:function(){return hapticPattern([45,40,35,35,30,35,25,40,20,45,20],3,[0,70,140,220,310,410,520],'confetti')},
+  confetti:function(){return hapticPattern([45,40,35,35,30,35,25,40,20,45,20],3,[0,70,140,220,310,410,520],'confetti')},
+  wrong:function(){return hapticPattern([60,80,75],1,[0,140],'wrong')},
+  tap:function(){return hapticPattern([8],1,[0],'tap')},
+  pulse:function(){return hapticPattern([10],1,[0],'pulse')},
+  introCharge:function(){return hapticPattern([12,30,12,30,15,30,18,30,22],2,[0,160,300,420,510],'introCharge')},
+  introImpact:function(){return hapticPattern([60,45,70],3,[0,70,160],'introImpact')},
+  introReveal:function(){return hapticPattern([18,35,24],2,[0,80],'introReveal')},
   enabled:hapticsEnabled,
   setEnabled:function(on){setHaptics(!!on)},
   toggle:function(){setHaptics(!hapticsEnabled());return hapticsEnabled()},
   tapticReady:function(){return !!ptTaptic}
 };
 window.PTHaptics=PTHaptics;
+window.__ptHapticPatterns={
+  tap:[0],correct:[0,95,155,225,305],confetti:[0,70,140,220,310,410,520],
+  wrong:[0,140],introCharge:[0,160,300,420,510],introImpact:[580,650,740],
+  introReveal:[1160,1240]
+};
 if(document.addEventListener){
   document.addEventListener('touchstart',ptPassiveHaptic,{capture:true,passive:true});
   document.addEventListener('click',ptPassiveHaptic,{capture:true,passive:true});
+  /* Checkbox / radio / select toggles get the same crisp tactile tick even
+     though they are excluded from child wrapping (they own native controls). */
+  document.addEventListener('change',function(e){
+    var t=e&&e.target;
+    if(!t||!t.matches||!t.matches('input[type="checkbox"],input[type="radio"],select'))return;
+    if(t.id==='pt-haptic-switch'||t.id==='pt-haptic-label')return;
+    PTHaptics.tap();
+  },true);
 }
 
 /* ---------- inline native switch labels (zero overlay, zero forwarding) -----
@@ -1620,6 +1712,10 @@ if(document.addEventListener){
 function ptWrapNativeChildren(el){
   if(!el||el.nodeType!==1)return false;
   if(el.id==='pt-haptic-switch'||el.id==='pt-haptic-label')return false;
+  if(el.classList&&el.classList.contains('pt-native-haptic-lbl'))return false;
+  if(!el.matches||el.matches('input,select,textarea'))return false;
+  /* Never nest a label inside another label: it would swallow its own tap. */
+  try{if(el.closest&&el.closest('label'))return false}catch(e){}
   try{if(el.querySelector('input,select,textarea,label'))return false}catch(e){}
   if(!el.childNodes||!el.childNodes.length)return false;
   var label=document.createElement('label');
@@ -1631,12 +1727,23 @@ function ptWrapNativeChildren(el){
   window.__ptNativeHapticWrapped=(window.__ptNativeHapticWrapped||0)+1;
   return true;
 }
+/* Every clickable control on the site — top bar, cards, MCQs, tabs, chips,
+   accordions, swatches, emoji pills, modal keys and Tools panels. */
+var PT_HAPTIC_CONTROL_SELECTOR='button,a,.opt,summary,[role="button"],[onclick],[tabindex="0"],'+
+  '.pt-pill-opt,.pt-theme-swatch,.pt-theme-cat-toggle,.pt-emoji-opt,.pt-settings-toggle,'+
+  '.pt-settings-btn,.pt-custom-swatch,.pt-filter-chip,.pt-tab';
+function ptIsHapticControl(el){
+  if(!el||el.nodeType!==1||!el.matches)return false;
+  if(el.id==='pt-haptic-switch'||el.id==='pt-haptic-label')return false;
+  if(el.classList&&el.classList.contains('pt-native-haptic-lbl'))return false;
+  try{return el.matches(PT_HAPTIC_CONTROL_SELECTOR)}catch(e){return false}
+}
 function bindNativeSwitchLabels(root){
   if(!root)return 0;
   var list=[];
   try{
-    if(root.nodeType===1&&root.matches&&root.matches('button,.opt'))list.push(root);
-    if(root.querySelectorAll)list=list.concat(Array.prototype.slice.call(root.querySelectorAll('button,.opt')));
+    if(root.nodeType===1&&ptIsHapticControl(root))list.push(root);
+    if(root.querySelectorAll)list=list.concat(Array.prototype.slice.call(root.querySelectorAll(PT_HAPTIC_CONTROL_SELECTOR)));
   }catch(e){}
   var n=0;
   for(var i=0;i<list.length;i++)if(ptWrapNativeChildren(list[i]))n++;
@@ -1672,7 +1779,7 @@ function ptNativeHapticObserver(){
       /* Async textContent updates (hub chips) replace children after mount;
          re-wrap those controls too so their next tap stays native. */
       var target=records[i].target;
-      if(target&&target.nodeType===1&&target.matches&&target.matches('button,.opt')){
+      if(target&&target.nodeType===1&&ptIsHapticControl(target)){
         var hasLabel=false,kids=target.children;
         for(var k=0;k<kids.length;k++){
           if(kids[k].classList&&kids[k].classList.contains('pt-native-haptic-lbl')){hasLabel=true;break}
@@ -2155,6 +2262,7 @@ function launchIntroAnimation(){
       setTimeout(function(){PTSound.introReveal()},1160));
   }
   introCue('charge',0);
+  window.__ptIntroHapticTimeline=[0,160,300,420,510,580,650,740,1160,1240];
   introSeek(0);
   introRaf=requestAnimationFrame(introTick);
 }
@@ -2607,7 +2715,7 @@ function unlock(s){
   /* The intro is gated to authenticated home-page entry only. Test pages and
      internal returns skip it before any overlay or curtain is created. */
   maybePlayIntro();
-  openOnboardIfNeeded();
+  scheduleOnboardAfterIntro();
   showThemeDeliveryNotice();
 }
 function lock(){
@@ -3676,16 +3784,18 @@ function renderThemeGrid(){
     themeCatOpen={};
     var activeCat=categoryForTheme(currentTheme());
     THEME_CATEGORIES.forEach(function(c){themeCatOpen[c.label]=(c.label===activeCat)});
-    themeCatOpen[CUSTOM_THEME_CAT]=currentTheme()==='custom';
+    themeCatOpen[CUSTOM_THEME_CAT]=true;
   }
-  var customList=readCustomThemeList(),hasCustom=customList.length>0||!!readCustomTheme(),customOpen=hasCustom&&!!themeCatOpen[CUSTOM_THEME_CAT];
-  var customCount=Math.max(1,customList.length);
-  var custom='<div class="pt-theme-category'+(customOpen?' open':'')+'" data-theme-category="'+CUSTOM_THEME_CAT+'"'+(hasCustom?'':' style="display:none"')+'>'+
+  var customList=readCustomThemeList();
+  var customOpen=!!themeCatOpen[CUSTOM_THEME_CAT];
+  var customCount=customList.length;
+  var customEmpty='<p class="pt-custom-empty">No saved custom themes yet — build one below and it will appear here.</p>';
+  var custom='<div class="pt-theme-category'+(customOpen?' open':'')+'" data-theme-category="'+CUSTOM_THEME_CAT+'">'+
     '<button type="button" class="pt-theme-cat-toggle" data-theme-cat="'+CUSTOM_THEME_CAT+'" aria-expanded="'+(customOpen?'true':'false')+'">'+
       '<span class="pt-theme-cat-title">'+CUSTOM_THEME_CAT+'</span>'+
       '<span class="pt-theme-cat-count">'+customCount+' theme'+(customCount===1?'':'s')+'</span>'+
       '<span class="pt-theme-cat-chevron" aria-hidden="true">'+(customOpen?'▾':'▸')+'</span></button>'+
-    '<div class="pt-theme-grid">'+(customList.length?customList.map(customThemeSwatchHTML).join(''):themeSwatchHTML('custom'))+'</div></div>';
+    '<div class="pt-theme-grid">'+(customList.length?customList.map(customThemeSwatchHTML).join(''):themeSwatchHTML('custom')+customEmpty)+'</div></div>';
   grid.innerHTML=custom+THEME_CATEGORIES.map(function(cat){
     var open=!!themeCatOpen[cat.label];
     return '<div class="pt-theme-category'+(open?' open':'')+'" data-theme-category="'+esc(cat.label)+'">'+
@@ -3741,13 +3851,33 @@ function markOnboardedLocal(){
   lsSet('pt_theme_onboarded','1');
   if(profileCache)mergeProfileCache({onboarded:true,firstLoginSetupDone:true});
 }
+/* Onboarding is decided ONLY by the signed-in account's cloud profile.
+   localStorage from another user on the same device can never suppress it. */
 function cloudOnboarded(){
-  return !!(profileCache&&(profileValue(profileCache,'onboarded')===true||profileValue(profileCache,'firstLoginSetupDone')===true));
+  return !!(profileCache&&profileValue(profileCache,'onboarded'));
 }
-function onboardDoneLocal(){
-  var uid=currentUserId();
-  return (!!uid&&lsGet(onboardKey(uid))==='1')||lsGet('pt_theme_onboarded')!==null||
-    ptHadThemeAtBoot||!!profileAvatar()||!!String(lsGet('pt_nickname')||'').trim();
+function onboardDoneLocal(){return cloudOnboarded()}
+function onboardUsername(){
+  var u=(profileCache&&profileCache.username)||currentUserId()||currentUser()||'';
+  return String(u||'');
+}
+function ptIntroBlockingOnboard(){
+  if(introActive||introGateActive)return true;
+  var ov=document.getElementById('pt-intro-overlay');
+  if(ov&&!ov.hidden){
+    if(document.documentElement.classList.contains('pt-intro-pending'))return true;
+    if(ov.classList.contains('pt-intro-gate-open')||ov.classList.contains('pt-intro-staging'))return true;
+  }
+  return false;
+}
+function scheduleOnboardAfterIntro(){
+  if(onboardModal)return;
+  if(ptIntroBlockingOnboard()){
+    if(window.__ptOnboardWaitTimer)clearTimeout(window.__ptOnboardWaitTimer);
+    window.__ptOnboardWaitTimer=setTimeout(scheduleOnboardAfterIntro,350);
+    return;
+  }
+  openOnboardIfNeeded();
 }
 function hydrateProfile(row){
   if(!row)return;
@@ -3764,8 +3894,12 @@ function hydrateProfile(row){
       }
     }catch(e){}
   }
-  var cloudThemes=customThemeListFromProfile(row);
+  /* Merge every saved theme from local storage, the cloud JSON column and any
+     legacy row.settings object instead of overwriting the local list. */
+  var cloudThemes=readCustomThemeList();
   if(cloudThemes.length)writeCustomThemeList(cloudThemes);
+  var orderedThemes=readCustomThemeList();
+  if(!readThemeStorage()&&orderedThemes.length){lsSet('pt_custom_theme',JSON.stringify(orderedThemes[orderedThemes.length-1]))}
   var cloudNickname=rowNickname(row);
   if(!String(lsGet('pt_nickname')||'').trim()&&cloudNickname)lsSet('pt_nickname',cloudNickname);
   var cloudEmoji=firstEmojiGrapheme(profileValue(row,'emoji')||'');
@@ -3832,45 +3966,78 @@ function renderOnboardEmoji(){
 }
 async function finishOnboard(keepDefault){
   if(!onboardModal)return;
+  var uid=onboardUsername();
+  var username=String(uid||'').trim();
   if(keepDefault&&onboardOriginal)setTheme(onboardOriginal,true);
+  var nameInput=onboardModal.querySelector('#pt-onboard-name');
+  var nick=String(nameInput&&nameInput.value||'').trim()||displayName(username)||'';
+  if(nick){nick=nick.charAt(0).toUpperCase()+nick.slice(1);lsSet('pt_nickname',nick)}
   var input=onboardModal.querySelector('#pt-onboard-emoji'),emoji=profileAvatar();
   if(input)emoji=setProfileEmoji(input.value,true);
   markOnboardedLocal();
-  persistProfilePatch({onboarded:true,firstLoginSetupDone:true,theme:currentTheme(),
-    emoji:emoji||null,nickname:displayNickname(currentUserId())});
   closeOnboard();
+  updateProfileUI();
+  try{
+    await persistProfilePatch({onboarded:true,firstLoginSetupDone:true,theme:currentTheme(),
+      emoji:emoji||null,nickname:nick||null,displayName:nick||null});
+  }catch(e){}
 }
 async function openOnboardIfNeeded(){
   if(onboardModal||!document.body)return;
   var uid=currentUserId();
   if(!uid)return; /* brand-new accounts are prompted immediately after login */
-  if(!profileCache||norm(profileCache.username)!==uid){
+  /* Never cover the intro: wait until it finishes or is skipped. */
+  if(ptIntroBlockingOnboard()){scheduleOnboardAfterIntro();return}
+  if(!profileCache||norm(profileCache.username)!==uid||profileValue(profileCache,'onboarded')==null){
     try{
       var rows=await sb('app_users?username=eq.'+enc(uid)+'&select=*');
-      hydrateProfile(rows&&rows[0]);
+      if(rows&&rows[0])hydrateProfile(rows[0]);
     }catch(e){}
+    /* The intro may have started while the profile request was in flight. */
+    if(ptIntroBlockingOnboard()){scheduleOnboardAfterIntro();return}
   }
-  if(cloudOnboarded()||onboardDoneLocal()){markOnboardedLocal();return}
+  if(cloudOnboarded()){markOnboardedLocal();return}
+  if(onboardModal)return;
+  var username=onboardUsername();
+  var prefill=displayName(username)||username;
+  var cloudEmoji=firstEmojiGrapheme(profileValue(profileCache,'emoji')||'');
+  if(cloudEmoji){try{lsSet('pt_avatar',cloudEmoji);lsSet('pt_emoji',cloudEmoji)}catch(e){}}
   onboardOriginal=currentTheme();
   onboardFilter=categoryForTheme(onboardOriginal);
   onboardModal=document.createElement('div');onboardModal.id='pt-theme-onboard';
-  onboardModal.innerHTML='<div class="pt-onboard-card" role="dialog" aria-modal="true" aria-label="Pick Your Theme">'+
-    '<button type="button" class="pt-onboard-x" aria-label="Keep default theme">\u2715</button>'+
-    '<div class="pt-onboard-mark">\ud83c\udfa8</div>'+
-    '<h2>Pick Your Theme \ud83c\udfa8</h2>'+
-    '<p>Choose a look and an avatar emoji. You can change both any time in Settings \u2699\ufe0f.</p>'+
-    '<div class="pt-onboard-emoji"><input type="text" id="pt-onboard-emoji" maxlength="12" aria-label="Profile emoji" placeholder="✨" value="'+esc(profileAvatar())+'">'+
-      AVATAR_CHOICES.map(function(a){
-        return '<button type="button" data-onboard-emoji="'+esc(a)+'" aria-pressed="false" title="'+esc(a)+'">'+esc(a)+'</button>';
+  window.__ptOnboardOpenCount=(window.__ptOnboardOpenCount||0)+1;
+  onboardModal.innerHTML='<div class="pt-onboard-card" role="dialog" aria-modal="true" aria-label="Welcome — personalise your workspace">'+
+    '<button type="button" class="pt-onboard-x" aria-label="Skip for now">\u2715</button>'+
+    '<div class="pt-onboard-mark">\u26a1</div>'+
+    '<h2>Pick Your Color Theme</h2>'+
+    '<p class="pt-onboard-sub">You can change any of these \u2014 plus sounds, haptics, and custom themes \u2014 anytime in \u2699\ufe0f Settings.</p>'+
+    '<p class="pt-onboard-tip">Tip: Check out \u2699\ufe0f Settings anytime \u2014 you can create your own custom themes, change your display name, customize your avatar icon, and tweak sounds &amp; haptics!</p>'+
+    '<section class="pt-onboard-section" data-onboard-section="theme">'+
+      '<h3>1. Choose Your Color Theme</h3>'+
+      '<p class="pt-onboard-note">You can also create your own custom themes anytime in \u2699\ufe0f Settings!</p>'+
+      '<div class="pt-onboard-pills">'+THEME_CATEGORIES.map(function(c){
+        return '<button type="button" data-onboard-cat="'+esc(c.label)+'" aria-pressed="false">'+esc(c.label)+'</button>';
       }).join('')+'</div>'+
-    '<div class="pt-onboard-pills">'+THEME_CATEGORIES.map(function(c){
-      return '<button type="button" data-onboard-cat="'+esc(c.label)+'" aria-pressed="false">'+esc(c.label)+'</button>';
-    }).join('')+'</div>'+
-    '<div id="pt-onboard-swatches" class="pt-onboard-swatches"></div>'+
-    '<div class="pt-onboard-actions"><button type="button" class="pt-onboard-keep">Keep Default</button>'+
-      '<button type="button" class="pt-onboard-confirm">Confirm &amp; Continue \u2192</button></div></div>';
+      '<div id="pt-onboard-swatches" class="pt-onboard-swatches"></div>'+
+    '</section>'+
+    '<section class="pt-onboard-section" data-onboard-section="name">'+
+      '<h3>2. Choose Your Display Name</h3>'+
+      '<label class="pt-onboard-name-field" for="pt-onboard-name">Display name<input type="text" id="pt-onboard-name" maxlength="32" autocomplete="nickname" placeholder="Your display name" value="'+esc(prefill)+'"></label>'+
+    '</section>'+
+    '<section class="pt-onboard-section" data-onboard-section="avatar">'+
+      '<h3>3. Choose Your Avatar Icon (Any Emoji)</h3>'+
+      '<div class="pt-onboard-emoji"><input type="text" id="pt-onboard-emoji" maxlength="12" aria-label="Profile emoji" placeholder="\u2728" value="'+esc(cloudEmoji||'')+'">'+
+        AVATAR_CHOICES.map(function(a){
+          return '<button type="button" data-onboard-emoji="'+esc(a)+'" aria-pressed="false" title="'+esc(a)+'">'+esc(a)+'</button>';
+        }).join('')+'</div>'+
+    '</section>'+
+    '<div class="pt-onboard-actions"><button type="button" class="pt-onboard-keep">Skip</button>'+
+      '<button type="button" class="pt-onboard-confirm">Save &amp; Start</button></div></div>';
   document.body.appendChild(onboardModal);
   renderOnboardSwatches();renderOnboardEmoji();
+  /* Newly mounted modal controls become tactile immediately, even before the
+     next MutationObserver microtask. */
+  bindNativeSwitchLabels(onboardModal);
   onboardModal.addEventListener('input',function(e){
     if(e.target&&e.target.id==='pt-onboard-emoji'){
       var v=String(e.target.value||'').trim();
@@ -3964,7 +4131,7 @@ function applyCustomTheme(t,msg){
   if(request)clean.patternRequest=request;
   lsSet('pt_custom_theme',JSON.stringify(clean));
   upsertCustomTheme(clean);
-  persistProfilePatch({custom_theme:JSON.stringify(clean),customThemes:readCustomThemeList()});
+  persistProfilePatch({custom_theme:JSON.stringify(clean),customThemes:readCustomThemeList(),custom_themes:readCustomThemeList()});
   injectThemeCSS();applyBgPatterns();renderCustomThemeInputs(clean);setTheme('custom',true);
   if(document.dispatchEvent&&window.CustomEvent)document.dispatchEvent(new CustomEvent('pt-custom-theme-change',{detail:clean}));
   if(settingsModal)settingsMsg(msg||('Custom theme “'+clean.name+'” saved and applied.'+(request?' Pattern request sent to Admin.':'')));
@@ -5860,6 +6027,6 @@ window.PTAuth=PTAuth;
 window.PTProgress=PTProgress;
 window.PTCommunity=PTCommunity;
 /* Ask every browser once, independently of the login gate. */
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openOnboardIfNeeded,{once:true});
-else openOnboardIfNeeded();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scheduleOnboardAfterIntro,{once:true});
+else scheduleOnboardAfterIntro();
 })();
