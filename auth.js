@@ -402,6 +402,45 @@ function profileValue(row,key){
   var s=profileSettings(row);
   return Object.prototype.hasOwnProperty.call(s,key)?s[key]:legacyProfileValue(row,key);
 }
+/* app_users in production only has username/password/role/created_at (no JSON
+   column), so profile settings would otherwise be lost on every login. Store the
+   same JSON shape in the existing user_progress table under a reserved test_id:
+   additive, per-account, cross-device, and invisible to the test cards. */
+var PROFILE_SIDECAR_TEST_ID='__pt_profile__',profileSidecarCache=null,profileSidecarUser='';
+var PROFILE_NON_SETTING_KEYS={id:1,created_at:1,updated_at:1,username:1,role:1,
+  email:1,password:1,pass:1,password_hash:1,settings:1,progress:1,data:1,
+  preferences:1,profile:1};
+async function loadProfileSidecar(user){
+  var u=norm(user||'');
+  if(!u)return null;
+  try{
+    var list=await sb('user_progress?username=eq.'+enc(u)+'&test_id=eq.'+enc(PROFILE_SIDECAR_TEST_ID)+'&select=answers');
+    if(list&&list.length){
+      var s=parsedJsonObject(list[0].answers);
+      if(s&&typeof s==='object'&&!Array.isArray(s))return s;
+    }
+  }catch(e){}
+  return null;
+}
+async function persistProfileSidecar(user,settings){
+  var u=norm(user||'');
+  if(!u||!settings)return;
+  await sb('user_progress',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+    body:JSON.stringify({username:u,test_id:PROFILE_SIDECAR_TEST_ID,answers:settings,
+      flags:{},updated_at:new Date().toISOString()})});
+}
+async function hydrateProfileSidecar(row){
+  if(!row||appUsersJsonColumn(row)){profileSidecarCache=null;profileSidecarUser='';return row}
+  var u=norm(row.username||currentUserId());
+  var side=await loadProfileSidecar(u);
+  profileSidecarCache=side||{};
+  profileSidecarUser=u;
+  Object.keys(profileSidecarCache).forEach(function(k){
+    if(PROFILE_NON_SETTING_KEYS[k]||k.indexOf('__pt')===0)return;
+    row[k]=profileSidecarCache[k];
+  });
+  return row;
+}
 function mergeProfileCache(patch,baseRow){
   var u=currentUserId();if(!u||!patch)return null;
   profileCache=baseRow||profileCache||{username:u};
@@ -463,10 +502,24 @@ async function persistProfilePatch(patch){
   var u=currentUserId();if(!u||!patch)return;
   mergeProfileCache(patch);
   /* Only columns present on the fetched row are sent. All display/profile
-     preferences are nested in its JSONB column (progress/data), and rows with
-     no JSON column are left untouched instead of inventing one. */
+     preferences are nested in its JSONB column (progress/data). When the table
+     has no JSON column, the sidecar row below keeps them per account instead. */
   var body=settingsPatchFor(profileCache,{});
-  if(!Object.keys(body).length)return;
+  if(!Object.keys(body).length){
+    /* No JSON column exists on app_users: persist the merged profile in the
+       per-account sidecar row instead of silently dropping the patch. */
+    try{
+      var su=norm(u);
+      if(profileSidecarUser!==su||!profileSidecarCache){
+        var existing=await loadProfileSidecar(su);
+        profileSidecarCache=existing||{};
+        profileSidecarUser=su;
+      }
+      Object.keys(patch).forEach(function(k){profileSidecarCache[k]=patch[k]});
+      await persistProfileSidecar(su,profileSidecarCache);
+    }catch(err){console.warn('[PTAuth] Profile settings sync failed:',(err&&err.message)||err)}
+    return;
+  }
   try{
     await sb('app_users?username=eq.'+enc(u),{
       method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)
@@ -2542,7 +2595,7 @@ async function handleLogin(form){
     saveSession(row.username,row.role);
     /* Hydrate before unlock() starts the intro so cloud Mute Intro Audio is
        already applied to the very first cue. */
-    hydrateProfile(row);
+    await hydrateProfile(row);
     unlock(session);
   }catch(e){
     console.error('[PTAuth] app_users login lookup failed:',(e&&e.message)||e);
@@ -2572,7 +2625,7 @@ async function handleCreate(form){
     /* Seed profileCache from the same select=* row, then use the exact same
        persistProfilePatch path that theme / emoji / intro_sound use, so the
        readable copy lands in the JSON column profileValue() reads. */
-    hydrateProfile(pendingUser);
+    await hydrateProfile(pendingUser);
     await persistProfilePatch({adminViewPassword:String(pw)});
     if(profileCache)pendingUser=profileCache;
     unlock(session);
@@ -2739,7 +2792,7 @@ async function verifySession(s){
     /* A stored session for an account with no password is no longer valid
        (e.g. after Admin reset). boot() will clear it and show the login gate. */
     if(!rowPasswordHash(row))return null;
-    hydrateProfile(row);
+    await hydrateProfile(row);
     return {username:norm(row.username),role:row.role||'student'};
   }catch(e){return s} /* offline: keep the locally stored session */
 }
@@ -3879,8 +3932,12 @@ function scheduleOnboardAfterIntro(){
   }
   openOnboardIfNeeded();
 }
-function hydrateProfile(row){
+async function hydrateProfile(row){
   if(!row)return;
+  /* Merge the cloud sidecar BEFORE publishing the row globally: boot's session
+     check and the onboarding check can hydrate concurrently, and publishing an
+     unmerged row lets the onboarding check see onboarded:null and re-prompt. */
+  await hydrateProfileSidecar(row);
   profileCache=row;
   var cloudTheme=profileValue(row,'theme');
   if(!ptHadThemeAtBoot&&cloudTheme)setTheme(cloudTheme,true);
@@ -3991,7 +4048,7 @@ async function openOnboardIfNeeded(){
   if(!profileCache||norm(profileCache.username)!==uid||profileValue(profileCache,'onboarded')==null){
     try{
       var rows=await sb('app_users?username=eq.'+enc(uid)+'&select=*');
-      if(rows&&rows[0])hydrateProfile(rows[0]);
+      if(rows&&rows[0])await hydrateProfile(rows[0]);
     }catch(e){}
     /* The intro may have started while the profile request was in flight. */
     if(ptIntroBlockingOnboard()){scheduleOnboardAfterIntro();return}
