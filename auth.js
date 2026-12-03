@@ -193,10 +193,22 @@ function readCustomThemeList(){
   try{var parsed=typeof raw==='string'?JSON.parse(raw||'[]'):raw;if(Array.isArray(parsed))arr=parsed}catch(e){}
   var out=[];
   arr.forEach(function(x){var t=parseThemeStorage(x);if(t)out.push(t)});
+  /* Older builds saved only the single applied theme (pt_custom_theme) before
+     the saved-theme list existed. Keep that theme in the list too. */
+  var singular=parseThemeStorage(lsGet('pt_custom_theme'));
+  if(singular)out.push(singular);
   /* Merge the account's cloud list (and any legacy row.settings copy) so a
      fresh browser never hides themes created on another device. */
   var cloud=profileCache?customThemeListFromProfile(profileCache):[];
   return mergeThemeLists(out,cloud);
+}
+/* Push the merged local + cloud list back into localStorage once per page, so
+   the saved-theme list survives even when the cloud row is briefly unavailable
+   and older single-theme saves are promoted into MY CUSTOM THEMES. */
+function syncCustomThemeList(){
+  var list=readCustomThemeList();
+  if(list.length)writeCustomThemeList(list);
+  return list;
 }
 function mergeThemeLists(){
   var out=[],seen={};
@@ -228,9 +240,11 @@ function upsertCustomTheme(t){
 }
 function customThemeListFromProfile(row){
   if(!row)return [];
-  var sources=[profileValue(row,'customThemes'),profileValue(row,'custom_themes')];
+  /* The saved list lives under customThemes/custom_themes. Older builds saved
+     only the applied custom_theme, so include it as a list source as well. */
+  var sources=[profileValue(row,'customThemes'),profileValue(row,'custom_themes'),profileValue(row,'custom_theme')];
   var legacy=legacyRowSettings(row);
-  if(legacy){sources.push(legacy.customThemes,legacy.custom_themes)}
+  if(legacy){sources.push(legacy.customThemes,legacy.custom_themes,legacy.custom_theme)}
   var out=[];
   sources.forEach(function(raw){
     var arr=[];
@@ -484,12 +498,29 @@ function firstEmojiGrapheme(v){
   try{if(!/\p{Extended_Pictographic}/u.test(s))return ''}catch(e){return ''}
   return s;
 }
+function profileScopeKey(base,user){
+  var u=norm(user||currentUserId());
+  return u?base+'__'+u:'';
+}
+/* Nickname and avatar are per-account values. Scoping their local cache by
+   username prevents one account's display name from leaking into another
+   account on the same browser. Cloud values are applied on every login. */
+function profileStoredValue(base,user){
+  var key=profileScopeKey(base,user);
+  return key?String(lsGet(key)||'').trim():'';
+}
+function profileStoreValue(base,value,user){
+  var u=norm(user||currentUserId());
+  var key=u?base+'__'+u:base;
+  lsSet(key,value==null?'':String(value));
+  if(u)lsSet(base,value==null?'':String(value)); /* legacy mirror, never read */
+}
 function displayNickname(user){
-  var custom=String(lsGet('pt_nickname')||'').trim();
+  var custom=profileStoredValue('pt_nickname',user);
   return custom||displayName(user);
 }
-function profileAvatar(){
-  var v=String(lsGet('pt_avatar')||lsGet('pt_emoji')||'').trim();
+function profileAvatar(user){
+  var v=profileStoredValue('pt_avatar',user)||profileStoredValue('pt_emoji',user);
   if(v==='None')return '';
   if(AVATAR_CHOICES.indexOf(v)>=0&&v!=='None')return v;
   return firstEmojiGrapheme(v);
@@ -528,7 +559,7 @@ async function persistProfilePatch(patch){
 }
 function setProfileEmoji(v,quiet){
   var emoji=firstEmojiGrapheme(v);
-  lsSet('pt_avatar',emoji);lsSet('pt_emoji',emoji);
+  profileStoreValue('pt_avatar',emoji);profileStoreValue('pt_emoji',emoji);
   profileLabels();updateProfileUI();
   if(!quiet)settingsMsg(emoji?'Avatar set to '+emoji+'.':'Avatar removed.');
   persistProfilePatch({emoji:emoji||null});
@@ -538,7 +569,7 @@ function setProfileEmoji(v,quiet){
 function saveNickname(v){
   v=String(v==null?'':v).trim();
   v=v?v.charAt(0).toUpperCase()+v.slice(1):displayName(currentUser());
-  lsSet('pt_nickname',v);
+  profileStoreValue('pt_nickname',v);
   if(settingsModal){
     var input=settingsModal.querySelector('#pt-profile-nickname');
     if(input)input.value=v;
@@ -577,7 +608,12 @@ function updateProfileUI(){
 }
 function getSession(){var u=norm(lsGet(K_USER)),r=lsGet(K_ROLE);return u&&r?{username:u,role:r}:null}
 function saveSession(u,r){var nu=norm(u);lsSet(K_USER,nu);lsSet(K_ROLE,r||'student');session={username:nu,role:r||'student'}}
-function clearSession(){lsDel(K_USER);lsDel(K_ROLE);session=null}
+function clearSession(){
+  lsDel(K_USER);lsDel(K_ROLE);session=null;
+  /* Identity caches are now per-account. Remove the legacy unscoped mirrors so
+     an older cached build can never show the previous account's nickname. */
+  lsDel('pt_nickname');lsDel('pt_avatar');lsDel('pt_emoji');
+}
 
 /* ---------- theme bootstrap (falls back if a page lacks the head installer) ---------- */
 
@@ -1218,12 +1254,12 @@ function stepFX(){
 }
 function burst(originEl,options){
   options=options||{};
-  if(!options.force&&(!particlesAllowed()||!motionOK()))return;
-  /* Confetti and haptics share one rhythmic envelope: the celebratory
-     pop-and-shower pulse train fires the instant particles launch. */
+  /* Confetti and haptics share one rhythmic envelope: celebratory haptics fire
+     even when visual effects/motion are reduced, as long as Haptics is ON. */
   if(!options.noHaptic&&!options.fromShower){
     try{PTHaptics.confetti()}catch(e){}
   }
+  if(!options.force&&(!particlesAllowed()||!motionOK()))return;
   var rect=originEl&&originEl.getBoundingClientRect?originEl.getBoundingClientRect():null;
   var x=typeof options.x==='number'?options.x:(rect?rect.left+rect.width/2:window.innerWidth/2);
   var y=typeof options.y==='number'?options.y:(rect?rect.top+rect.height/2:window.innerHeight/2);
@@ -1244,8 +1280,8 @@ function burst(originEl,options){
   if(!fxRAF)fxRAF=requestAnimationFrame(stepFX);
 }
 function confettiShower(){
-  if(!fxEnabled||!motionOK())return;
   try{PTHaptics.confetti()}catch(e){}
+  if(!fxEnabled||!motionOK())return;
   [0.16,0.4,0.64,0.88].forEach(function(frac,k){
     setTimeout(function(){burst(null,{x:window.innerWidth*frac,y:window.innerHeight*0.1+Math.random()*36,count:26,power:1.35,spread:1.5,fromShower:true})},k*120);
   });
@@ -1269,11 +1305,15 @@ function streakToast(n){
   setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},2050);
 }
 function streakMilestone(n){
-  if(!fxEnabled||!motionOK())return;
-  window.PTCelebrate.burst(null,{x:window.innerWidth/2,y:window.innerHeight*0.24,
-    count:48,power:1.5,spread:1.7,
-    colors:['#fbbf24','#fde68a','#38bdf8','#34d399','#a78bfa','#f472b6']});
-  streakToast(n);
+  /* Streak milestone is a celebratory confetti/haptic rhythm even when visual
+     effects are off; haptics still respect the Haptics setting itself. */
+  try{PTHaptics.confetti()}catch(e){}
+  if(fxEnabled&&motionOK()){
+    window.PTCelebrate.burst(null,{x:window.innerWidth/2,y:window.innerHeight*0.24,
+      count:48,power:1.5,spread:1.7,
+      colors:['#fbbf24','#fde68a','#38bdf8','#34d399','#a78bfa','#f472b6'],noHaptic:true});
+    streakToast(n);
+  }
 }
 /* Brief expanding emerald ring around the element that was just answered. */
 function sparkle(el){
@@ -1522,27 +1562,103 @@ function playNoise(delay,dur,vol,cutoff){
     src.start(t0);src.stop(t0+dur+0.02);
   }catch(e){}
 }
-/* Every sound cue owns its matching haptic pulse. Audio follows the Sound
-   Effects toggle; haptics follow the separate Haptics toggle, so muting sound
-   never suppresses touch feedback (including on silent iPhones). */
-function soundHaptic(kind){
+/* ---------- one cue table: sound envelope => matching haptic rhythm --------
+   `at` is the millisecond offset of every audible transient in the cue's synth
+   function. The haptic engine fires on those exact offsets, so a two-note
+   "da-ding" is a two-pulse "buz-buzz", a four-note streak is a four-pulse
+   roll, and the long distorted wrong-answer fall gets a heavier, longer buzz.
+   `pattern` is the matching Vibration-API envelope for Android. */
+var PT_CUES={
+  correct:{
+    at:[0,75],
+    pattern:[26,34,30],
+    audio:function(){playTone(523,0,0.085,0.14,'sine');playTone(659,0.075,0.085,0.13,'sine')}
+  },
+  streak:{
+    at:[0,70,140,210],
+    pattern:[35,30,24,22,20,20,32,40],
+    audio:function(){[523,659,784,1046].forEach(function(f,k){playTone(f,k*0.07,0.075,0.145,'sine')})}
+  },
+  wrong:{
+    at:[0,60,140],
+    pattern:[58,54,50,54,62,40],
+    audio:function(){playTone(190,0,0.14,0.11,'triangle',140);playNoise(0.06,0.12,0.05,900)}
+  },
+  flag:{
+    at:[0,35],
+    pattern:[13,18,13],
+    audio:function(){playTone(700,0,0.035,0.10,'sine');playTone(900,0.035,0.035,0.09,'sine')}
+  },
+  pop:{
+    at:[0],
+    pattern:[9],
+    audio:function(){playTone(420,0,0.04,0.10,'sine')}
+  },
+  introCharge:{
+    at:[0,120,240,360,480],
+    pattern:[16,58,13,40,14,40,17,46,22],
+    audio:function(){
+      playTone(90,0,0.58,0.055,'sawtooth',250);
+      playTone(140,0.05,0.5,0.035,'triangle',380);
+      [0.12,0.24,0.36,0.48].forEach(function(d,k){playTone(900+k*180,d,0.028,0.045,'square')});
+    }
+  },
+  introImpact:{
+    at:[0,70,160,300],
+    pattern:[68,34,46,34,58,34,92,44],
+    audio:function(){
+      playNoise(0,0.30,0.16,2200);
+      playTone(78,0,0.34,0.17,'sawtooth',38);
+      playTone(1250,0,0.05,0.10,'square');
+      playTone(2200,0.02,0.035,0.07,'square');
+    }
+  },
+  introReveal:{
+    at:[0,60],
+    pattern:[16,28,18,38],
+    audio:function(){
+      playTone(920,0,0.04,0.09,'square');
+      playTone(1320,0.06,0.04,0.085,'square');
+      playNoise(0.02,0.10,0.05,3200);
+    }
+  }
+};
+function ptCueTimes(name){var c=PT_CUES[name];return c&&c.at?c.at.slice():[0]}
+/* Every PTSound call now goes through this one gate, so no cue can ever play
+   audio without its matching haptic schedule (and close calls collapse to a
+   single cue through hapticPattern's 120ms dedupe). */
+function ptCue(name,opts){
+  var cue=PT_CUES[name];
+  if(!cue)return false;
+  opts=opts||{};
+  if(opts.audio!==false){try{if(cue.audio)cue.audio()}catch(e){}}
   try{
-    if(kind==='correct'&&window.PTHaptics)PTHaptics.correct();
-    else if(kind==='wrong'&&window.PTHaptics)PTHaptics.wrong();
-    else if(kind==='streak'&&window.PTHaptics)PTHaptics.streak();
-    else if(window.PTHaptics)PTHaptics.tap();
+    if(hapticsEnabled()){
+      window.__ptCueLog=(window.__ptCueLog||[]).concat({
+        name:name,
+        at:(window.performance&&performance.now)?performance.now():Date.now(),
+        offsets:(cue.at||[0]).slice(),
+        pattern:(cue.pattern||[8]).slice()
+      });
+      if(window.__ptCueLog.length>200)window.__ptCueLog=window.__ptCueLog.slice(-200);
+    }
   }catch(e){}
-}
-function soundEvent(fn,kind){
-  try{fn()}catch(e){}
-  soundHaptic(kind);
+  /* Mark the moment this cue owned the touch channel. Legacy pages that call
+     PTSound.flag() AND PTHaptics.tap() for one tap must not add a stray second
+     buzz that contradicts the flag rhythm. */
+  ptLastCueHapticAt=(window.performance&&performance.now)?performance.now():Date.now();
+  try{
+    if(PTHaptics&&PTHaptics[name])return PTHaptics[name]();
+    if(PTHaptics&&PTHaptics.tap)return PTHaptics.tap();
+  }catch(e){}
+  return false;
 }
 var PTSound={
-  correct:function(){soundEvent(function(){playTone(523,0,0.085,0.14,'sine');playTone(659,0.075,0.085,0.13,'sine')},'correct')},
-  streak:function(){soundEvent(function(){[523,659,784,1046].forEach(function(f,k){playTone(f,k*0.07,0.075,0.145,'sine')})},'streak')},
-  wrong:function(){soundEvent(function(){playTone(190,0,0.14,0.11,'triangle',140)},'wrong')},
-  flag:function(){soundEvent(function(){playTone(700,0,0.035,0.10,'sine');playTone(900,0.035,0.035,0.09,'sine')},'tap')},
-  pop:function(){soundEvent(function(){playTone(420,0,0.04,0.10,'sine')},'tap')},
+  correct:function(){return ptCue('correct')},
+  streak:function(){return ptCue('streak')},
+  wrong:function(){return ptCue('wrong')},
+  flag:function(){return ptCue('flag')},
+  pop:function(){return ptCue('pop')},
   enabled:soundEnabled,
   volume:soundVolume,
   setVolume:function(v){setSoundVolume(v,false)},
@@ -1551,24 +1667,11 @@ var PTSound={
   toggleMute:function(){if(soundEnabled()){PTSound.mute();return false}PTSound.unmute();return true},
   setEnabled:function(on){if(on)PTSound.unmute();else PTSound.mute()},
   toggle:function(){return PTSound.toggleMute()},
-  preview:function(){PTSound.pop()},
-  chime:function(){PTSound.streak()},
-  introCharge:function(){
-    playTone(90,0,0.58,0.055,'sawtooth',250);
-    playTone(140,0.05,0.5,0.035,'triangle',380);
-    [0.12,0.24,0.36,0.48].forEach(function(d,k){playTone(900+k*180,d,0.028,0.045,'square')});
-  },
-  introImpact:function(){
-    playNoise(0,0.30,0.16,2200);
-    playTone(78,0,0.34,0.17,'sawtooth',38);
-    playTone(1250,0,0.05,0.10,'square');
-    playTone(2200,0.02,0.035,0.07,'square');
-  },
-  introReveal:function(){
-    playTone(920,0,0.04,0.09,'square');
-    playTone(1320,0.06,0.04,0.085,'square');
-    playNoise(0.02,0.10,0.05,3200);
-  },
+  preview:function(){return PTSound.pop()},
+  chime:function(){return PTSound.streak()},
+  introCharge:function(){return ptCue('introCharge')},
+  introImpact:function(){return ptCue('introImpact')},
+  introReveal:function(){return ptCue('introReveal')},
   ready:function(){return soundReady}
 };
 window.PTSound=PTSound;
@@ -1625,8 +1728,12 @@ function ensureTapticSwitch(){
       trusted:!!(e&&e.isTrusted),target:e&&e.target&&e.target.id?e.target.id:'pt-haptic-switch',at:performance.now()
     });
   },true);
-  input.addEventListener('change',function(){
+  input.addEventListener('change',function(e){
     window.__ptTapticToggleCount=(window.__ptTapticToggleCount||0)+1;
+    window.__ptTapticChangeEvents=(window.__ptTapticChangeEvents||[]).concat({
+      trusted:!!(e&&e.isTrusted),target:'pt-haptic-switch',
+      at:(window.performance&&performance.now)?performance.now():Date.now()
+    });
     /* Re-arm so every subsequent label activation is a genuine toggle. */
     input.checked=false;
   },true);
@@ -1638,18 +1745,20 @@ function tapticBurst(count){
   if(!hapticsEnabled())return false;
   var box=ensureTapticSwitch();if(!box)return false;
   var n=Math.max(1,count||1);
-  /* No timers: programmatic switch toggles stay inside the active gesture for
-     Android/Vibration API. iOS ignores these, and receives native label taps. */
+  /* iOS only plays the switch haptic when the <label for=…> is activated.
+     Clicking the hidden <input> directly is silent on WebKit, so every pulse
+     must go through the label. No timers inside the loop: the whole burst
+     stays inside the active gesture. */
   for(var i=0;i<n;i++){
     try{box.input.checked=false}catch(e){}
-    try{box.input.click()}catch(e){}
+    try{box.label.click()}catch(e){}
     try{box.input.checked=false}catch(e){}
   }
   return true;
 }
 /* Android gets Vibration API pulses plus programmatic switch toggles; iOS gets
    its Taptic Engine only from the trusted real <label for> taps below. */
-var ptLastPatternKey='',ptLastPatternAt=0;
+var ptLastPatternKey='',ptLastPatternValue='',ptLastPatternAt=0,ptLastCueHapticAt=0;
 /* Sequenced pulse trains let one haptic cue follow the exact rhythm of the
    audio envelope, confetti shower and CSS keyframes. navigator.vibrate gets
    the full patterned envelope once, and each scheduled delay re-fires the
@@ -1685,18 +1794,68 @@ function hapticPattern(pattern,count,delays,label){
      answer. Collapse the identical back-to-back pattern into one cue so the
      vibration stays in lockstep with the sound instead of double-firing. */
   var key=String(label||'')+String(pattern)+'|'+count,now=(window.performance&&performance.now)?performance.now():Date.now();
-  if(ptLastPatternKey===key&&now-ptLastPatternAt<90)return true;
-  ptLastPatternKey=key;ptLastPatternAt=now;
+  /* A generic tick fired in the same gesture as a sound cue would add a pulse
+     the audio never had. The sound cue already scheduled the matching touch. */
+  if((!label||label==='tap'||label==='pulse')&&now-ptLastCueHapticAt<160)return true;
+  if(ptLastPatternKey===key&&now-ptLastPatternAt<120)return true;
+  if(ptLastPatternValue===String(pattern)+'|'+count&&now-ptLastPatternAt<120)return true;
+  ptLastPatternKey=key;ptLastPatternValue=String(pattern)+'|'+count;ptLastPatternAt=now;
   return pulseTrain(delays||[0],pattern||[8],count||1,label||'pulse');
 }
+/* Every named tactile cue reads its offsets from the same PT_CUES table that
+   drives the audio synth, so sound and touch can never drift apart. */
+function cuePattern(name,count){
+  var cue=PT_CUES[name]||{};
+  return hapticPattern(cue.pattern||[8],count||1,cue.at||[0],name);
+}
 var ptLastHaptic=0,ptLastHapticTarget=null,ptLastTouchHaptic=0;
+function ptIsIOS(){
+  try{
+    var ua=navigator.userAgent||'';
+    if(/iPad|iPhone|iPod/.test(ua))return true;
+    /* iPadOS 13+ masquerades as desktop Safari but reports touch points. */
+    return navigator.platform==='MacIntel'&&(navigator.maxTouchPoints||0)>1;
+  }catch(e){return false}
+}
 function ptHapticInteractive(el){
   if(!el||!el.closest)return null;
-  if(el.closest('.pt-native-haptic-lbl'))return null;
-  return el.closest('button,a,.opt,summary,[role="button"],[onclick],[tabindex="0"],'+
-    '.pt-pill-opt,.pt-theme-swatch,.pt-theme-cat-toggle,.pt-emoji-opt,.pt-settings-toggle,'+
-    '.pt-settings-btn,.pt-custom-swatch,.pt-filter-chip,.pt-tab,[data-theme],[data-emoji],'+
-    '[data-font-scale],[data-fx-level],[data-daily-goal],[data-ui-reset],[data-reset]');
+  var nativeLbl=el.closest('.pt-native-haptic-lbl');
+  if(nativeLbl){
+    /* iOS already receives its Taptic pulse from the trusted label tap itself,
+       so a second programmatic pulse would double it. Android has no label
+       haptic, so continue from the control that owns the label and tick once
+       through the Vibration API. */
+    if(ptIsIOS())return null;
+    el=nativeLbl.parentElement||nativeLbl;
+  }
+  var hit=el.closest('button,a,.opt,.choice,.option,.choices>*,#pt-intro-bestow,#pt-intro-skip,#pt-intro-gate-skip,summary,[role="button"],[role="tab"],[role="option"],[role="link"],[role="menuitem"],[role="switch"],[onclick],[tabindex],'+
+    '.pt-pill-opt,.pt-theme-swatch,.pt-theme-card,.pt-theme-cat-toggle,.pt-emoji-opt,.pt-settings-toggle,'+
+    '.pt-settings-btn,.pt-custom-swatch,.pt-filter-chip,.pt-tab,.pt-tab-btn,.pill,.q-pill,.nav-pill,.question-pill,.pt-nav-pill,.pt-question-nav,.hub-card,.test-card,.t-tab,.t a,.t,.qimg,.pt-auth-user-badge,.pt-update-card,'+
+    '[data-theme],[data-emoji],[data-font-scale],[data-fx-level],[data-daily-goal],[data-ui-reset],[data-reset]');
+  if(hit)return hit;
+  /* Text entry fields still deserve a touch tick on Android. Password fields
+     and the auth gate are deliberately excluded, and iOS already gives its
+     own keyboard feedback. */
+  var textField=el.closest('input,textarea');
+  if(textField){
+    try{
+      if(textField.closest('#pt-auth-gate,#pt-auth-modal,#pt-admin-modal,#pt-user-modal,.pt-auth-gate,.pt-auth-card'))return null;
+      if(textField.matches('input[type="password"],input[type="checkbox"],input[type="radio"],input[type="range"],input[type="file"],input[type="color"],input[type="button"],input[type="submit"],input[type="reset"]'))return null;
+      if(!textField.matches('input[type="text"],input[type="search"],input[type="email"],input[type="number"],input[type="tel"],input[type="url"],input:not([type]),textarea'))return null;
+      if(textField.disabled||textField.readOnly)return null;
+      return textField;
+    }catch(e){return null}
+  }
+  /* Any other element the page itself marks/behaves as clickable (span badges,
+     delegated handlers, cursor:pointer widgets) gets the same fallback tick. */
+  var node=el;
+  for(var i=0;i<6&&node&&node!==document.body;i++){
+    if(node.matches&&node.matches('input,select,textarea,label'))return null;
+    if(node.onclick)return node;
+    try{if(window.getComputedStyle&&getComputedStyle(node).cursor==='pointer')return node}catch(e){}
+    node=node.parentElement;
+  }
+  return null;
 }
 /* Passive, synchronous tap haptics: no forwarding layer, no preventDefault,
    and nothing ever painted above the control the finger actually touches. */
@@ -1723,37 +1882,56 @@ if(document.addEventListener){
   document.addEventListener('click',function(){ptLastGesture=performance.now()},{capture:true,passive:true});
 }
 var PTHaptics={
-  correct:function(){return hapticPattern([30,65,45,15,55,15,75],2,[0,95,155,225,305],'correct')},
-  streak:function(){return hapticPattern([45,40,35,35,30,35,25,40,20,45,20],3,[0,70,140,220,310,410,520],'confetti')},
-  confetti:function(){return hapticPattern([45,40,35,35,30,35,25,40,20,45,20],3,[0,70,140,220,310,410,520],'confetti')},
-  wrong:function(){return hapticPattern([60,80,75],1,[0,140],'wrong')},
-  tap:function(){return hapticPattern([8],1,[0],'tap')},
-  pulse:function(){return hapticPattern([10],1,[0],'pulse')},
-  introCharge:function(){return hapticPattern([12,30,12,30,15,30,18,30,22],2,[0,160,300,420,510],'introCharge')},
-  introImpact:function(){return hapticPattern([60,45,70],3,[0,70,160],'introImpact')},
-  introReveal:function(){return hapticPattern([18,35,24],2,[0,80],'introReveal')},
+  correct:function(){return cuePattern('correct',2)},
+  streak:function(){return cuePattern('streak',3)},
+  confetti:function(){return cuePattern('streak',3)},
+  wrong:function(){return cuePattern('wrong',1)},
+  tap:function(){return cuePattern('pop',1)},
+  pop:function(){return cuePattern('pop',1)},
+  pulse:function(){return cuePattern('pop',1)},
+  flag:function(){return cuePattern('flag',1)},
+  introCharge:function(){return cuePattern('introCharge',2)},
+  introImpact:function(){return cuePattern('introImpact',3)},
+  introReveal:function(){return cuePattern('introReveal',2)},
   enabled:hapticsEnabled,
   setEnabled:function(on){setHaptics(!!on)},
   toggle:function(){setHaptics(!hapticsEnabled());return hapticsEnabled()},
   tapticReady:function(){return !!ptTaptic}
 };
 window.PTHaptics=PTHaptics;
-window.__ptHapticPatterns={
-  tap:[0],correct:[0,95,155,225,305],confetti:[0,70,140,220,310,410,520],
-  wrong:[0,140],introCharge:[0,160,300,420,510],introImpact:[580,650,740],
-  introReveal:[1160,1240]
-};
+window.__ptHapticPatterns=(function(){
+  var out={},k;
+  for(k in PT_CUES){if(PT_CUES.hasOwnProperty(k))out[k]=PT_CUES[k].at.slice()}
+  out.confetti=PT_CUES.streak.at.slice();
+  out.tap=PT_CUES.pop.at.slice();
+  out.pulse=PT_CUES.pop.at.slice();
+  out.introImpact=out.introImpact.map(function(v){return v+580});
+  out.introReveal=out.introReveal.map(function(v){return v+1160});
+  return out;
+})();
 if(document.addEventListener){
   document.addEventListener('touchstart',ptPassiveHaptic,{capture:true,passive:true});
   document.addEventListener('click',ptPassiveHaptic,{capture:true,passive:true});
-  /* Checkbox / radio / select toggles get the same crisp tactile tick even
-     though they are excluded from child wrapping (they own native controls). */
+  /* Checkbox / radio / select / colour / file controls get the same crisp
+     tactile tick even though they are excluded from child wrapping (they own
+     native controls). The volume slider is left out because its own change
+     handler already fires a preview cue with haptics. */
   document.addEventListener('change',function(e){
     var t=e&&e.target;
-    if(!t||!t.matches||!t.matches('input[type="checkbox"],input[type="radio"],select'))return;
+    if(!t||!t.matches||!t.matches('input[type="checkbox"],input[type="radio"],input[type="color"],input[type="file"],select'))return;
     if(t.id==='pt-haptic-switch'||t.id==='pt-haptic-label')return;
+    if(t.closest&&t.closest('#pt-auth-gate,#pt-auth-modal,#pt-admin-modal,#pt-user-modal'))return;
     PTHaptics.tap();
   },true);
+  /* Tapping the zoom viewer's empty surface dismisses it. It is a scroll
+     container, so it cannot carry a label without breaking panning; give the
+     dismiss gesture its own tick instead (Android; iOS has no vibration API
+     for non-label surfaces). */
+  document.addEventListener('click',function(e){
+    var t=e&&e.target;
+    if(!t)return;
+    if(t.id==='zo'||(t.classList&&t.classList.contains('zw')))PTHaptics.tap();
+  },false);
 }
 
 /* ---------- inline native switch labels (zero overlay, zero forwarding) -----
@@ -1766,37 +1944,144 @@ function ptWrapNativeChildren(el){
   if(!el||el.nodeType!==1)return false;
   if(el.id==='pt-haptic-switch'||el.id==='pt-haptic-label')return false;
   if(el.classList&&el.classList.contains('pt-native-haptic-lbl'))return false;
-  if(!el.matches||el.matches('input,select,textarea'))return false;
+  if(!el.matches||el.matches('input,select,textarea,option,optgroup'))return false;
   /* Never nest a label inside another label: it would swallow its own tap. */
   try{if(el.closest&&el.closest('label'))return false}catch(e){}
-  try{if(el.querySelector('input,select,textarea,label'))return false}catch(e){}
-  if(!el.childNodes||!el.childNodes.length)return false;
+  /* Do not wrap controls that contain form controls or labels; that creates
+     nested/competing activation targets and can double-fire taps on WebKit. */
+  try{if(el.querySelector&&el.querySelector('input,select,textarea,label'))return false}catch(e){}
+  /* Skip elements that are already native-label wrappers or have no children. */
+  try{if(el.querySelector&&el.querySelector('.pt-native-haptic-lbl'))return false}catch(e){}
+  /* Wrap childNodes (not just element children) so text-only controls such as
+     <button>A) ...</button> and #pt-intro-bestow put their plain text inside
+     the native label too. A real finger tap then lands on that label. */
+  var kids=el.childNodes?Array.prototype.slice.call(el.childNodes):[];
+  if(!kids.length){
+    /* Icon and colour swatch buttons are painted entirely by CSS, so there is
+       no content to move into a label. Add a transparent in-bounds label as
+       the control's own child: it is not an overlay floating above the page,
+       it is the button's own surface, so the same finger tap still reaches
+       the button handler while WebKit sees a real <label for> and fires the
+       Taptic Engine. */
+    try{
+      var tag=(el.tagName||'').toUpperCase();
+      var role=(el.getAttribute&&el.getAttribute('role')||'').toLowerCase();
+      if(tag!=='BUTTON'&&role!=='button')return false;
+      var cs=window.getComputedStyle?getComputedStyle(el):null;
+      if(cs&&(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0'))return false;
+      var rect=el.getBoundingClientRect?el.getBoundingClientRect():null;
+      if(!rect||rect.width<8||rect.height<8)return false;
+      if(cs&&cs.position==='static')el.style.position='relative';
+      var fill=document.createElement('label');
+      fill.className='pt-native-haptic-lbl pt-native-haptic-fill';
+      fill.setAttribute('aria-hidden','true');
+      fill.tabIndex=-1;
+      fill.style.cssText='display:block;position:absolute;inset:0;margin:0;padding:0;border:0;background:transparent;cursor:inherit;font-size:0;line-height:0';
+      if(hapticsEnabled())fill.setAttribute('for','pt-haptic-switch');
+      el.appendChild(fill);
+      window.__ptNativeHapticWrapped=(window.__ptNativeHapticWrapped||0)+1;
+      return true;
+    }catch(e){return false}
+  }
   var label=document.createElement('label');
   label.className='pt-native-haptic-lbl';
   label.style.cssText='display:contents;cursor:inherit';
   if(hapticsEnabled())label.setAttribute('for','pt-haptic-switch');
-  while(el.firstChild)label.appendChild(el.firstChild);
+  /* A native label wrapping anchor content can swallow navigation on some
+     mobile/WebKit tap paths because the label activates the switch control.
+     Keep the required wrapper, but provide a non-preventDefault navigation
+     fallback for real anchor taps. */
+  try{
+    if(el.tagName==='A'&&el.getAttribute('href')){
+      label.addEventListener('click',function(e){
+        try{
+          if(e&&e.defaultPrevented)return;
+          if(e&&e.button)return;
+          if(e&&((e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)))return;
+          var a=el;
+          var href=a.getAttribute('href');
+          if(!href||href.charAt(0)==='#')return;
+          if(a.target&&a.target!=='_self')return;
+          if(a.hasAttribute('download'))return;
+          var before=location.href;
+          setTimeout(function(){
+            try{
+              if(location.href!==before)return;
+              if(e&&e.defaultPrevented)return;
+              location.href=a.href;
+            }catch(err){}
+          },0);
+        }catch(err){}
+      },false);
+    }
+  }catch(e){}
+  for(var i=0;i<kids.length;i++){
+    if(kids[i]&&kids[i].parentNode===el)label.appendChild(kids[i]);
+  }
   el.appendChild(label);
   window.__ptNativeHapticWrapped=(window.__ptNativeHapticWrapped||0)+1;
   return true;
 }
 /* Every clickable control on the site — top bar, cards, MCQs, tabs, chips,
-   accordions, swatches, emoji pills, modal keys and Tools panels. */
-var PT_HAPTIC_CONTROL_SELECTOR='button,a,.opt,summary,[role="button"],[onclick],[tabindex="0"],'+
-  '.pt-pill-opt,.pt-theme-swatch,.pt-theme-cat-toggle,.pt-emoji-opt,.pt-settings-toggle,'+
-  '.pt-settings-btn,.pt-custom-swatch,.pt-filter-chip,.pt-tab';
+   accordions, swatches, emoji pills, modal keys and Tools panels. Question
+   choices are listed explicitly because test pages render them after boot. */
+var PT_HAPTIC_CONTROL_SELECTOR='button,a,.choices button,.choices > *,.opt,.choice,.option,'+
+  '#pt-intro-bestow,#pt-intro-skip,#pt-intro-gate-skip,#pt-auth-user-badge,.pt-auth-user-badge,summary,[role="button"],[role="tab"],[role="option"],[role="link"],[role="menuitem"],[role="switch"],[onclick],[tabindex="0"],'+
+  '.pt-pill-opt,.pt-theme-swatch,.pt-theme-card,.pt-theme-cat-toggle,.pt-emoji-opt,.pt-settings-toggle,'+
+  '.pt-settings-btn,.pt-custom-swatch,.pt-filter-chip,.pt-tab,.pt-tab-btn,.pill,.q-pill,.nav-pill,.question-pill,.pt-nav-pill,.pt-question-nav,.hub-card,.test-card,.t-tab,.t a,.qimg';
 function ptIsHapticControl(el){
   if(!el||el.nodeType!==1||!el.matches)return false;
   if(el.id==='pt-haptic-switch'||el.id==='pt-haptic-label')return false;
   if(el.classList&&el.classList.contains('pt-native-haptic-lbl'))return false;
   try{return el.matches(PT_HAPTIC_CONTROL_SELECTOR)}catch(e){return false}
 }
+/* Selector matching catches declared controls. Some widgets (profile badge,
+   delegated spans, third-party tool buttons) only advertise themselves with
+   cursor:pointer or a tabindex/role. Scan those too so "every clickable thing"
+   really means every clickable thing, including elements added later. */
+function ptCollectPointerControls(root){
+  var out=[];
+  if(!root||root.nodeType!==1||!root.querySelectorAll)return out;
+  var all;
+  try{all=root.querySelectorAll('*')}catch(e){return out}
+  var cap=Math.min(all.length,4000);
+  for(var i=0;i<cap;i++){
+    var el=all[i];
+    if(!el||el.nodeType!==1)continue;
+    if(el.id==='pt-haptic-switch'||el.id==='pt-haptic-label')continue;
+    if(el.classList&&el.classList.contains('pt-native-haptic-lbl'))continue;
+    if(!el.matches||el.matches('input,select,textarea,option,optgroup,area'))continue;
+    try{if(el.closest('label'))continue}catch(e){}
+    try{if(el.querySelector(':scope > label.pt-native-haptic-lbl'))continue}catch(e){}
+    var clickable=false;
+    try{
+      if(el.onclick)clickable=true;
+      else if(el.tabIndex>=0)clickable=true;
+      else if(el.tagName==='BUTTON'||el.tagName==='A'||el.tagName==='SUMMARY')clickable=true;
+      else{
+        var role=(el.getAttribute&&el.getAttribute('role')||'').toLowerCase();
+        if(role==='button'||role==='tab'||role==='option'||role==='link'||role==='menuitem'||role==='switch')clickable=true;
+        else{
+          var cs=window.getComputedStyle?getComputedStyle(el):null;
+          if(cs&&cs.cursor==='pointer'&&cs.visibility!=='hidden'&&cs.display!=='none')clickable=true;
+        }
+      }
+    }catch(e){}
+    if(clickable)out.push(el);
+  }
+  return out;
+}
 function bindNativeSwitchLabels(root){
   if(!root)return 0;
+  /* The real switch must exist before any label links to it, on every page. */
+  ensureTapticSwitch();
   var list=[];
   try{
     if(root.nodeType===1&&ptIsHapticControl(root))list.push(root);
-    if(root.querySelectorAll)list=list.concat(Array.prototype.slice.call(root.querySelectorAll(PT_HAPTIC_CONTROL_SELECTOR)));
+    if(root.querySelectorAll){
+      list=list.concat(Array.prototype.slice.call(root.querySelectorAll(PT_HAPTIC_CONTROL_SELECTOR)));
+      list=list.concat(ptCollectPointerControls(root));
+    }
   }catch(e){}
   var n=0;
   for(var i=0;i<list.length;i++)if(ptWrapNativeChildren(list[i]))n++;
@@ -1805,6 +2090,7 @@ function bindNativeSwitchLabels(root){
 }
 function ptSyncNativeHapticLabels(){
   var on=hapticsEnabled(),n=0;
+  if(on)ensureTapticSwitch();
   var labels=document.querySelectorAll?document.querySelectorAll('label.pt-native-haptic-lbl'):[];
   for(var i=0;i<labels.length;i++){
     try{
@@ -1856,6 +2142,8 @@ function ptInitHaptics(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ptInitHaptics,{once:true});
 else ptInitHaptics();
+/* Second full pass after every asset/render settles; idempotent. */
+if(window.addEventListener)window.addEventListener('load',ptInitHaptics,{once:true});
 function hapticsLabel(){
   var b=settingsModal&&settingsModal.querySelector('#pt-settings-haptics');
   if(!b)return;
@@ -1987,10 +2275,13 @@ function introCue(name,t){
   if(!introFired||introFired[name])return;
   introFired[name]=t;
   window.__ptIntroEvents=introFired;
+  /* One call now starts both the synth and the matching haptic envelope at
+     the exact same offsets: charge 0/120/240/360/480ms, impact 580ms,
+     reveal 1160ms. Audio is skipped when Mute Intro Audio is on; haptics
+     still follow the separate Haptics toggle. */
   try{
-    if(name==='charge')PTHaptics.introCharge();
-    else if(name==='impact')PTHaptics.introImpact();
-    else if(name==='reveal')PTHaptics.introReveal();
+    var cueName=name==='charge'?'introCharge':(name==='impact'?'introImpact':(name==='reveal'?'introReveal':''));
+    if(cueName)ptCue(cueName,{audio:introAudioActive});
   }catch(e){}
   if(name==='charge'){
     introCueTimers.push(setTimeout(function(){introCue('impact',0.58)},580),
@@ -2306,16 +2597,15 @@ function launchIntroAnimation(){
   window.__ptIntroAnimationStart=introStart;
   introCueTimers.forEach(clearTimeout);introCueTimers=[];
   /* Same three-line Web Audio path for playIntro(false) and playIntro(true).
-     Mute Intro Audio is the only condition; nothing checks ctx.state. */
+     Mute Intro Audio is the only condition; nothing checks ctx.state. The
+     single introCue('charge') call below owns charge + impact + reveal audio
+     AND their haptic envelopes, so the two can never drift apart. */
   introAudioActive=introSoundEnabled();
-  if(introAudioActive){
-    armSound();
-    PTSound.introCharge();
-    introCueTimers.push(setTimeout(function(){PTSound.introImpact()},580),
-      setTimeout(function(){PTSound.introReveal()},1160));
-  }
+  if(introAudioActive)armSound();
   introCue('charge',0);
-  window.__ptIntroHapticTimeline=[0,160,300,420,510,580,650,740,1160,1240];
+  window.__ptIntroHapticTimeline=ptCueTimes('introCharge')
+    .concat(ptCueTimes('introImpact').map(function(v){return v+580}))
+    .concat(ptCueTimes('introReveal').map(function(v){return v+1160}));
   introSeek(0);
   introRaf=requestAnimationFrame(introTick);
 }
@@ -2337,6 +2627,9 @@ function playIntro(force){
   try{
     ensureIntroOverlay();
     if(!introOverlay||introOverlay.parentNode!==document.body)throw new Error('intro mount failed');
+    /* Wrap the Bestow button's text immediately, before the gate is shown. */
+    bindNativeSwitchLabels(introOverlay);
+    ptSyncNativeHapticLabels();
     var welcome=introOverlay.querySelector('#pt-intro-welcome'),badge=profileBadgeText(currentUser());
     if(welcome)welcome.textContent=badge?('Welcome back, '+badge):'Welcome to your practice workspace';
     gate=introOverlay.querySelector('#pt-intro-gate');
@@ -3705,7 +3998,9 @@ function openStatsModal(stats,onRetry,title,opts){
   opts=opts||{};
   var flagCount=opts.flagCount||0;
   var ov=stats&&stats.overall;
-  if(ov&&ov.answered>0&&Math.round(ov.correct/ov.answered*100)>=80)PTCelebrate.shower();
+  var done=!!(ov&&ov.total>0&&ov.answered>=ov.total);
+  var great=!!(ov&&ov.answered>0&&Math.round(ov.correct/ov.answered*100)>=80);
+  if(done||great){try{PTCelebrate.shower()}catch(e){}}
   var wrongCount=ov?ov.incorrect:0;
   var m=document.createElement('div');m.id='pt-stats-modal';
   m.innerHTML='<div class="pt-stats-modal-card"><div class="pt-stats-modal-head"><h2>'+esc(title||'Score Summary')+'</h2>'+
@@ -3848,7 +4143,7 @@ function renderThemeGrid(){
       '<span class="pt-theme-cat-title">'+CUSTOM_THEME_CAT+'</span>'+
       '<span class="pt-theme-cat-count">'+customCount+' theme'+(customCount===1?'':'s')+'</span>'+
       '<span class="pt-theme-cat-chevron" aria-hidden="true">'+(customOpen?'▾':'▸')+'</span></button>'+
-    '<div class="pt-theme-grid">'+(customList.length?customList.map(customThemeSwatchHTML).join(''):themeSwatchHTML('custom')+customEmpty)+'</div></div>';
+    '<div class="pt-theme-grid">'+(customList.length?customList.map(customThemeSwatchHTML).join(''):customEmpty)+'</div></div>';
   grid.innerHTML=custom+THEME_CATEGORIES.map(function(cat){
     var open=!!themeCatOpen[cat.label];
     return '<div class="pt-theme-category'+(open?' open':'')+'" data-theme-category="'+esc(cat.label)+'">'+
@@ -3898,20 +4193,29 @@ function renderOnboardSwatches(){
   });
 }
 function onboardKey(uid){return 'pt_onboarded_'+norm(uid)}
-function markOnboardedLocal(){
-  var uid=currentUserId();
-  if(uid)lsSet(onboardKey(uid),'1');
+function markOnboardedLocal(uid){
+  var keyUid=norm(uid||currentUserId()||(profileCache&&profileCache.username)||'');
+  if(keyUid)lsSet(onboardKey(keyUid),'1');
   lsSet('pt_theme_onboarded','1');
   if(profileCache)mergeProfileCache({onboarded:true,firstLoginSetupDone:true});
 }
-/* Onboarding is decided ONLY by the signed-in account's cloud profile.
-   localStorage from another user on the same device can never suppress it. */
-function cloudOnboarded(){
-  return !!(profileCache&&profileValue(profileCache,'onboarded'));
+function localOnboarded(uid){
+  var keyUid=norm(uid||currentUserId()||(profileCache&&profileCache.username)||'');
+  return !!(keyUid&&lsGet(onboardKey(keyUid))==='1');
 }
-function onboardDoneLocal(){return cloudOnboarded()}
+/* Onboarding is done when the cloud profile says so, OR this username already
+   completed onboarding locally on this device (guards PATCH lag/offline). Other
+   usernames on the same device keep their own per-user local key. */
+function cloudOnboarded(){
+  return !!(profileCache&&(profileValue(profileCache,'onboarded')===true||profileValue(profileCache,'firstLoginSetupDone')===true));
+}
+function onboardDoneLocal(uid){
+  return cloudOnboarded()||localOnboarded(uid);
+}
 function onboardUsername(){
-  var u=(profileCache&&profileCache.username)||currentUserId()||currentUser()||'';
+  /* Prefer the active session; a stale profileCache from the previous account
+     must never become the displayed/onboarding username. */
+  var u=currentUserId()||(profileCache&&profileCache.username)||currentUser()||'';
   return String(u||'');
 }
 function ptIntroBlockingOnboard(){
@@ -3953,18 +4257,33 @@ async function hydrateProfile(row){
   }
   /* Merge every saved theme from local storage, the cloud JSON column and any
      legacy row.settings object instead of overwriting the local list. */
-  var cloudThemes=readCustomThemeList();
-  if(cloudThemes.length)writeCustomThemeList(cloudThemes);
-  var orderedThemes=readCustomThemeList();
+  var orderedThemes=syncCustomThemeList();
   if(!readThemeStorage()&&orderedThemes.length){lsSet('pt_custom_theme',JSON.stringify(orderedThemes[orderedThemes.length-1]))}
+  var rowSettings=profileSettings(row);
   var cloudNickname=rowNickname(row);
-  if(!String(lsGet('pt_nickname')||'').trim()&&cloudNickname)lsSet('pt_nickname',cloudNickname);
+  if(cloudNickname){
+    profileStoreValue('pt_nickname',cloudNickname,row.username);
+  }else if(Object.prototype.hasOwnProperty.call(rowSettings,'nickname')){
+    /* The account explicitly cleared its display name on another device. */
+    profileStoreValue('pt_nickname','',row.username);
+  }
   var cloudEmoji=firstEmojiGrapheme(profileValue(row,'emoji')||'');
-  if(!profileAvatar()&&cloudEmoji)lsSet('pt_avatar',cloudEmoji);
+  if(cloudEmoji){
+    profileStoreValue('pt_avatar',cloudEmoji,row.username);
+    profileStoreValue('pt_emoji',cloudEmoji,row.username);
+  }else if(Object.prototype.hasOwnProperty.call(rowSettings,'emoji')){
+    /* Avatar removal is a real account change; do not let a stale local copy win. */
+    profileStoreValue('pt_avatar','',row.username);
+    profileStoreValue('pt_emoji','',row.username);
+  }
+  /* Keep the legacy unscoped mirrors in step with this account so even an older
+     cached build cannot surface the previous account's nickname or avatar. */
+  lsSet('pt_nickname',profileStoredValue('pt_nickname',row.username));
+  lsSet('pt_avatar',profileStoredValue('pt_avatar',row.username));
+  lsSet('pt_emoji',profileStoredValue('pt_emoji',row.username));
   /* An explicit local choice (including Mute Intro Audio ON) wins over a
      possibly stale cloud value; fresh devices still inherit either the legacy
      intro_sound flag or the newer settings.muteIntroAudio boolean. */
-  var rowSettings=profileSettings(row);
   var hasCloudMute=Object.prototype.hasOwnProperty.call(rowSettings,'muteIntroAudio');
   var cloudMute=profileValue(row,'muteIntroAudio');
   var cloudIntroSound=profileValue(row,'intro_sound');
@@ -4028,10 +4347,10 @@ async function finishOnboard(keepDefault){
   if(keepDefault&&onboardOriginal)setTheme(onboardOriginal,true);
   var nameInput=onboardModal.querySelector('#pt-onboard-name');
   var nick=String(nameInput&&nameInput.value||'').trim()||displayName(username)||'';
-  if(nick){nick=nick.charAt(0).toUpperCase()+nick.slice(1);lsSet('pt_nickname',nick)}
+  if(nick){nick=nick.charAt(0).toUpperCase()+nick.slice(1);profileStoreValue('pt_nickname',nick)}
   var input=onboardModal.querySelector('#pt-onboard-emoji'),emoji=profileAvatar();
   if(input)emoji=setProfileEmoji(input.value,true);
-  markOnboardedLocal();
+  markOnboardedLocal(username||uid);
   closeOnboard();
   updateProfileUI();
   try{
@@ -4045,6 +4364,8 @@ async function openOnboardIfNeeded(){
   if(!uid)return; /* brand-new accounts are prompted immediately after login */
   /* Never cover the intro: wait until it finishes or is skipped. */
   if(ptIntroBlockingOnboard()){scheduleOnboardAfterIntro();return}
+  var username=onboardUsername()||uid;
+  if(onboardDoneLocal(username)){markOnboardedLocal(username);return}
   if(!profileCache||norm(profileCache.username)!==uid||profileValue(profileCache,'onboarded')==null){
     try{
       var rows=await sb('app_users?username=eq.'+enc(uid)+'&select=*');
@@ -4053,12 +4374,12 @@ async function openOnboardIfNeeded(){
     /* The intro may have started while the profile request was in flight. */
     if(ptIntroBlockingOnboard()){scheduleOnboardAfterIntro();return}
   }
-  if(cloudOnboarded()){markOnboardedLocal();return}
+  username=onboardUsername()||uid;
+  if(onboardDoneLocal(username)){markOnboardedLocal(username);return}
   if(onboardModal)return;
-  var username=onboardUsername();
-  var prefill=displayName(username)||username;
+  var prefill=displayNickname(username)||username;
   var cloudEmoji=firstEmojiGrapheme(profileValue(profileCache,'emoji')||'');
-  if(cloudEmoji){try{lsSet('pt_avatar',cloudEmoji);lsSet('pt_emoji',cloudEmoji)}catch(e){}}
+  if(cloudEmoji){try{profileStoreValue('pt_avatar',cloudEmoji);profileStoreValue('pt_emoji',cloudEmoji)}catch(e){}}
   onboardOriginal=currentTheme();
   onboardFilter=categoryForTheme(onboardOriginal);
   onboardModal=document.createElement('div');onboardModal.id='pt-theme-onboard';
@@ -4220,6 +4541,9 @@ function openSettings(){
   if(settingsModal)return;
   closeUpdatesModal();
   closeStatsModal();
+  /* Re-merge local + cloud saved themes every time Settings opens so the
+     MY CUSTOM THEMES list and builder can never lose older saved themes. */
+  syncCustomThemeList();
   settingsModal=document.createElement('div');settingsModal.id='pt-settings-modal';
   var isAdmin=isAdminAccount();
   var customNow=readCustomTheme()||customThemeDefaults();
@@ -4358,6 +4682,10 @@ function openSettings(){
       var list=readCustomThemeList(),chosen=list[parseInt(customSwatch.dataset.customThemeIndex,10)];
       if(chosen){
         lsSet('pt_custom_theme',JSON.stringify(chosen));
+        writeCustomThemeList(list);
+        /* Applying a saved theme is a selection change too: sync it (and the
+           list it came from) to the account's JSON profile column. */
+        persistProfilePatch({custom_theme:JSON.stringify(chosen),customThemes:list,custom_themes:list});
         injectThemeCSS();applyBgPatterns();renderCustomThemeInputs(chosen);setTheme('custom',true);
         settingsMsg('Custom theme “'+chosen.name+'” applied.');
         PTSound.pop();
@@ -5809,6 +6137,16 @@ async function badgeData(){
 async function openBadgesModal(){
   closeStudyModal('pt-study-badges-modal');closeStatsModal();closeSettings();refreshStudyHubChips();
   var data=await badgeData();
+  try{
+    var seen=JSON.parse(lsGet('pt_badges_seen')||'[]');
+    if(!Array.isArray(seen))seen=[];
+    var newly=data.badges.filter(function(b){return b.ok&&seen.indexOf(b.id)<0}).map(function(b){return b.id});
+    if(newly.length){
+      seen=seen.concat(newly);
+      lsSet('pt_badges_seen',JSON.stringify(seen.slice(-200)));
+      try{PTCelebrate.shower()}catch(e){}
+    }
+  }catch(e){}
   var m=document.createElement('div');m.id='pt-study-badges-modal';
   m.innerHTML='<div class="pt-study-modal-card" role="dialog" aria-modal="true" aria-label="Personal badges">'+
     '<div class="pt-study-modal-head"><div><h2>🏅 Personal Badges</h2><p>'+data.unlocked+' of '+data.total+' unlocked · '+data.values.answered+' answers logged</p></div>'+
