@@ -472,7 +472,7 @@ function settingsPatchFor(row,patch){
   var out={};out[col]=JSON.stringify(s);
   return out;
 }
-var ptTopbarShell=null,ptTopbarScroll=null,ptTopbarLeft=null,ptTopbarRight=null,ptTopbarRO=null,ptTestPillsReady=false;
+var ptTopbarShell=null,ptTopbarScroll=null,ptTopbarLeft=null,ptTopbarRight=null,ptTopbarRO=null,ptTopbarRoScheduled=0,ptTestPillsReady=false;
 var callbacks={unlock:[],lock:[]};
 
 function enc(s){return encodeURIComponent(String(s))}
@@ -1648,8 +1648,8 @@ function ptCue(name,opts){
      buzz that contradicts the flag rhythm. */
   ptLastCueHapticAt=(window.performance&&performance.now)?performance.now():Date.now();
   try{
-    if(PTHaptics&&PTHaptics[name])return PTHaptics[name]();
-    if(PTHaptics&&PTHaptics.tap)return PTHaptics.tap();
+    /* Forced: this is the cue's own haptic, never a stray generic tick. */
+    return cuePattern(name,PT_HAPTIC_COUNTS[name]||1,true);
   }catch(e){}
   return false;
 }
@@ -1695,7 +1695,50 @@ function vibrate(pattern){
 /* iOS 17.4+ Safari/Chrome expose the Taptic Engine only when a real, sized
    switch control is activated synchronously inside a user gesture. WebKit skips
    display:none / 0x0 controls and drops taps delivered from setTimeout. */
-var ptTaptic=null,ptLastGesture=0;
+var ptTaptic=null,ptLastGesture=0,ptLastRealFocus=null;
+function ptRememberReal(t){
+  if(!t||t.id==='pt-haptic-switch'||t.id==='pt-haptic-label')return;
+  ptLastRealFocus=t;window.__ptLastRealFocus=t;
+}
+function ptRestoreRealFocus(){
+  var cur=document.activeElement;
+  if(!cur||cur.id!=='pt-haptic-switch')return false;
+  var back=ptLastRealFocus;
+  if(back&&back!==cur&&back.isConnected!==false&&back.focus){
+    try{back.focus({preventScroll:true})}catch(err){try{back.focus()}catch(e2){}}
+  }
+  if(document.activeElement===cur){try{cur.blur()}catch(err){}}
+  return document.activeElement!==cur;
+}
+function ptTrackRealFocus(){
+  if(window.__ptFocusGuard)return;
+  window.__ptFocusGuard=1;
+  try{
+    document.addEventListener('focusin',function(e){
+      var t=e&&e.target;
+      if(!t)return;
+      /* The hidden switch must never keep focus: keyboard Enter would toggle
+         it instead of the control the user tapped. Hand focus straight back to
+         the last real control (text field, button, modal key). The extra
+         microtask/rAF passes catch the browser's own post-activation focus,
+         which lands after this handler on some engines. */
+      if(t.id==='pt-haptic-switch'){
+        ptRestoreRealFocus();
+        try{Promise.resolve().then(ptRestoreRealFocus)}catch(err){}
+        try{requestAnimationFrame(ptRestoreRealFocus)}catch(err){}
+        return;
+      }
+      if(t.id==='pt-haptic-label')return;
+      ptRememberReal(t);
+    },true);
+    /* Remember the control the finger actually landed on, even if that
+       control does not accept focus (buttons, cards, swatches). */
+    document.addEventListener('pointerdown',function(e){
+      var target=ptHapticInteractive(e&&e.target);
+      if(target)ptRememberReal(target);
+    },true);
+  }catch(e){}
+}
 function ptGestureRecent(){return ptLastGesture>0&&(performance.now()-ptLastGesture)<10000}
 function ensureTapticSwitch(){
   if(ptTaptic)return ptTaptic;
@@ -1737,6 +1780,22 @@ function ensureTapticSwitch(){
     /* Re-arm so every subsequent label activation is a genuine toggle. */
     input.checked=false;
   },true);
+  /* Synthetic label/switch clicks are plumbing, not user intent: keep them out
+     of the app's own document click handlers (close-on-outside modals, nav
+     drawers, delegated buttons) on every engine. Window capture fires before
+     any document/body listener, and stopImmediatePropagation leaves the
+     label's default activation untouched, so the switch still toggles. */
+  if(!window.__ptHapticClickGuard){
+    window.__ptHapticClickGuard=1;
+    try{
+      window.addEventListener('click',function(e){
+        var t=e&&e.target;
+        if(t&&(t.id==='pt-haptic-label'||t.id==='pt-haptic-switch')){
+          try{e.stopImmediatePropagation()}catch(err){}
+        }
+      },true);
+    }catch(e){}
+  }
   window.__ptHapticSwitch=input;
   window.__ptHapticLabel=label;
   return ptTaptic;
@@ -1745,6 +1804,11 @@ function tapticBurst(count){
   if(!hapticsEnabled())return false;
   var box=ensureTapticSwitch();if(!box)return false;
   var n=Math.max(1,count||1);
+  /* Activating a checkbox moves focus to it in Chromium. tapticBurst remembers
+     the real control the user is on (text field, button, modal key) and the
+     focus guard hands focus straight back, so typing and keyboard activation
+     never jump to the hidden switch. */
+  if(!ptLastRealFocus||!ptLastRealFocus.isConnected){ptRememberReal(document.activeElement)}
   /* iOS only plays the switch haptic when the <label for=…> is activated.
      Clicking the hidden <input> directly is silent on WebKit, so every pulse
      must go through the label. No timers inside the loop: the whole burst
@@ -1754,6 +1818,7 @@ function tapticBurst(count){
     try{box.label.click()}catch(e){}
     try{box.input.checked=false}catch(e){}
   }
+  ptRestoreRealFocus();
   return true;
 }
 /* Android gets Vibration API pulses plus programmatic switch toggles; iOS gets
@@ -1789,14 +1854,16 @@ function pulseTrain(delaysMs,pattern,count,label){
   }
   return vibrated||tapped;
 }
-function hapticPattern(pattern,count,delays,label){
+function hapticPattern(pattern,count,delays,label,force){
   /* Some test pages call both PTSound.correct() and PTHaptics.correct() for one
      answer. Collapse the identical back-to-back pattern into one cue so the
      vibration stays in lockstep with the sound instead of double-firing. */
   var key=String(label||'')+String(pattern)+'|'+count,now=(window.performance&&performance.now)?performance.now():Date.now();
   /* A generic tick fired in the same gesture as a sound cue would add a pulse
-     the audio never had. The sound cue already scheduled the matching touch. */
-  if((!label||label==='tap'||label==='pulse')&&now-ptLastCueHapticAt<160)return true;
+     the audio never had. The sound cue already scheduled the matching touch.
+     `force` is used by ptCue so a real sound cue is never suppressed by its
+     own timestamp, on any browser. */
+  if(!force&&(!label||label==='tap'||label==='pulse')&&now-ptLastCueHapticAt<160)return true;
   if(ptLastPatternKey===key&&now-ptLastPatternAt<120)return true;
   if(ptLastPatternValue===String(pattern)+'|'+count&&now-ptLastPatternAt<120)return true;
   ptLastPatternKey=key;ptLastPatternValue=String(pattern)+'|'+count;ptLastPatternAt=now;
@@ -1804,10 +1871,19 @@ function hapticPattern(pattern,count,delays,label){
 }
 /* Every named tactile cue reads its offsets from the same PT_CUES table that
    drives the audio synth, so sound and touch can never drift apart. */
-function cuePattern(name,count){
+function cuePattern(name,count,force){
   var cue=PT_CUES[name]||{};
-  return hapticPattern(cue.pattern||[8],count||1,cue.at||[0],name);
+  return hapticPattern(cue.pattern||[8],count||1,cue.at||[0],name,!!force);
 }
+/* Generic "something was tapped" tick. It is intentionally suppressible: when
+   the same gesture also produced a sound cue, the cue's own rhythm wins. */
+function spotHaptic(){
+  var cue=PT_CUES.pop||{pattern:[9],at:[0]};
+  return hapticPattern(cue.pattern||[9],1,cue.at||[0],'tap',false);
+}
+/* Counts mirror the public PTHaptics helpers below (correct=two beats,
+   streak=three, impact=three, etc.). */
+var PT_HAPTIC_COUNTS={correct:2,streak:3,wrong:1,flag:1,pop:1,introCharge:2,introImpact:3,introReveal:2};
 var ptLastHaptic=0,ptLastHapticTarget=null,ptLastTouchHaptic=0;
 function ptIsIOS(){
   try{
@@ -1858,22 +1934,37 @@ function ptHapticInteractive(el){
   return null;
 }
 /* Passive, synchronous tap haptics: no forwarding layer, no preventDefault,
-   and nothing ever painted above the control the finger actually touches. */
+   and nothing ever painted above the control the finger actually touches.
+   The tick fires on click (same event turn as the control's own handler) so a
+   control that also plays a sound cue can replace it with the cue rhythm
+   instead of buzzing twice. iOS wrapped-label taps return null below and keep
+   the native Taptic pulse from the trusted label activation. */
 function ptPassiveHaptic(e){
   var now=performance.now();
   ptLastGesture=now;
   if(!hapticsEnabled())return;
-  var isTouch=!!e&&e.type==='touchstart';
-  /* The click synthesized after an iOS touch must not fire a second pulse. */
-  if(!isTouch&&ptLastTouchHaptic&&now-ptLastTouchHaptic<800)return;
+  /* touchstart only records the gesture; the click carries the tick. */
+  if(e&&e.type==='touchstart')return;
   var t=e&&e.target?ptHapticInteractive(e.target):null;
   if(!t)return;
   if(t===ptLastHapticTarget&&now-ptLastHaptic<60)return;
   ptLastHaptic=now;ptLastHapticTarget=t;
-  if(isTouch)ptLastTouchHaptic=now;
-  var hapticLabel=ptTaptic&&ptTaptic.label?ptTaptic.label:document.getElementById('pt-haptic-label');
-  if(hapticLabel){try{hapticLabel.click()}catch(err){}}
-  try{if(navigator&&typeof navigator.vibrate==='function')navigator.vibrate?.([8])}catch(err){}
+  /* Text fields get the same tick as everything else. tapticBurst remembers
+     the focused field and gives focus straight back, so the keyboard/caret
+     never jump to the hidden switch. Defer one task so a cue fired by the
+     control's own click handler can claim this tap first: otherwise Chrome
+     would vibrate the generic tick and then immediately vibrate the cue's
+     first beat on top of it (a double pulse the sound never had). */
+  var stamp=now,seq=ptHapticTrainSeq;
+  var fire=function(){
+    try{
+      if(!hapticsEnabled())return;
+      if(ptHapticTrainSeq!==seq||ptLastCueHapticAt>stamp)return;
+      try{tapticBurst(1)}catch(err){}
+      try{if(navigator&&typeof navigator.vibrate==='function')navigator.vibrate?.([8])}catch(err){}
+    }catch(err){}
+  };
+  try{setTimeout(fire,0)}catch(err){fire()}
 }
 if(document.addEventListener){
   document.addEventListener('pointerdown',function(){ptLastGesture=performance.now()},true);
@@ -1886,14 +1977,28 @@ var PTHaptics={
   streak:function(){return cuePattern('streak',3)},
   confetti:function(){return cuePattern('streak',3)},
   wrong:function(){return cuePattern('wrong',1)},
-  tap:function(){return cuePattern('pop',1)},
-  pop:function(){return cuePattern('pop',1)},
-  pulse:function(){return cuePattern('pop',1)},
+  tap:spotHaptic,
+  pop:spotHaptic,
+  pulse:spotHaptic,
   flag:function(){return cuePattern('flag',1)},
   introCharge:function(){return cuePattern('introCharge',2)},
   introImpact:function(){return cuePattern('introImpact',3)},
   introReveal:function(){return cuePattern('introReveal',2)},
   enabled:hapticsEnabled,
+  /* Which physical channel this device will actually use:
+     'ios'     -> WebKit <input switch> Taptic Engine label taps
+     'vibrate' -> Android/Chromium Vibration API (Chrome, Samsung Internet,
+                  Edge, Opera, Brave, Firefox Android, OEM Chromium forks)
+     'none'    -> desktop or a browser that exposes neither API            */
+  engine:function(){
+    try{
+      if(ptIsIOS())return 'ios';
+      if(navigator&&typeof navigator.vibrate==='function')return 'vibrate';
+      return 'none';
+    }catch(e){return 'none'}
+  },
+  supported:function(){return PTHaptics.engine()!=='none'},
+  isIOS:function(){return ptIsIOS()},
   setEnabled:function(on){setHaptics(!!on)},
   toggle:function(){setHaptics(!hapticsEnabled());return hapticsEnabled()},
   tapticReady:function(){return !!ptTaptic}
@@ -1907,6 +2012,16 @@ window.__ptHapticPatterns=(function(){
   out.pulse=PT_CUES.pop.at.slice();
   out.introImpact=out.introImpact.map(function(v){return v+580});
   out.introReveal=out.introReveal.map(function(v){return v+1160});
+  return out;
+})();
+/* Vibration-API envelopes for diagnostics/tests (Android, Samsung Internet,
+   Firefox Android, OEM Chromium forks). */
+window.__ptHapticVibrate=(function(){
+  var out={},k;
+  for(k in PT_CUES){if(PT_CUES.hasOwnProperty(k))out[k]=(PT_CUES[k].pattern||[8]).slice()}
+  out.tap=out.pop.slice();
+  out.pulse=out.pop.slice();
+  out.confetti=out.streak.slice();
   return out;
 })();
 if(document.addEventListener){
@@ -1952,6 +2067,18 @@ function ptWrapNativeChildren(el){
   try{if(el.querySelector&&el.querySelector('input,select,textarea,label'))return false}catch(e){}
   /* Skip elements that are already native-label wrappers or have no children. */
   try{if(el.querySelector&&el.querySelector('.pt-native-haptic-lbl'))return false}catch(e){}
+  /* A contents label only hit-tests the control's text, so the padding rim
+     would give no Taptic pulse. Add thin labels over the padding edges only:
+     they fill the gap without covering any content, so the control's text,
+     icons and inner hit targets keep working normally. */
+  var canCover=false;
+  try{
+    if(!el.querySelector('a,button,input,select,textarea,label,[role="button"],[role="tab"],[role="link"],[role="option"],[role="menuitem"],[onclick],[tabindex]')){
+      var cs0=window.getComputedStyle?getComputedStyle(el):null;
+      var r0=el.getBoundingClientRect?el.getBoundingClientRect():null;
+      if(r0&&r0.width>=8&&r0.height>=8&&!(cs0&&(cs0.display==='none'||cs0.visibility==='hidden'||cs0.opacity==='0')))canCover=true;
+    }
+  }catch(e){}
   /* Wrap childNodes (not just element children) so text-only controls such as
      <button>A) ...</button> and #pt-intro-bestow put their plain text inside
      the native label too. A real finger tap then lands on that label. */
@@ -2019,6 +2146,29 @@ function ptWrapNativeChildren(el){
     if(kids[i]&&kids[i].parentNode===el)label.appendChild(kids[i]);
   }
   el.appendChild(label);
+  if(canCover){
+    try{
+      var es=window.getComputedStyle?getComputedStyle(el):null;
+      if(es&&es.position==='static')el.style.position='relative';
+      var padT=parseFloat(es?es.paddingTop:0)||0,padB=parseFloat(es?es.paddingBottom:0)||0;
+      var padL=parseFloat(es?es.paddingLeft:0)||0,padR=parseFloat(es?es.paddingRight:0)||0;
+      var edges=[];
+      if(padT>=1)edges.push('top:0;left:0;right:0;height:'+padT+'px');
+      if(padB>=1)edges.push('bottom:0;left:0;right:0;height:'+padB+'px');
+      if(padL>=1)edges.push('left:0;top:'+padT+'px;bottom:'+padB+'px;width:'+padL+'px');
+      if(padR>=1)edges.push('right:0;top:'+padT+'px;bottom:'+padB+'px;width:'+padR+'px');
+      for(var ei=0;ei<edges.length;ei++){
+        var edge=document.createElement('label');
+        edge.className='pt-native-haptic-lbl pt-native-haptic-edge';
+        edge.setAttribute('aria-hidden','true');
+        edge.tabIndex=-1;
+        edge.style.cssText='display:block;position:absolute;'+edges[ei]+';margin:0;padding:0;border:0;background:transparent;cursor:inherit;font-size:0;line-height:0;z-index:2';
+        if(hapticsEnabled())edge.setAttribute('for','pt-haptic-switch');
+        el.appendChild(edge);
+      }
+      window.__ptNativeHapticEdges=(window.__ptNativeHapticEdges||0)+edges.length;
+    }catch(e2){}
+  }
   window.__ptNativeHapticWrapped=(window.__ptNativeHapticWrapped||0)+1;
   return true;
 }
@@ -2135,6 +2285,7 @@ function ptNativeHapticObserver(){
 /* The hidden switch/label pair above is the only haptic plumbing. Every tap is
    handled passively by ptPassiveHaptic, so no overlay can steal the first tap. */
 function ptInitHaptics(){
+  ptTrackRealFocus();
   ensureTapticSwitch();
   bindNativeSwitchLabels(document.body);
   ptSyncNativeHapticLabels();
@@ -2639,11 +2790,9 @@ function playIntro(force){
       introGateBound=true;
       var launchFromGate=function(e){
         if(e&&e.stopPropagation)e.stopPropagation();
-        /* A tap on the inline native label must keep its default activation so
-           iOS receives the trusted switch toggle on tap #1. The button itself
-           is type=button, so skipping preventDefault here is harmless. */
-        var nativeLabel=e&&e.target&&e.target.closest?e.target.closest('.pt-native-haptic-lbl'):null;
-        if(!nativeLabel&&e&&e.preventDefault)e.preventDefault();
+        /* Every tap keeps its default activation so the inline native label
+           still delivers iOS's trusted switch toggle on tap #1. The button is
+           type=button, so there is no default worth cancelling. */
         if(!introGateActive)return;
         introGateActive=false;
         if(gate)gate.hidden=true;
@@ -3014,7 +3163,17 @@ function initTopbarScroll(){
   });
   window.addEventListener('resize',function(){ptTopbarUpdateArrows();updateTopOffset()},{passive:true});
   if(window.ResizeObserver){
-    ptTopbarRO=new ResizeObserver(function(){ptTopbarUpdateArrows();updateTopOffset()});
+    /* Coalesce resize notifications into one animation frame. Reading layout
+       and writing the top-offset var from inside the observer callback makes
+       WebKit report "ResizeObserver loop completed with undelivered
+       notifications", which surfaces as a page error. Deferring one frame
+       keeps the top bar responsive without nesting observations. */
+    var topbarSoon=function(){
+      if(ptTopbarRoScheduled)return;
+      var run=function(){ptTopbarRoScheduled=0;ptTopbarUpdateArrows();updateTopOffset()};
+      try{ptTopbarRoScheduled=requestAnimationFrame(run)}catch(e){ptTopbarRoScheduled=setTimeout(run,16)}
+    };
+    ptTopbarRO=new ResizeObserver(topbarSoon);
     ptTopbarRO.observe(ptTopbarScroll);
     if(bar)ptTopbarRO.observe(bar);
     if(ptTopbarShell)ptTopbarRO.observe(ptTopbarShell);
@@ -4014,7 +4173,10 @@ function openStatsModal(stats,onRetry,title,opts){
   document.body.appendChild(m);
   document.documentElement.classList.add('pt-summary-open');
   function close(){closeStatsModal()}
-  m.addEventListener('click',function(e){if(e.target===m||e.target.closest('.pt-stats-close'))close()});
+  m.addEventListener('click',function(e){
+    if(e.target===m){PTHaptics.tap();close();return}
+    if(e.target.closest('.pt-stats-close'))close();
+  });
   m.addEventListener('click',function(e){
     var f=e.target.closest('button[data-flag-review]');
     if(f&&typeof opts.onFlagged==='function'){close();opts.onFlagged();return}
@@ -4071,7 +4233,10 @@ function openUpdatesModal(){
     cards+'</div></div>';
   document.body.appendChild(m);
   function close(){closeUpdatesModal()}
-  m.addEventListener('click',function(e){if(e.target===m||e.target.closest('.pt-updates-close'))close()});
+  m.addEventListener('click',function(e){
+    if(e.target===m){PTHaptics.tap();close();return}
+    if(e.target.closest('.pt-updates-close'))close();
+  });
   window.__ptUpdatesKeyHandler=function(e){if(e.key==='Escape')close()};
   document.addEventListener('keydown',window.__ptUpdatesKeyHandler);
 }
@@ -4659,12 +4824,13 @@ function openSettings(){
     }
   });
   settingsModal.addEventListener('change',function(e){
-    if(e.target&&e.target.id==='pt-settings-volume'){setSoundVolume(e.target.value,true);PTSound.preview()}
+    if(e.target&&e.target.id==='pt-settings-volume')setSoundVolume(e.target.value,true);
     if(e.target&&e.target.id==='pt-profile-nickname')saveNickname(e.target.value);
     if(e.target&&e.target.id==='pt-profile-emoji')saveAvatar(e.target.value);
   });
   settingsModal.addEventListener('click',function(e){
-    if(e.target===settingsModal||e.target.closest('.pt-settings-close')){closeSettings();return}
+    if(e.target===settingsModal){PTHaptics.tap();closeSettings();return}
+    if(e.target.closest('.pt-settings-close')){closeSettings();return}
     if(e.target.closest('#pt-settings-surprise')){randomBuiltInTheme();return}
     if(e.target.closest('#pt-settings-bg-patterns')){setBgPatterns(!prefBgPatterns());return}
     if(e.target.closest('#pt-custom-save')){applyCustomTheme(customThemeFromInputs());return}
@@ -5943,15 +6109,11 @@ function ensureTopbarTestPills(){
     }
     return b;
   }
-  var home=pill('pt-test-home-btn','← Home','pt-test-home-chip');
-  var diff=pill('pt-test-difficulty-btn','Difficulty','pt-test-difficulty-chip');
-  var nav=pill('pt-test-nav-btn','Navigator','pt-test-nav-chip');
-  pill('pt-daily-goal-pill','Today: 0 / 25 Qs 🎯','pt-goal-chip');
-  var notes=pill('pt-my-notes-btn','📝 My Notes (0)');
-  var badges=pill('pt-badges-btn','🏅 Badges');
+  var home=pill('pt-test-home-btn','\u2190 Home','pt-test-home-chip');
+  pill('pt-daily-goal-pill','Today: 0 / 25 Qs \uD83C\uDFAF','pt-goal-chip');
+  var notes=pill('pt-my-notes-btn','\uD83D\uDCDD My Notes (0)');
+  var badges=pill('pt-badges-btn','\uD83C\uDFC5 Badges');
   home.onclick=function(){var link=document.querySelector('a.back-link[href="index.html"]');if(link)link.click();else location.href='index.html'};
-  diff.onclick=function(){var b=document.getElementById('pt-difficulty-btn');if(b)b.click();else try{ptOpenDifficultyPicker(ptCurrentQid())}catch(e){}};
-  nav.onclick=function(){if(window.PTStudy&&window.PTStudy.openNavigator)window.PTStudy.openNavigator()};
   notes.onclick=function(){if(window.PTStudy&&window.PTStudy.openNotes)window.PTStudy.openNotes()};
   badges.onclick=function(){if(window.PTStudy&&window.PTStudy.openBadges)window.PTStudy.openBadges()};
   if(!ptTestPillsReady){ptTestPillsReady=true;refreshStudyHubChips()}
@@ -6097,7 +6259,8 @@ async function openNotesModal(){
     var self=this;setTimeout(function(){self.textContent='Copy All Notes'},1600);
   };
   m.addEventListener('click',function(e){
-    if(e.target===m||e.target.closest('[data-study-close]')){closeStudyModal(m.id);return}
+    if(e.target===m){PTHaptics.tap();closeStudyModal(m.id);return}
+    if(e.target.closest('[data-study-close]')){closeStudyModal(m.id);return}
     var j=e.target.closest('[data-pt-note-jump]');if(j){closeStudyModal(m.id);jumpToQuestion(j.dataset.ptNoteJump);return}
   });
   var key=function(e){if(e.key==='Escape'){closeStudyModal(m.id);document.removeEventListener('keydown',key)}};
@@ -6158,7 +6321,10 @@ async function openBadgesModal(){
         '<span class="pt-badge-state">'+(b.ok?'Unlocked':'Locked')+'</span></article>';
     }).join('')+'</div></div></div>';
   document.body.appendChild(m);
-  m.addEventListener('click',function(e){if(e.target===m||e.target.closest('[data-study-close]'))closeStudyModal(m.id)});
+  m.addEventListener('click',function(e){
+    if(e.target===m){PTHaptics.tap();closeStudyModal(m.id);return}
+    if(e.target.closest('[data-study-close]'))closeStudyModal(m.id);
+  });
   var key=function(e){if(e.key==='Escape'){closeStudyModal(m.id);document.removeEventListener('keydown',key)}};
   document.addEventListener('keydown',key);
 }

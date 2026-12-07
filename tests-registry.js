@@ -30,6 +30,16 @@ window.PT_TESTS = [
     totalQuestions: 44
   },
   {
+    id: 'physics-12-energy-momentum',
+    subject: 'Physics 12',
+    badgeIcon: '⚛️',
+    motif: 'physics',
+    title: 'Physics 12 — Energy & Momentum Practice Test',
+    description: '30 multiple choice and 12 written-response questions from the Energy & Momentum Provincial Examination Assignment (v2.0). Includes momentum, impulse, work, energy, power, and collision problems with step-by-step solutions.',
+    url: 'physics-12-energy-momentum-test.html',
+    totalQuestions: 42
+  },
+  {
     id: 'chem-12-unit1-kinetics',
     subject: 'Chemistry 12',
     badgeIcon: '🧪',
@@ -88,6 +98,16 @@ window.PT_TESTS = [
     description: 'Digestion, Circulation & Respiration • 180 Questions',
     url: 'biology-12-digestion-circulation-respiration-test.html',
     totalQuestions: 180
+  },
+  {
+    id: 'biology-12-excretory-system',
+    subject: 'Biology 12',
+    badgeIcon: '\uD83E\uDEC0',
+    motif: 'biology',
+    title: 'Biology 12 \u2014 Excretory System Practice Test',
+    description: 'Excretory System (Kidney, Nephron & Urine Formation) \u2014 75 Questions (70 MC + 5 Written)',
+    url: 'biology-12-excretory-system-test.html',
+    totalQuestions: 75
   },
   {
     id: 'ap-calculus-limits-continuity',
