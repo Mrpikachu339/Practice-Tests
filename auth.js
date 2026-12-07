@@ -22,6 +22,13 @@ var NOT_FOUND='Username not found. To sign up, contact Big P.';
 
 /* Hand-maintained changelog. Only edit this list when explicitly asked. */
 var PT_UPDATES=[
+  {version:'v1.6.2',date:'Dec 6, 2026',title:'New Biology 12 & Physics 12 Tests, Enhanced Haptics & Top Bar Polish',
+   items:[
+    '🧬 Biology 12 — Excretory System (75 Qs): Added the full Provincial Exam practice test (`70` multiple-choice + `5` written-response questions) with worked solutions, data tables, and custom anatomical & graph diagrams.',
+    '⚡ Physics 12 — Energy & Momentum (42 Qs): Added the full Provincial Examination Assignment (`30` multiple-choice + `12` multi-part written-response questions) with vector diagrams, graphs, and complete worked solutions.',
+    '📳 Enhanced Tactile Haptics: Expanded tactile haptic feedback across interactive buttons, choices, confetti bursts, and sound cues.',
+    '✨ Cleaner Top Bar: Removed the `Difficulty` and `Navigator` buttons from the top navigation bar for a cleaner, streamlined layout.'
+   ]},
   {version:'v1.6.1-HotFix',date:'Nov 29, 2026',title:'HotFix: Official Pikachu Intro, Phone Layout, 27 Themes & Cleaner Workspace',
    items:[
     '⚡ Theme-Matched Intro & Official Pikachu: Added the theme-styled "⚡ Click to Bestow the Greatness" launch button with reliable intro audio, official Pikachu vector art, a "Mute Intro Audio" toggle in Settings, and authenticated-only session playback (never interrupting returns from tests).',
