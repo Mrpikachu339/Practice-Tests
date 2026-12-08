@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+(function(){
+  var T={
+    ember:{bg:'#09090b',surface:'rgba(20,20,23,.82)',surface2:'rgba(28,28,33,.78)',border:'rgba(39,39,42,.95)',text:'#fafafa',muted:'#a1a1aa',primary:'#ef4444',secondary:'#f97316',highlight:'#eab308',glow1:'rgba(239,68,68,.20)',glow2:'rgba(249,115,22,.14)',overlay:'rgba(9,9,11,.82)',shadow:'rgba(0,0,0,.45)',onAccent:'#ffffff',soft:'rgba(239,68,68,.13)',accentBorder:'rgba(239,68,68,.38)',input:'rgba(9,9,11,.62)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52,211,153,.12)',badSoft:'rgba(251,113,133,.12)',scheme:'dark'},
+    midnight:{bg:'#070b14',surface:'rgba(19,26,42,.78)',surface2:'rgba(15,23,42,.84)',border:'rgba(99,102,241,.24)',text:'#f8fafc',muted:'#94a3b8',primary:'#6366f1',secondary:'#38bdf8',highlight:'#34d399',glow1:'rgba(99,102,241,.22)',glow2:'rgba(16,185,129,.12)',overlay:'rgba(7,11,20,.82)',shadow:'rgba(2,6,23,.48)',onAccent:'#ffffff',soft:'rgba(99,102,241,.14)',accentBorder:'rgba(129,140,248,.40)',input:'rgba(2,6,23,.55)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(16,185,129,.12)',badSoft:'rgba(244,63,94,.12)',scheme:'dark'},
+    light:{bg:'#f8fafc',surface:'rgba(255,255,255,.94)',surface2:'rgba(241,245,249,.96)',border:'#cbd5e1',text:'#0f172a',muted:'#475569',primary:'#2563eb',secondary:'#059669',highlight:'#0f766e',glow1:'rgba(37,99,235,.14)',glow2:'rgba(5,150,105,.12)',overlay:'rgba(15,23,42,.30)',shadow:'rgba(15,23,42,.16)',onAccent:'#ffffff',soft:'rgba(37,99,235,.10)',accentBorder:'rgba(37,99,235,.32)',input:'#ffffff',ok:'#065f46',bad:'#be123c',okSoft:'rgba(5,150,105,.11)',badSoft:'rgba(225,29,72,.10)',scheme:'light'},
+    minimal:{bg:'#0a0a0a',surface:'#121212',surface2:'#171717',border:'#262626',text:'#fafafa',muted:'#a3a3a3',primary:'#fafafa',secondary:'#a3a3a3',highlight:'#d4d4d4',glow1:'rgba(0,0,0,0)',glow2:'rgba(0,0,0,0)',overlay:'rgba(0,0,0,.86)',shadow:'rgba(0,0,0,.50)',onAccent:'#0a0a0a',soft:'rgba(250,250,250,.10)',accentBorder:'rgba(250,250,250,.26)',input:'#0a0a0a',ok:'#d4d4d4',bad:'#a3a3a3',okSoft:'rgba(212,212,212,.10)',badSoft:'rgba(163,163,163,.10)',scheme:'dark'},
+    synthwave:{bg:'#0d0618',surface:'rgba(23,13,41,.86)',surface2:'rgba(35,18,58,.84)',border:'rgba(236,72,153,.28)',text:'#faf5ff',muted:'#c4b5fd',primary:'#ec4899',secondary:'#06b6d4',highlight:'#a855f7',glow1:'rgba(236,72,153,.20)',glow2:'rgba(6,182,212,.16)',overlay:'rgba(13,6,24,.84)',shadow:'rgba(0,0,0,.52)',onAccent:'#0d0618',soft:'rgba(236,72,153,.14)',accentBorder:'rgba(236,72,153,.44)',input:'rgba(13,6,24,.64)',ok:'#2dd4bf',bad:'#fb7185',okSoft:'rgba(45,212,191,.12)',badSoft:'rgba(251,113,133,.12)',scheme:'dark'},
+    forest:{bg:'#06110d',surface:'rgba(15,31,25,.86)',surface2:'rgba(20,42,34,.84)',border:'rgba(16,185,129,.26)',text:'#ecfdf5',muted:'#a7f3d0',primary:'#10b981',secondary:'#f59e0b',highlight:'#34d399',glow1:'rgba(16,185,129,.18)',glow2:'rgba(245,158,11,.12)',overlay:'rgba(6,17,13,.82)',shadow:'rgba(0,0,0,.46)',onAccent:'#06110d',soft:'rgba(16,185,129,.13)',accentBorder:'rgba(16,185,129,.42)',input:'rgba(6,17,13,.62)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52,211,153,.12)',badSoft:'rgba(251,113,133,.12)',scheme:'dark'},
+    bigpoop:{bg:'#120b07',surface:'#1d120c',surface2:'#281911',border:'#3f281c',text:'#fdf8f4',muted:'#c8b2a2',primary:'#b45309',secondary:'#d97706',highlight:'#f59e0b',glow1:'rgba(180, 83, 9, 0.34)',glow2:'rgba(217, 119, 6, 0.24)',overlay:'rgba(18,11,7,.88)',shadow:'rgba(0,0,0,.5)',onAccent:'#fff8ef',soft:'rgba(180,83,9,.16)',accentBorder:'rgba(245,158,11,.46)',input:'rgba(18,11,7,.72)',ok:'#f5b74f',bad:'#ff8a80',okSoft:'rgba(245,183,79,.13)',badSoft:'rgba(255,138,128,.13)',scheme:'dark'},
+    goldenhour:{bg:'#140c18',surface:'#1f1324',surface2:'#2b1a30',border:'#462b47',text:'#fffbeb',muted:'#e2c7c9',primary:'#f59e0b',secondary:'#fb7185',highlight:'#fde047',glow1:'rgba(245, 158, 11, 0.34)',glow2:'rgba(251, 113, 133, 0.26)',overlay:'rgba(20,12,24,.88)',shadow:'rgba(0,0,0,.5)',onAccent:'#1a0f18',soft:'rgba(245,158,11,.15)',accentBorder:'rgba(253,224,71,.48)',input:'rgba(20,12,24,.72)',ok:'#fde047',bad:'#fb7185',okSoft:'rgba(253,224,71,.12)',badSoft:'rgba(251,113,133,.14)',scheme:'dark'},
+    amongus:{bg:'#070913',surface:'#111629',surface2:'#19213c',border:'#2c385e',text:'#f8fafc',muted:'#94a3b8',primary:'#ef4444',secondary:'#38bdf8',highlight:'#facc15',glow1:'rgba(239, 68, 68, 0.32)',glow2:'rgba(56, 189, 248, 0.24)',overlay:'rgba(7, 9, 19, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(239, 68, 68, .15)',accentBorder:'rgba(239, 68, 68, .44)',input:'rgba(7, 9, 19, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    persona5:{bg:'#080507',surface:'#160a0e',surface2:'#220e14',border:'#5c1624',text:'#ffffff',muted:'#e2b8c0',primary:'#e11d48',secondary:'#ff2a55',highlight:'#fbbf24',glow1:'rgba(225, 29, 72, 0.38)',glow2:'rgba(251, 191, 36, 0.22)',overlay:'rgba(8, 5, 7, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(225, 29, 72, .15)',accentBorder:'rgba(225, 29, 72, .44)',input:'rgba(8, 5, 7, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    gta6:{bg:'#110817',surface:'#1d0f26',surface2:'#291636',border:'#4d2663',text:'#fff7ed',muted:'#f5c2d1',primary:'#f43f5e',secondary:'#fb923c',highlight:'#22d3ee',glow1:'rgba(244, 63, 94, 0.36)',glow2:'rgba(251, 146, 60, 0.28)',overlay:'rgba(17, 8, 23, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(244, 63, 94, .15)',accentBorder:'rgba(244, 63, 94, .44)',input:'rgba(17, 8, 23, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    vicecity:{bg:'#0b0716',surface:'#150e29',surface2:'#20153d',border:'#3e276e',text:'#fdf4ff',muted:'#d8b4fe',primary:'#ec4899',secondary:'#06b6d4',highlight:'#fde047',glow1:'rgba(236, 72, 153, 0.34)',glow2:'rgba(6, 182, 212, 0.26)',overlay:'rgba(11, 7, 22, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(236, 72, 153, .15)',accentBorder:'rgba(236, 72, 153, .44)',input:'rgba(11, 7, 22, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    minecraft:{bg:'#0b0e0b',surface:'#151b15',surface2:'#1f281f',border:'#324232',text:'#f8fafc',muted:'#a3b8a3',primary:'#22c55e',secondary:'#38bdf8',highlight:'#facc15',glow1:'rgba(34, 197, 94, 0.30)',glow2:'rgba(56, 189, 248, 0.22)',overlay:'rgba(11, 14, 11, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(34, 197, 94, .15)',accentBorder:'rgba(34, 197, 94, .44)',input:'rgba(11, 14, 11, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    zelda:{bg:'#070f0d',surface:'#0f1d19',surface2:'#162924',border:'#2d4a40',text:'#fefce8',muted:'#b8ccc2',primary:'#2dd4bf',secondary:'#eab308',highlight:'#fde047',glow1:'rgba(45, 212, 191, 0.30)',glow2:'rgba(234, 179, 8, 0.24)',overlay:'rgba(7, 15, 13, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(45, 212, 191, .15)',accentBorder:'rgba(45, 212, 191, .44)',input:'rgba(7, 15, 13, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    spiderverse:{bg:'#080714',surface:'#121026',surface2:'#1b1838',border:'#37306b',text:'#f8fafc',muted:'#b4b2d8',primary:'#f43f5e',secondary:'#06b6d4',highlight:'#a855f7',glow1:'rgba(244, 63, 94, 0.34)',glow2:'rgba(6, 182, 212, 0.26)',overlay:'rgba(8, 7, 20, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(244, 63, 94, .15)',accentBorder:'rgba(244, 63, 94, .44)',input:'rgba(8, 7, 20, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    edgerunner:{bg:'#0b0d10',surface:'#141820',surface2:'#1d232e',border:'#3a3f28',text:'#fefce8',muted:'#cbd5e1',primary:'#eab308',secondary:'#14b8a6',highlight:'#fb7185',glow1:'rgba(234, 179, 8, 0.32)',glow2:'rgba(20, 184, 166, 0.24)',overlay:'rgba(11, 13, 16, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(234, 179, 8, .15)',accentBorder:'rgba(234, 179, 8, .44)',input:'rgba(11, 13, 16, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    demonslayer:{bg:'#080b0d',surface:'#11181c',surface2:'#182329',border:'#263b42',text:'#f8fafc',muted:'#9eb5bd',primary:'#10b981',secondary:'#0ea5e9',highlight:'#f97316',glow1:'rgba(16, 185, 129, 0.32)',glow2:'rgba(14, 165, 233, 0.24)',overlay:'rgba(8, 11, 13, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(16, 185, 129, .15)',accentBorder:'rgba(16, 185, 129, .44)',input:'rgba(8, 11, 13, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    naruto:{bg:'#0c0a09',surface:'#181512',surface2:'#241f1a',border:'#3f362c',text:'#fafaf9',muted:'#c7bdb2',primary:'#f97316',secondary:'#38bdf8',highlight:'#facc15',glow1:'rgba(249, 115, 22, 0.34)',glow2:'rgba(56, 189, 248, 0.22)',overlay:'rgba(12, 10, 9, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(249, 115, 22, .15)',accentBorder:'rgba(249, 115, 22, .44)',input:'rgba(12, 10, 9, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    sith:{bg:'#050506',surface:'#101013',surface2:'#18181d',border:'#2e2e36',text:'#ffffff',muted:'#a1a1aa',primary:'#dc2626',secondary:'#9333ea',highlight:'#f87171',glow1:'rgba(220, 38, 38, 0.38)',glow2:'rgba(147, 51, 234, 0.22)',overlay:'rgba(5, 5, 6, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(220, 38, 38, .15)',accentBorder:'rgba(220, 38, 38, .44)',input:'rgba(5, 5, 6, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    sakura:{bg:'#fff5f7',surface:'#ffffff',surface2:'#ffe4e9',border:'#fbcfe8',text:'#1f1118',muted:'#6b4254',primary:'#db2777',secondary:'#059669',highlight:'#f43f5e',glow1:'rgba(219, 39, 119, 0.14)',glow2:'rgba(5, 150, 105, 0.10)',overlay:'rgba(255, 245, 247, .82)',shadow:'rgba(15, 23, 42, .16)',onAccent:'#1f1118',soft:'rgba(219, 39, 119, .15)',accentBorder:'rgba(219, 39, 119, .44)',input:'#ffffff',ok:'#059669',bad:'#e11d48',okSoft:'rgba(5, 150, 105, .12)',badSoft:'rgba(225, 29, 72, .12)',scheme:'light'},
+    nordic:{bg:'#0b1017',surface:'#131b26',surface2:'#1b2636',border:'#2b3c54',text:'#f8fafc',muted:'#94a3b8',primary:'#38bdf8',secondary:'#2dd4bf',highlight:'#a5f3fc',glow1:'rgba(56, 189, 248, 0.30)',glow2:'rgba(45, 212, 191, 0.22)',overlay:'rgba(11, 16, 23, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(56, 189, 248, .15)',accentBorder:'rgba(56, 189, 248, .44)',input:'rgba(11, 16, 23, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-red':{bg:'#140507',surface:'#22090d',surface2:'#300d13',border:'#591620',text:'#fff1f2',muted:'#fda4af',primary:'#ef4444',secondary:'#f87171',highlight:'#fecdd3',glow1:'rgba(239, 68, 68, 0.36)',glow2:'rgba(220, 38, 38, 0.26)',overlay:'rgba(20, 5, 7, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(239, 68, 68, .15)',accentBorder:'rgba(239, 68, 68, .44)',input:'rgba(20, 5, 7, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-blue':{bg:'#050b18',surface:'#0a162e',surface2:'#102247',border:'#1e3a8a',text:'#eff6ff',muted:'#93c5fd',primary:'#3b82f6',secondary:'#60a5fa',highlight:'#bfdbfe',glow1:'rgba(59, 130, 246, 0.36)',glow2:'rgba(37, 99, 235, 0.26)',overlay:'rgba(5, 11, 24, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(59, 130, 246, .15)',accentBorder:'rgba(59, 130, 246, .44)',input:'rgba(5, 11, 24, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-green':{bg:'#04120a',surface:'#082113',surface2:'#0d331e',border:'#166534',text:'#f0fdf4',muted:'#86efac',primary:'#22c55e',secondary:'#4ade80',highlight:'#bbf7d0',glow1:'rgba(34, 197, 94, 0.36)',glow2:'rgba(22, 163, 74, 0.26)',overlay:'rgba(4, 18, 10, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(34, 197, 94, .15)',accentBorder:'rgba(34, 197, 94, .44)',input:'rgba(4, 18, 10, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-purple':{bg:'#0e0518',surface:'#190a2b',surface2:'#261042',border:'#4c1d95',text:'#faf5ff',muted:'#d8b4fe',primary:'#a855f7',secondary:'#c084fc',highlight:'#e9d5ff',glow1:'rgba(168, 85, 247, 0.36)',glow2:'rgba(147, 51, 234, 0.26)',overlay:'rgba(14, 5, 24, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(168, 85, 247, .15)',accentBorder:'rgba(168, 85, 247, .44)',input:'rgba(14, 5, 24, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-orange':{bg:'#140903',surface:'#241006',surface2:'#361809',border:'#7c2d12',text:'#fff7ed',muted:'#fdba74',primary:'#f97316',secondary:'#fb923c',highlight:'#fed7aa',glow1:'rgba(249, 115, 22, 0.36)',glow2:'rgba(234, 88, 12, 0.26)',overlay:'rgba(20, 9, 3, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(249, 115, 22, .15)',accentBorder:'rgba(249, 115, 22, .44)',input:'rgba(20, 9, 3, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-pink':{bg:'#16050f',surface:'#26091a',surface2:'#380e27',border:'#831843',text:'#fdf2f8',muted:'#f9a8d4',primary:'#ec4899',secondary:'#f472b6',highlight:'#fbcfe8',glow1:'rgba(236, 72, 153, 0.36)',glow2:'rgba(219, 39, 119, 0.26)',overlay:'rgba(22, 5, 15, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(236, 72, 153, .15)',accentBorder:'rgba(236, 72, 153, .44)',input:'rgba(22, 5, 15, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'}
+  };
+  var k='ember';
+  try{k=(localStorage.getItem('pt_theme')||'ember').trim().toLowerCase()}catch(e){}
+  if(!T[k])k='ember';
+  document.documentElement.setAttribute('data-pt-theme',k);
+  var css=':root{--pt-ease:cubic-bezier(.16,1,.3,1)}';
+  Object.keys(T).forEach(function(id){var p=T[id];css+='html[data-pt-theme="'+id+'"]{'+
+    '--pt-bg:'+p.bg+';--pt-surface:'+p.surface+';--pt-surface-2:'+p.surface2+';--pt-border:'+p.border+';'+
+    '--pt-text:'+p.text+';--pt-text-muted:'+p.muted+';--pt-accent-primary:'+p.primary+';'+
+    '--pt-accent-secondary:'+p.secondary+';--pt-accent-highlight:'+p.highlight+';'+
+    '--pt-glow-1:'+p.glow1+';--pt-glow-2:'+p.glow2+';--pt-overlay:'+p.overlay+';--pt-shadow:'+p.shadow+';'+
+    '--pt-on-accent:'+p.onAccent+';--pt-accent-soft:'+p.soft+';--pt-accent-border:'+p.accentBorder+';'+
+    '--pt-input:'+p.input+';--pt-ok:'+p.ok+';--pt-bad:'+p.bad+';--pt-ok-soft:'+p.okSoft+';'+
+    '--pt-bad-soft:'+p.badSoft+';color-scheme:'+p.scheme+'}';});
+  var s=document.createElement('style');s.id='pt-theme-vars';s.textContent=css;document.head.appendChild(s);
+  window.PT_THEME_PRESETS=T;
+})();
+</script>
+
+<title>Physics 12 — Momentum &amp; Collisions 2 Practice Test</title>
+<style>
+:root{--bg:var(--pt-bg);--card:var(--pt-surface);--tx:var(--pt-text);--mut:var(--pt-text-muted);--line:var(--pt-border);--pri:var(--pt-accent-primary);--priTx:var(--pt-on-accent);--ok:var(--pt-ok);--okBg:var(--pt-ok-soft);--bad:var(--pt-bad);--badBg:var(--pt-bad-soft);--ex:var(--pt-surface-2);--cyan:var(--pt-accent-secondary);--ease:var(--pt-ease);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 620px at 4% -12%,var(--pt-glow-1),transparent 62%),radial-gradient(820px 600px at 96% 14%,var(--pt-glow-2),transparent 60%),radial-gradient(640px 480px at 52% 104%,var(--pt-glow-1),transparent 66%),var(--pt-bg);background-attachment:fixed;color:var(--tx);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}html[data-pt-theme="minimal"] body{background:var(--pt-bg)!important}
+main{max-width:820px;margin:0 auto;padding:24px 16px 96px}
+h1{font-size:clamp(1.45rem,4.4vw,1.95rem);line-height:1.2;margin:10px 0 8px;font-weight:800;letter-spacing:-.03em;background:linear-gradient(135deg,var(--pt-text) 0%,var(--pt-accent-primary) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 20px}
+.pt-heading{margin-top:12px}
+.subject-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:.76rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;border:1px solid transparent}
+.subject-badge.physics{color:var(--pt-accent-secondary);background:var(--pt-accent-soft);border-color:var(--pt-accent-border);box-shadow:0 0 18px var(--pt-glow-2)}
+.subject-badge.biology{color:var(--pt-accent-highlight);background:var(--pt-ok-soft);border-color:var(--pt-accent-border);box-shadow:0 0 18px var(--pt-glow-2)}
+.back-link{display:inline-flex;align-items:center;gap:6px;color:var(--pt-accent-secondary);text-decoration:none;font-size:.86rem;font-weight:600;padding:6px 0;transition:color .25s var(--ease),transform .25s var(--ease)}
+.back-link:hover{color:var(--pt-accent-highlight);transform:translateX(-3px)}
+.card,.pt-stats-card{background:var(--card);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px var(--pt-shadow)}
+.card{padding:20px;margin-bottom:14px;animation:fadeSlideUp .45s var(--ease) backwards;min-width:0}
+.modes{display:grid;gap:12px}
+.modes button{background:var(--card);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:16px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--pt-surface-2);color:var(--tx);padding:12px 14px;text-align:left;transition:transform .3s var(--ease),border-color .3s var(--ease),box-shadow .3s var(--ease),background .3s var(--ease),filter .3s var(--ease)}
+button:hover{border-color:var(--pt-accent-primary);box-shadow:0 0 0 1px var(--pt-accent-soft),0 8px 24px var(--pt-shadow)}
+button:active{transform:scale(.98)}
+button.p{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);border-color:transparent;text-align:center;font-weight:700;box-shadow:0 6px 20px var(--pt-shadow)}
+button.p:hover{filter:brightness(1.12);box-shadow:0 8px 26px var(--pt-glow-2)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:.9rem;margin-bottom:10px}
+.bar{height:8px;background:var(--pt-border);border-radius:99px;overflow:hidden;margin-bottom:16px;box-shadow:inset 0 1px 3px var(--pt-shadow)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pt-accent-primary),var(--pt-accent-secondary));border-radius:99px;box-shadow:0 0 12px var(--pt-glow-2);transition:width .6s var(--ease)}
+.qtext{font-size:1.1rem;font-weight:700;margin:6px 0 10px;white-space:pre-wrap;line-height:1.45;color:var(--pt-text)}
+.qimg{background:rgba(255,255,255,.96);border-radius:12px;border:1px solid var(--line);padding:8px;text-align:center}
+.qimg img{max-width:100%;height:auto;display:block;margin:0 auto}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.choices button{text-align:center;font-weight:700;font-size:1.15rem;padding:14px 0;min-width:0}
+.choices button.ok{background:var(--okBg);border-color:var(--ok);color:var(--ok)}
+.choices button.bad{background:var(--badBg);border-color:var(--bad);color:var(--bad)}
+.fb{border-radius:12px;padding:14px 16px;margin-top:16px;font-weight:600;animation:fadeSlideUp .4s var(--ease) backwards}
+.fb.ok{background:var(--okBg);color:var(--ok);border:1px solid var(--ok)}
+.fb.bad{background:var(--badBg);color:var(--bad);border:1px solid var(--bad)}
+.ex{background:var(--ex);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:400;color:var(--tx)}
+.ex b{display:block;margin-bottom:2px;color:var(--pt-accent-secondary)}
+.qtext,.ex{overflow-wrap:break-word}
+.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.act button{flex:1 1 140px}
+label{display:flex;align-items:center;gap:8px;color:var(--mut);margin-top:12px}
+.big{font-size:2.4rem;font-weight:800;margin:4px 0;background:linear-gradient(135deg,var(--pt-text),var(--pt-accent-primary));-webkit-background-clip:text;background-clip:text;color:transparent}
+ul{padding-left:18px;margin:8px 0}
+.hint{color:var(--mut);font-size:.85rem;margin-top:10px}
+.zrow{display:flex;justify-content:flex-end;margin-bottom:8px}
+.zbtn{padding:7px 12px;font-size:.82rem;font-weight:700;color:var(--pt-accent-secondary);border-color:var(--pt-accent-border);background:var(--pt-accent-soft)}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:600px){main{padding:20px 12px 90px}.choices{grid-template-columns:1fr;gap:8px}.choices button{padding:12px 14px;font-size:1rem;text-align:left}}
+@media (max-width:420px){.choices{gap:6px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+#zo{position:fixed;inset:0;z-index:100000!important;display:flex!important;flex-direction:column!important;padding-top:16px!important;padding-bottom:env(safe-area-inset-bottom,0px)}
+#zo .zbar{position:sticky;top:0;z-index:100001!important;background:var(--pt-surface-2)!important;border-bottom:1px solid var(--pt-border)!important;box-shadow:0 2px 12px var(--pt-shadow)!important;color:var(--pt-text)!important}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="tools.js"></script>
+<script src="tests-registry.js"></script>
+<script src="auth.js"></script>
+<script>
+const Q=[{"id":"W1","t":"w","a":"Δp = −4.00 kg·m/s (4.00 kg·m/s away from the wall)","qtext":"1. A rubber ball of mass 80.0 g hits a wall at 30.0 m/s and rebounds at 20.0 m/s. Calculate the ball's change in momentum, Δp. (Take the initial direction toward the wall as positive.)","e":"Given: m = 80.0 g = 0.0800 kg, v_i = +30.0 m/s, v_f = −20.0 m/s.\nΔp = m(v_f − v_i) = 0.0800(−20.0 − 30.0) = 0.0800(−50.0) = −4.00 kg·m/s.\nThe negative sign means the change in momentum points away from the wall."},{"id":"W2","t":"w","a":"Δp = 2.0 kg·m/s; v_f = 33 m/s","qtext":"2. A 60.0 g golf ball at rest is hit for 0.020 s by a 100.0 N force from a golf club. What is the ball's change in momentum and its new velocity?","e":"Given: m = 60.0 g = 0.0600 kg, v_i = 0, F = 100.0 N, Δt = 0.020 s.\nΔp = FΔt = (100.0)(0.020) = 2.0 kg·m/s.\nΔp = mΔv, so v_f = Δp/m = 2.0/0.0600 = 33.3 m/s ≈ 33 m/s."},{"id":"W3","t":"w","a":"Δp = +2.9 kg·m/s","qtext":"3. A 50.0 g tennis ball is screaming toward Serena Williams's racket at 90 km/h. If the ball leaves her racket in the opposite direction at 120 km/h, determine the ball's change in momentum. (Take the direction Serena hits the ball as positive.)","e":"Given: m = 50.0 g = 0.0500 kg.\nConvert the speeds: 90 km/h = 90/3.6 = 25.0 m/s; 120 km/h = 120/3.6 = 33.3 m/s.\nTake the final direction as positive: v_i = −25.0 m/s, v_f = +33.3 m/s.\nΔp = m(v_f − v_i) = 0.0500[33.3 − (−25.0)] = 0.0500(58.3) = 2.92 ≈ +2.9 kg·m/s."},{"id":"W4","t":"w","a":"a) Δp = 0.76 kg·m/s upward\nb) J = 0.76 N·s upward\nc) F = 6.9 N upward","qtext":"4. A ball (m = 0.210 kg) is dropped and is moving at 1.8 m/s just before it hits the floor. The ball rebounds from the floor at 1.8 m/s and is in contact with the floor for 0.11 s. Calculate:\na) the ball's change in momentum,\nb) the impulse the ball experiences due to the collision with the floor,\nc) the force the floor/cushion exerts on the ball during the collision.","e":"Take upward as positive. Given: m = 0.210 kg, v_i = −1.8 m/s, v_f = +1.8 m/s, Δt = 0.11 s.\na) Δp = m(v_f − v_i) = 0.210[1.8 − (−1.8)] = 0.210(3.6) = 0.756 ≈ 0.76 kg·m/s upward.\nb) Impulse equals change in momentum: J = FΔt = Δp = 0.76 N·s upward.\nc) F = Δp/Δt = 0.756/0.11 = 6.87 ≈ 6.9 N upward."},{"id":"W5","t":"w","a":"a) Δp = 8.8 kg·m/s\nb) F_net = 6.8 × 10^2 N","qtext":"5. Bobby Hull takes a slap shot. The 220 g puck is on the stick for 0.013 s and leaves the stick going 40 m/s. Calculate:\na) the puck's change in momentum,\nb) the net force on the puck.","e":"Given: m = 220 g = 0.220 kg, v_i = 0, v_f = 40 m/s, Δt = 0.013 s.\na) Δp = m(v_f − v_i) = 0.220(40 − 0) = 8.8 kg·m/s.\nb) F_net = Δp/Δt = 8.8/0.013 = 676.9 ≈ 6.8 × 10^2 N."},{"id":"W6","t":"w","a":"a) Δp = −0.88 kg·m/s\nb) F_f = −0.68 N\nc) μ = 0.17","qtext":"6. A Return of the Jedi lunch bucket (m = 400 g) is sliding across the floor at 4.3 m/s. 1.3 s later it is going 2.1 m/s. Calculate:\na) Δp,\nb) the force of friction F_f,\nc) the coefficient of friction μ.","e":"Given: m = 400 g = 0.400 kg, v_i = +4.3 m/s, v_f = +2.1 m/s, Δt = 1.3 s. Take the direction of motion as positive.\na) Δp = m(v_f − v_i) = 0.400(2.1 − 4.3) = 0.400(−2.2) = −0.88 kg·m/s.\nb) F_f = Δp/Δt = −0.88/1.3 = −0.677 ≈ −0.68 N (opposite the motion).\nc) The normal force is F_N = mg = (0.400)(9.8) = 3.92 N. With friction magnitude 0.677 N: μ = F_f/F_N = 0.677/3.92 = 0.173 ≈ 0.17."},{"id":"W7","t":"w","a":"a) Δp = −0.50 kg·m/s\nb) F_f = −0.29 N\nc) μ = 0.11","qtext":"7. Henrik Sedin is standing at one end of the rink before practice trying to hit the goal post at the other end. He fires the 275 g puck at 15 m/s toward the post. 1.7 s later the puck is travelling at 13.2 m/s. Determine:\na) the puck's change in momentum,\nb) the force of friction acting on the puck (without kinematics),\nc) the coefficient of friction between the puck and the ice.","e":"Given: m = 275 g = 0.275 kg, v_i = +15 m/s, v_f = +13.2 m/s, Δt = 1.7 s.\na) Δp = m(v_f − v_i) = 0.275(13.2 − 15) = 0.275(−1.8) = −0.495 ≈ −0.50 kg·m/s.\nb) F_f = Δp/Δt = −0.495/1.7 = −0.291 ≈ −0.29 N (opposite the motion).\nc) The normal force is F_N = mg = (0.275)(9.8) = 2.695 N. Thus μ = F_f/F_N = 0.291/2.695 = 0.108 ≈ 0.11."},{"id":"W8","t":"w","a":"v_f = 20 m/s forwards","qtext":"8. Wile E. Coyote (m = 22 kg) uses a large rubber band stretched between two posts to catch the Roadrunner. He runs into the rubber band backwards at 3.5 m/s, and the rubber band exerts a 400.0 N force on him for 1.3 s forwards. Determine the velocity of the coyote after the rubber band releases him.","e":"Take forwards as positive. Given: m = 22 kg, v_i = −3.5 m/s, F = +400.0 N, Δt = 1.3 s.\nΔp = FΔt = (400.0)(1.3) = +520 kg·m/s.\nv_f = v_i + Δp/m = −3.5 + 520/22 = −3.5 + 23.6 = +20.1 ≈ 20 m/s forwards."},{"id":"W9","t":"w","a":"a) Δp = 2.5 × 10^2 kg·m/s\nb) Δt = 5.0 s","qtext":"9. A skater (m = 55 kg) is drifting along at 3.0 m/s when his friend pushes him with a 50 N force until his speed increases to 7.5 m/s.\na) What is the skater's change in momentum?\nb) For how long did his friend push?","e":"Given: m = 55 kg, v_i = 3.0 m/s, v_f = 7.5 m/s, F = 50 N.\na) Δp = m(v_f − v_i) = 55(7.5 − 3.0) = 55(4.5) = 247.5 ≈ 2.5 × 10^2 kg·m/s.\nb) Δt = Δp/F = 247.5/50 = 4.95 ≈ 5.0 s."},{"id":"W10","t":"w","a":"a) Δt = 180 s\nb) Yes. The train travels 1.08 × 10^3 m, stopping about 20 m before the bridge.","qtext":"10. A passenger railcar (m = 6.00 × 10^4 kg) has broken away from the rest of the train and is heading for a washed-out bridge 1100 m ahead at 12.0 m/s. Spider-Man pulls it backwards with a 4.00 × 10^3 N force.\na) How much time will it take Spider-Man to stop the train?\nb) Will he stop the train before the bridge?","e":"Take the original motion as positive. Given: m = 6.00 × 10^4 kg, v_i = +12.0 m/s, v_f = 0, F = −4.00 × 10^3 N.\na) Δp = m(v_f − v_i) = (6.00 × 10^4)(0 − 12.0) = −7.20 × 10^5 kg·m/s.\nΔt = Δp/F = (−7.20 × 10^5)/(−4.00 × 10^3) = 180 s.\nb) a = F/m = (−4.00 × 10^3)/(6.00 × 10^4) = −0.0667 m/s².\nd = v_iΔt + ½aΔt² = (12.0)(180) + ½(−0.0667)(180)² = 2160 − 1080 = 1080 m.\nSince 1080 m < 1100 m, he stops the train in time, with about 20 m to spare."},{"id":"W11","t":"w","a":"a) a = −3.5 × 10^3 m/s²\nb) Δt = 2.1 × 10^−2 s\nc) F = −1.6 × 10^5 N\nd) Yes; F_net = ma gives the same −1.6 × 10^5 N.","qtext":"11. Thor throws his 45 kg hammer at the Incredible Hulk at 75 m/s. The Hulk catches the hammer and stops it over a distance of 0.80 m. Determine:\na) the acceleration of the hammer,\nb) the time it took to stop the hammer,\nc) the force the Hulk exerted using impulse,\nd) whether F_net = ma gives the same result.","e":"Take the hammer's initial direction as positive. Given: m = 45 kg, v_i = +75 m/s, v_f = 0, d = 0.80 m.\na) Use v_f² = v_i² + 2ad: a = (0 − 75²)/(2 × 0.80) = −5625/1.60 = −3.52 × 10^3 ≈ −3.5 × 10^3 m/s².\nb) Δt = (v_f − v_i)/a = (0 − 75)/(−3515.6) = 0.0213 ≈ 2.1 × 10^−2 s.\nc) Δp = m(v_f − v_i) = 45(0 − 75) = −3375 kg·m/s. F = Δp/Δt = −3375/0.0213 = −1.58 × 10^5 ≈ −1.6 × 10^5 N.\nd) F_net = ma = 45(−3515.6) = −1.58 × 10^5 ≈ −1.6 × 10^5 N. Yes, both methods agree."},{"id":"W12","t":"w","a":"a) West\nb) 4 kg·m/s west\nc) 100 N east\nd) 4 kg·m/s east\ne) 0 kg·m/s","qtext":"12. A 0.6 kg green rubber ball is going 20 m/s due east when it collides with a 0.4 kg basketball at rest. During the 0.04 s collision, the green ball feels a 100 N force. Find:\na) the direction of the force on the green ball,\nb) the green ball's Δp,\nc) the force the basketball experiences,\nd) the Δp on the basketball,\ne) the total Δp for both balls.","e":"Take east as positive. The force on the green ball must oppose its eastward motion, so it points west.\n(a) West.\n(b) Δp_green = FΔt = (−100)(0.04) = −4.0 kg·m/s = 4.0 kg·m/s west.\n(c) By Newton's third law, the basketball feels +100 N (east).\n(d) Δp_basketball = (+100)(0.04) = +4.0 kg·m/s east.\n(e) Total Δp = −4.0 + 4.0 = 0 kg·m/s, as expected for an isolated system."},{"id":"W13","t":"w","a":"a) Δp = −2.0 × 10^2 kg·m/s (2.0 × 10^2 kg·m/s south)\nb) v_f = 10 m/s north\nc) Δp = +2.0 × 10^2 kg·m/s north\nd) 0 kg·m/s","qtext":"13. Naslund (90.0 kg) is skating at 12 m/s due north when Jovanovski (\"Jovocop\") hits him with a 400.0 N force for 0.50 s due south. Find:\na) Naslund's Δp,\nb) Naslund's final velocity after the collision,\nc) what Δp Jovanovski feels,\nd) the total overall Δp for the two of them.","e":"Take north as positive. Given: m = 90.0 kg, v_i = +12 m/s, F = −400.0 N, Δt = 0.50 s.\na) Δp = FΔt = (−400.0)(0.50) = −2.0 × 10^2 kg·m/s. The negative sign means 2.0 × 10^2 kg·m/s south.\nb) v_f = v_i + Δp/m = 12 + (−200)/90.0 = 12 − 2.22 = 9.78 ≈ 10 m/s north (2 significant figures).\nc) By Newton's third law and conservation of momentum, Jovanovski feels an equal and opposite impulse: +2.0 × 10^2 kg·m/s north. (The Page 3 key prints −2.0 × 10^2 kg·m/s; the magnitude is the same, but the direction must be opposite to Naslund's change.)\nd) Total Δp = −2.0 × 10^2 + 2.0 × 10^2 = 0 kg·m/s."},{"id":"W14","t":"w","a":"a) Δp = 11.5 kg·m/s\nb) F = 1.15 × 10^3 N\nc) J = −11.5 N·s","qtext":"14. Sami is skating with a 320.0 g puck at 14.0 m/s when he unleashes a slapshot, firing the puck toward the net at 50.0 m/s. Calculate:\na) the Δp of the puck,\nb) the force the stick exerts on the puck if contact lasts 0.0100 s,\nc) the impulse the stick experiences due to its collision with the puck.","e":"Given: m = 320.0 g = 0.3200 kg, v_i = 14.0 m/s, v_f = 50.0 m/s, Δt = 0.0100 s. Take the direction toward the net as positive.\na) Δp = m(v_f − v_i) = 0.3200(50.0 − 14.0) = 0.3200(36.0) = 11.52 ≈ 11.5 kg·m/s.\nb) F = Δp/Δt = 11.52/0.0100 = 1152 ≈ 1.15 × 10^3 N.\nc) By Newton's third law, the stick experiences −11.52 ≈ −11.5 N·s (11.5 N·s opposite the puck's motion)."},{"id":"W15","t":"w","a":"v' = 0.12 m/s","qtext":"15. Collisions #1: A 250 g hockey puck going 40.0 m/s hits a stationary goalie (m = 80.0 kg) right in the pads and sticks there. At what speed do the goalie and puck move together after the collision? (Assume no friction.)","e":"Given: m1 = 0.250 kg, v1 = 40.0 m/s; m2 = 80.0 kg, v2 = 0. This is a perfectly inelastic collision.\nm1v1 + m2v2 = (m1 + m2)v'\n(0.250)(40.0) + 0 = (0.250 + 80.0)v'\n10.0 = 80.25v'\nv' = 0.1246 ≈ 0.12 m/s."},{"id":"W16","t":"w","a":"v = 13 m/s due east","qtext":"16. Collisions #2: A movie crew blows a stationary car (1200 kg) into two pieces. If a 450 kg piece flies off at 22 m/s due west after the explosion, what is the velocity of the other piece?","e":"Initial momentum = 0. Let west be negative and east positive. The other piece has mass 1200 − 450 = 750 kg.\n0 = (450)(−22) + (750)v\n750v = 9900\nv = 13.2 ≈ 13 m/s east."},{"id":"W17","t":"w","a":"a) v = 14 m/s right\nb) Δp = −3.3 kg·m/s\nc) F = −30 N","qtext":"17. Collisions #3: A 0.650 kg basketball flying at 6.3 m/s to the right collides head-on with a 0.190 kg baseball travelling at 2.8 m/s to the left. After the 0.11 s collision, the basketball slows to 1.3 m/s to the right. Find:\na) the post-collision velocity of the baseball,\nb) the impulse the basketball experiences,\nc) the force the basketball experiences.","e":"Take right as positive. Given: m1 = 0.650 kg, v1i = +6.3 m/s, v1f = +1.3 m/s; m2 = 0.190 kg, v2i = −2.8 m/s.\na) m1v1i + m2v2i = m1v1f + m2v2f\n(0.650)(6.3) + (0.190)(−2.8) = (0.650)(1.3) + (0.190)v2f\n4.095 − 0.532 = 0.845 + 0.190v2f\n3.563 = 0.845 + 0.190v2f\nv2f = 2.718/0.190 = 14.3 ≈ 14 m/s right.\nb) Δp_basketball = m1(v1f − v1i) = 0.650(1.3 − 6.3) = 0.650(−5.0) = −3.25 ≈ −3.3 kg·m/s.\nc) F = Δp/Δt = −3.25/0.11 = −29.5 ≈ −30 N (the negative sign means the force is to the left)."},{"id":"W18","t":"w","a":"v = 0 m/s","qtext":"18. Collisions #4: While two 2.5 kg physics carts are rolling along at 2.0 m/s, an explosive device between them is detonated. If the front cart continues along at 4.0 m/s, what is the post-explosion velocity of the other cart?","e":"Each cart has mass 2.5 kg; both initially move at +2.0 m/s.\nInitial total momentum = (2.5 + 2.5)(2.0) = 10 kg·m/s.\nAfter the explosion: (2.5)(4.0) + (2.5)v = 10 + 2.5v.\nSet 10 + 2.5v = 10, so 2.5v = 0 and v = 0 m/s."},{"id":"W19","t":"w","a":"a) m_He = 6.68 × 10^−27 kg\nb) J = −2.67 × 10^−20 kg·m/s","qtext":"19. Collisions #5: A proton (m = 1.67 × 10^−27 kg) travelling in a particle accelerator at 1.00 × 10^7 m/s collides with a stationary helium nucleus. The proton rebounds at 6.00 × 10^6 m/s and the helium nucleus jumps forward at 4.00 × 10^6 m/s. Determine:\na) the mass of the helium nucleus,\nb) the impulse the proton experiences due to the collision.","e":"Take the proton's initial direction as positive. Given: m_p = 1.67 × 10^−27 kg, v_pi = +1.00 × 10^7 m/s, v_pf = −6.00 × 10^6 m/s, v_He = +4.00 × 10^6 m/s.\na) Conservation of momentum: m_pv_pi + 0 = m_pv_pf + m_Hev_He.\nm_He = m_p(v_pi − v_pf)/v_He = (1.67 × 10^−27)[1.00 × 10^7 − (−6.00 × 10^6)]/(4.00 × 10^6)\n= (1.67 × 10^−27)(1.60 × 10^7)/(4.00 × 10^6) = 6.68 × 10^−27 kg.\nb) J = Δp_proton = m_p(v_pf − v_pi) = (1.67 × 10^−27)(−6.00 × 10^6 − 1.00 × 10^7)\n= (1.67 × 10^−27)(−1.60 × 10^7) = −2.67 × 10^−20 kg·m/s."},{"id":"W20","t":"w","a":"m2 = 0.090 kg (90 g)","qtext":"20. Collisions #6: An exploding plastic egg sitting at rest on a lab table explodes into two pieces: m1 goes left at 6.0 m/s and m2 goes right at 8.0 m/s. If m1 has a mass of 120 g, what is the mass of m2?","e":"Take right as positive. Initial momentum = 0; m1 = 0.120 kg, v1 = −6.0 m/s, v2 = +8.0 m/s.\n0 = (0.120)(−6.0) + m2(8.0)\n0 = −0.72 + 8.0m2\nm2 = 0.72/8.0 = 0.090 kg = 90 g."},{"id":"W21","t":"w","a":"v_Louise = 0.57 m/s toward Thelma","qtext":"21. Collisions #7: Two asteroid miners, Thelma (60.0 kg) and Louise (42.0 kg), are attached by a tether in space. Thelma pulls on the tether and moves toward Louise at 0.40 m/s. What is Louise's velocity?","e":"Initially at rest, so total momentum = 0. Take Thelma's direction as positive.\n0 = (60.0)(+0.40) + (42.0)v_L\n42.0v_L = −24.0\nv_L = −0.571 ≈ −0.57 m/s.\nThe negative sign means Louise moves in the opposite direction — toward Thelma — at 0.57 m/s."},{"id":"W22","t":"w","a":"a) v' = 1.7 m/s\nb) Δd = 0.56 m","qtext":"22. Collisions #8: A 75 g marble flying at 70.0 m/s runs into a 3.1 kg watermelon lying on a large table where μ = 0.25. The marble sticks in the watermelon and the pair slides across the table.\na) Determine the velocity of the pair immediately after the collision.\nb) Calculate how far they travel before coming to a stop.","e":"Given: m1 = 0.075 kg, v1 = 70.0 m/s; m2 = 3.1 kg, v2 = 0. This is a perfectly inelastic collision.\na) v' = m1v1/(m1 + m2) = (0.075)(70.0)/(0.075 + 3.1) = 5.25/3.175 = 1.65 ≈ 1.7 m/s.\nb) Friction force = μ(m1 + m2)g = (0.25)(3.175)(9.8) = 7.78 N.\nAcceleration magnitude a = F_f/(m1 + m2) = μg = (0.25)(9.8) = 2.45 m/s².\nUsing v_f² = v_i² − 2aΔd with v_f = 0:\nΔd = v'²/(2a) = (1.6535)²/(2 × 2.45) = 2.734/4.90 = 0.558 ≈ 0.56 m."},{"id":"W23","t":"w","a":"a) v_mug = 9.3 m/s west\nb) Δp_doll = 1.6 kg·m/s west\nc) Δp_mug = −1.6 kg·m/s west (1.6 kg·m/s east)","qtext":"23. Collisions #9: A 150 g coffee mug going 20 m/s W collides with a 200 g Gumby doll going 4 m/s W. The doll ends up going 12 m/s W after the collision. Calculate:\na) the mug's final velocity,\nb) the doll's Δp,\nc) the mug's Δp.","e":"Take west as positive. Given: m_mug = 0.150 kg, v_mug,i = +20 m/s; m_doll = 0.200 kg, v_doll,i = +4 m/s; v_doll,f = +12 m/s.\na) (0.150)(20) + (0.200)(4) = (0.150)v_mug,f + (0.200)(12)\n3.0 + 0.80 = 0.150v_mug,f + 2.4\n3.80 − 2.40 = 0.150v_mug,f\nv_mug,f = 1.40/0.150 = 9.33 ≈ 9.3 m/s west.\nb) Δp_doll = m_doll(v_doll,f − v_doll,i) = 0.200(12 − 4) = +1.6 kg·m/s west.\nc) Δp_mug = m_mug(v_mug,f − v_mug,i) = 0.150(9.33 − 20) = 0.150(−10.67) = −1.6 kg·m/s west, i.e. 1.6 kg·m/s east."}];
+const ML=`<p><a class="back-link" href="index.html">← All tests</a></p>`;
+const app=document.getElementById('app');
+let queue=[],i=0,answered=false,picked=null,shuffle=false,revealed=false,modeType='all';
+/* Per-user answers and flags; cloud-backed with a local offline copy. */
+let answers={},flags={},lastQuestionId='',retryScope=null,retryLabel='',retryCount=0,flaggedReview=false;
+let noteTimer=null,noteDirtyId='';
+const FORMATS=[{id:'mcq',label:'Multiple Choice'},{id:'written',label:'Written Response'}];
+const CATS=[{id:'multiple-choice',label:'Multiple Choice'},{id:'written-response',label:'Written Response'}];
+const TOPICS=[
+  {id:'momentum-impulse',label:'Momentum & Impulse'},
+  {id:'collisions',label:'Collisions'}
+];
+/* Every problem is a written-response calculation. Part 1 is Momentum &
+   Impulse (W1–W14); Part 2 is Collisions (W15–W23). */
+function topicFor(q){
+  const n=parseInt(q.id.slice(1),10);
+  return n<=14?'momentum-impulse':'collisions';
+}
+const CATALOG={
+  categories:CATS,formats:FORMATS,topics:TOPICS,
+  questions:Q.map(q=>({
+    id:q.id,cats:[q.t==='mc'?'multiple-choice':'written-response'],
+    formats:[q.t==='mc'?'mcq':'written'],topics:[topicFor(q)],
+    correct:q.t==='mc'?q.a:null,written:q.t!=='mc'
+  }))
+};
+const QA={};CATALOG.questions.forEach(x=>QA[x.id]=x);
+const PT=PTProgress.create({testId:'physics-12-momentum-collisions-2',total:Q.length,catalog:CATALOG,
+  get:()=>({answers,flags,lastQuestionId}),
+  set:s=>{answers=s.answers||{};flags=s.flags||{};lastQuestionId=s.lastQuestionId||''}
+});
+function hasAnswer(id){return Object.prototype.hasOwnProperty.call(answers,id)}
+function noteMap(){if(!answers.__notes||typeof answers.__notes!=='object'||Array.isArray(answers.__notes))answers.__notes={};return answers.__notes}
+function noteFor(id){return (answers.__notes&&answers.__notes[id])||''}
+function saveNote(id,val){const notes=noteMap();if(val){if(notes[id]!==val){notes[id]=val;PT.changed();if(window.PTSound)PTSound.pop();if(window.PTHaptics)PTHaptics.tap()}}else if(notes[id]){delete notes[id];PT.changed();if(window.PTSound)PTSound.pop();if(window.PTHaptics)PTHaptics.tap()}}
+function flushNote(){
+  if(noteTimer){clearTimeout(noteTimer);noteTimer=null}
+  if(noteDirtyId){const ta=document.getElementById('pt-note-text');if(ta)saveNote(noteDirtyId,ta.value);noteDirtyId=''}
+}
+function inScope(q,scope){return PTProgress.scopeMatches(QA[q.id],scope)}
+function labelFor(scope){
+  if(scope==='all')return 'Overall';
+  if(scope.indexOf('format:')===0)return (FORMATS.find(c=>c.id===scope.slice(7))||{}).label||scope;
+  if(scope.indexOf('topic:')===0){
+    const parts=scope.split(':');
+    const topic=(TOPICS.find(c=>c.id===parts[1])||{}).label||parts[1];
+    if(!parts[2])return topic;
+    const format=(FORMATS.find(c=>c.id===parts[2])||{}).label||parts[2];
+    return topic+' \u2014 '+format;
+  }
+  return (CATS.find(c=>c.id===scope)||{}).label||scope;
+}
+function gradeOf(q){
+  const v=answers[q.id];
+  if(q.t==='mc')return !hasAnswer(q.id)?null:(v===q.a?'correct':'incorrect');
+  if(v==='CORRECT'||v==='gotit')return 'correct';
+  if(v==='INCORRECT'||v==='missit')return 'incorrect';
+  return null;
+}
+function rightCount(list){return list.filter(q=>gradeOf(q)==='correct').length}
+/* Consecutive correct answers immediately before the current question. */
+function streakBefore(){let n=0;for(let k=i-1;k>=0;k--){if(gradeOf(queue[k])==='correct')n++;else break}return n}
+function renderStreak(n,pop){
+  const el=document.getElementById('streakBadge');if(!el)return;
+  if(n>=2){
+    const tier=n>=10?'crown':(n>=5?'fire':'warm');
+    el.textContent=n>=10?('👑 '+n+' Unstoppable!'):(n>=5?('⚡ '+n+' On Fire!'):('🔥 '+n+' Streak'));
+    el.dataset.tier=tier;el.classList.add('on');
+    if(pop){
+      el.classList.remove('pt-streak-pop');void el.offsetWidth;el.classList.add('pt-streak-pop');
+      if(n%5===0){
+        if(window.PTSound)PTSound.streak();
+        if(window.PTHaptics)PTHaptics.streak();
+        if(window.PTCelebrate&&PTCelebrate.streakMilestone)PTCelebrate.streakMilestone(n);
+      }
+    }
+  }else{el.textContent='';delete el.dataset.tier;el.classList.remove('on','pt-streak-pop')}
+}
+function celebratePick(el,kind){
+  if(window.PTSound){if(kind==='correct')PTSound.correct();else if(kind==='wrong')PTSound.wrong()}
+  if(window.PTHaptics){if(kind==='correct')PTHaptics.correct();else if(kind==='wrong')PTHaptics.wrong()}
+  if(!el)return;
+  if(kind==='correct'){
+    el.classList.add('pt-correct-pop');
+    if(window.PTCelebrate){
+      PTCelebrate.burst(el,{count:20+Math.floor(Math.random()*9)});
+      PTCelebrate.ripple(el);
+    }
+  }else{
+    el.classList.add('pt-wrong-shake');
+    setTimeout(()=>el.classList.remove('pt-wrong-shake'),320);
+  }
+}
+function missedIds(scope){return Q.filter(q=>inScope(q,scope)&&gradeOf(q)==='incorrect').map(q=>q.id)}
+function wireStats(root){root.querySelectorAll('button[data-scope]').forEach(b=>b.onclick=()=>startRetry(b.dataset.scope))}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function fmt(s){return esc(s).replace(/\n/g,'<br>').replace(/[ \t]+(?=\(?[a-e]\)\s)/g,'<br><br>')}
+function introRow(){
+  const n=Object.keys(flags).length;
+  return '<div class="pt-intro-row">'+
+    (n?'<button type="button" class="pt-review-flag-btn" data-flag-review>\u2691 Review Flagged ('+n+')</button>':'')+
+    '<button type="button" class="pt-score-link" data-score>Score Summary</button></div>';
+}
+function wireScore(root){
+  root.querySelectorAll('[data-score]').forEach(function(b){b.onclick=function(){
+    PTProgress.openStatsModal(PT.stats(),startRetry,'Physics 12 — Momentum & Collisions 2 Score Summary',
+      {flagCount:Object.keys(flags).length,onFlagged:startFlaggedReview});
+  }});
+  root.querySelectorAll('[data-flag-review]').forEach(function(b){b.onclick=startFlaggedReview});
+}
+function rm(){const s=document.getElementById('skip');if(s)s.remove()}
+function skip(){const q=queue.splice(i,1)[0];queue.push(q);show()}
+function counts(){return{mc:Q.filter(q=>q.t==='mc').length,w:Q.filter(q=>q.t==='w').length}}
+function home(){
+  const c=counts();
+  app.innerHTML=`${ML}<div class="pt-heading"><span class="subject-badge physics">⚛️ Physics 12</span></div><h1>Physics 12 — Momentum &amp; Collisions 2 Practice Test</h1><p class="sub">23 written-response problems from the Momentum Review Package: 14 Momentum &amp; Impulse problems and 9 Collisions problems, with step-by-step worked solutions.</p>
+  ${introRow()}
+  <div class="modes">
+    <button data-part="momentum-impulse"><b>Part 1 — Momentum &amp; Impulse</b><br><span class="sub" style="margin:0">${Q.filter(q=>topicFor(q)==='momentum-impulse').length} problems, reveal the answer and self-check</span></button>
+    <button data-part="collisions"><b>Part 2 — Collisions</b><br><span class="sub" style="margin:0">${Q.filter(q=>topicFor(q)==='collisions').length} problems, reveal the answer and self-check</span></button>
+    <button data-part="all"><b>Everything</b><br><span class="sub" style="margin:0">${c.w} problems</span></button>
+  </div>
+  <label><input type="checkbox" id="sh" ${shuffle?'checked':''}> Shuffle order</label>
+  <p class="hint">Keyboard: F to flag, N/P (or →/←) to move, Enter for next.</p>
+  <div class="pt-stats-card" id="ptHomeStats"><p class="pt-stats-title">Score &amp; Subcategory Breakdown</p>${PTProgress.statsHTML(PT.stats())}</div>`;
+  app.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{
+    shuffle=document.getElementById('sh').checked;
+    const part=b.dataset.part;
+    const list=Q.filter(q=>part==='all'||topicFor(q)===part);
+    begin(list);
+  });
+  wireScore(app);
+  wireStats(document.getElementById('ptHomeStats'));
+}
+function begin(list){
+  queue=list.slice();
+  if(shuffle){for(let k=queue.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[queue[k],queue[j]]=[queue[j],queue[k]]}}
+  i=0;show();
+}
+function show(){
+  flushNote();
+  answered=false;picked=null;revealed=false;
+  const q=queue[i],hasImg=!!q.img;
+  const pct=Math.round(i/queue.length*100);
+  const retryBanner=retryScope?`<div class="pt-stats-retry-banner"><span>Retry Mode: Practicing <strong>${retryCount}</strong> missed questions (${esc(retryLabel)})</span><button type="button" id="ptShowAll">Show All Questions</button></div>`:'';
+  const flagBanner=flaggedReview?`<div class="pt-stats-retry-banner pt-flag-banner"><span>Flagged Review: Viewing <strong>${queue.length}</strong> flagged questions</span><button type="button" id="ptShowAll">Show All Questions</button></div>`:'';
+  const banner=retryBanner+flagBanner;
+  const cardCls=(flags[q.id]?' pt-card-flagged':'')+(hasAnswer(q.id)?' pt-card-answered':'')+(noteFor(q.id)?' pt-card-noted':'');
+  const isFigHtml=hasImg&&/^\s*</.test(q.img);
+  const figHtml=hasImg?(isFigHtml?q.img:'<img id="qi" alt="Question '+esc(q.id)+'" src="'+q.img+'">'):'';
+  let h=`${banner}${introRow()}<div class="row"><span>Question ${i+1} of ${queue.length} (${q.t==='mc'?'Q':'Written '}${q.id.slice(1)})</span><span id="streakBadge" class="streak-badge"></span><span id="liveScore">Score: ${rightCount(queue)}</span></div>
+  <div class="bar"><i style="width:${pct}%"></i></div>
+  <div class="card${cardCls}"><div class="zrow"><button class="zbtn" id="zoom" style="${(hasImg&&!isFigHtml)?'':'display:none'}">🔍 Zoom</button></div>${q.qtext?`<div class="qtext">${esc(q.qtext)}</div>`:''}<div class="qimg" id="qimg" style="${hasImg?'':'display:none'}">${figHtml}</div>
+  <div class="pt-note-box" id="pt-note-box" hidden><label for="pt-note-text">📝 Personal note</label><textarea id="pt-note-text" rows="3" placeholder="Jot a memory trick or reminder..." spellcheck="true"></textarea><small>Auto-saved to your progress and synced to the cloud.</small></div>`;
+  if(q.t==='mc'){
+    const opts=(q.opts&&q.opts.length)?q.opts:['A','B','C','D'].map(l=>({l,t:''}));
+    h+=`<div class="choices">${opts.map(o=>`<button data-l="${o.l}">${o.l}${o.t?'. '+esc(o.t):''}</button>`).join('')}</div><div id="out"></div>`;
+  }else{
+    h+=`<div id="out"><div class="act"><button class="p" id="rev">Show answer</button></div></div>`;
+  }
+  h+=`</div><div class="act pt-auth-act">${i<queue.length-1?'<button id="skip">Skip, send to end</button>':''}<button id="quit">Quit to menu</button><button type="button" id="pt-auth-flag" class="pt-auth-flag ${flags[q.id]?'pt-auth-on':''}">${flags[q.id]?'⚑ Flagged':'⚐ Flag'}</button><button type="button" id="pt-note" class="pt-auth-flag pt-note-btn${noteFor(q.id)?' has-note':''}">${noteFor(q.id)?'📝 <span class="pt-note-badge">📝</span> Note':'+ Note'}</button></div>`;
+  app.innerHTML=h;
+  wireScore(app);
+  renderStreak(streakBefore(),false);
+  window.scrollTo(0,0);
+  document.getElementById('quit').onclick=home;
+  const sa=document.getElementById('ptShowAll');if(sa)sa.onclick=showAll;
+  (()=>{
+    const zb=document.getElementById('zoom'),qimg=document.getElementById('qimg'),im=document.getElementById('qi');
+    if(!hasImg){
+      if(im){im.removeAttribute('src');im.style.display='none'}
+      if(qimg)qimg.style.display='none';
+      if(zb)zb.style.display='none';
+      return;
+    }
+    if(isFigHtml){
+      if(qimg)qimg.style.display='';
+      if(zb)zb.style.display='none';
+      return;
+    }
+    const src=q.img;
+    if(im){im.removeAttribute('src');im.setAttribute('src',src);im.style.display=''}
+    if(qimg)qimg.style.display='';
+    if(zb){zb.style.display='inline';zb.onclick=()=>zoomImg(src)}
+    if(im)im.onclick=()=>zoomImg(src);
+  })();
+  const sk=document.getElementById('skip');if(sk)sk.onclick=skip;
+  const fb=document.getElementById('pt-auth-flag');
+  if(fb)fb.onclick=function(){
+    if(window.PTSound)PTSound.flag();
+    if(window.PTHaptics)PTHaptics.tap();
+    if(flags[q.id])delete flags[q.id];else flags[q.id]=true;
+    const on=!!flags[q.id];
+    fb.classList.toggle('pt-auth-on',on);fb.textContent=on?'⚑ Flagged':'⚐ Flag';
+    PT.changed();
+  };
+  const nb=document.getElementById('pt-note'),noteBox=document.getElementById('pt-note-box'),nta=document.getElementById('pt-note-text');
+  if(nta)nta.value=noteFor(q.id);
+  if(nb&&noteBox&&nta){
+    nb.onclick=function(){const open=noteBox.hidden;noteBox.hidden=!open;if(open)nta.focus()};
+    nta.oninput=function(){
+      noteDirtyId=q.id;
+      if(noteTimer)clearTimeout(noteTimer);
+      noteTimer=setTimeout(function(){
+        const ta=document.getElementById('pt-note-text');
+        if(ta&&noteDirtyId===q.id)saveNote(q.id,ta.value);
+        noteDirtyId='';noteTimer=null;
+        if(nb.isConnected){
+          const has=!!noteFor(q.id);
+          nb.classList.toggle('has-note',has);
+          nb.innerHTML=has?'📝 <span class="pt-note-badge">📝</span> Note':'+ Note';
+        }
+      },350);
+    };
+    nta.onblur=function(){if(noteDirtyId===q.id)flushNote()};
+  }
+  if(q.t==='mc'){
+    app.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>pick(b.dataset.l));
+    if(hasAnswer(q.id))pick(answers[q.id],true);
+  }else{
+    document.getElementById('rev').onclick=reveal;
+    if(hasAnswer(q.id))document.getElementById('rev').textContent='Review answer';
+  }
+}
+function pick(l,restored){
+  if(answered&&!restored)return;
+  answered=true;picked=l;rm();
+  const q=queue[i],right=l===q.a;
+  if(!restored){answers[q.id]=l;lastQuestionId=q.id;PT.changed()}
+  app.querySelectorAll('.choices button').forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.l===q.a)b.classList.add('ok');
+    else if(b.dataset.l===l)b.classList.add('bad');
+  });
+  if(!restored){
+    const chosen=Array.from(app.querySelectorAll('.choices button')).find(b=>b.dataset.l===l);
+    if(right){celebratePick(chosen,'correct');renderStreak(streakBefore()+1,true)}
+    else{celebratePick(chosen,'wrong');renderStreak(0,false)}
+  }else renderStreak(streakBefore()+(right?1:0),false);
+  document.getElementById('out').innerHTML=
+   `<div class="fb ${right?'ok':'bad'}">${right?'You got it right!':'Not quite. You picked '+l+', the answer is '+q.a+'.'}
+    <div class="ex"><b>${right?'Why it works':'Here’s where it went wrong'}</b>${esc(q.e)}</div></div>
+    <div class="act"><button class="p" id="next">${i+1<queue.length?'Next question':'See results'}</button></div>`;
+  document.getElementById('next').onclick=next;
+  const ls=document.getElementById('liveScore');if(ls)ls.textContent='Score: '+rightCount(queue);
+}
+function reveal(){
+  if(revealed)return;revealed=true;rm();
+  const q=queue[i],v=answers[q.id];
+  const g=(v==='CORRECT'||v==='gotit')?'correct':((v==='INCORRECT'||v==='missit')?'incorrect':null);
+  document.getElementById('out').innerHTML=
+   `<div class="fb ok" style="background:var(--ex);color:var(--tx)"><b>Answer</b><div style="font-weight:600;margin-top:4px">${fmt(q.a)}</div>
+    <div class="ex" style="background:var(--card);border:1px solid var(--line)">${fmt(q.e)}</div></div>
+    <p class="hint">How did you do?</p>
+    <div class="act pt-auth-act">
+      <button type="button" class="pt-stats-grade correct${g==='correct'?' on':''}" data-grade="CORRECT">Mark Correct \u2713</button>
+      <button type="button" class="pt-stats-grade incorrect${g==='incorrect'?' on':''}" data-grade="INCORRECT">Mark Incorrect \u2717</button>
+    </div>
+    <div class="act" id="gradeNext" style="${g?'':'display:none'}"><button class="p" id="next">${i+1<queue.length?'Next question':'See results'}</button></div>`;
+  const wrap=document.getElementById('gradeNext');
+  if(g)document.getElementById('next').onclick=next;
+  document.querySelectorAll('[data-grade]').forEach(b=>b.onclick=()=>{
+    const val=b.dataset.grade;
+    if(answers[q.id]!==val){
+      answers[q.id]=val;lastQuestionId=q.id;PT.changed();
+      if(val==='CORRECT'){celebratePick(b,'correct');renderStreak(streakBefore()+1,true)}
+      else{celebratePick(b,'wrong');renderStreak(0,false)}
+    }
+    document.querySelectorAll('[data-grade]').forEach(x=>x.classList.toggle('on',x===b));
+    const ls=document.getElementById('liveScore');if(ls)ls.textContent='Score: '+rightCount(queue);
+    if(wrap.style.display==='none'){wrap.style.display='';document.getElementById('next').onclick=next}
+  });
+}
+function next(){
+  i++;
+  if(i<queue.length)show();else results();
+}
+function results(){
+  const n=queue.length,right=rightCount(queue),wrong=queue.filter(q=>gradeOf(q)==='incorrect');
+  const pct=n?Math.round(right/n*100):0;
+  app.innerHTML=`<div class="pt-heading"><span class="subject-badge physics">⚛️ Physics 12</span></div><h1>Done!</h1><div class="card"><div class="big">${right} / ${n}</div><div class="sub" style="margin:0">${pct}% correct</div></div>
+  ${wrong.length?`<div class="card"><b>Review these:</b><ul>${wrong.map(q=>`<li>${q.t==='mc'?'Question '+q.id.slice(1)+' (answer: '+esc(q.a)+')':'Written '+q.id.slice(1)}</li>`).join('')}</ul></div>`:''}
+  <div class="act"><button class="p" id="home">Menu</button>${wrong.length?'<button type="button" id="retry">Retry missed ('+wrong.length+')</button>':''}${Object.keys(flags).length?'<button type="button" class="pt-review-flag-btn" data-flag-review>\u2691 Review Flagged ('+Object.keys(flags).length+')</button>':''}</div>
+  <div class="pt-stats-card" id="ptResultsStats"><p class="pt-stats-title">Score &amp; Subcategory Breakdown</p>${PTProgress.statsHTML(PT.stats())}</div>`;
+  document.getElementById('home').onclick=home;
+  const r=document.getElementById('retry');if(r)r.onclick=()=>startRetry('all');
+  const rf=app.querySelector('[data-flag-review]');if(rf)rf.onclick=startFlaggedReview;
+  wireStats(document.getElementById('ptResultsStats'));
+  window.scrollTo(0,0);
+  if(pct>=80&&n>0&&window.PTCelebrate)PTCelebrate.shower();
+}
+function startRetry(scope){
+  const ids=missedIds(scope);
+  if(!ids.length)return;
+  flushNote();
+  flaggedReview=false;
+  retryCount=ids.length;retryScope=scope;retryLabel=labelFor(scope);
+  PT.clearIncorrect(scope);
+  const keep={};ids.forEach(id=>keep[id]=true);
+  queue=Q.filter(q=>keep[q.id]);
+  if(shuffle){for(let k=queue.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[queue[k],queue[j]]=[queue[j],queue[k]]}}
+  i=0;show();
+}
+function startFlaggedReview(){
+  const ids=Q.filter(q=>flags[q.id]).map(q=>q.id);
+  if(!ids.length)return;
+  flushNote();
+  flaggedReview=true;retryScope=null;retryCount=0;retryLabel='';
+  const keep={};ids.forEach(id=>keep[id]=true);
+  queue=Q.filter(q=>keep[q.id]);
+  i=0;show();
+}
+function showAll(){
+  flaggedReview=false;retryScope=null;retryCount=0;retryLabel='';
+  begin(Q.slice());
+}
+function applyLaunchFilter(){
+  const f=PTProgress.takeLaunchFilter('physics-12-momentum-collisions-2');
+  if(f&&f.mode==='flagged'){startFlaggedReview();return true}
+  if(f&&f.mode==='incorrect'){startRetry(f.scope||f.subcategoryId||'all');return true}
+  return false;
+}
+function resumeQuestion(){
+  const next=Q.find(q=>gradeOf(q)==null);
+  if(next)return next;
+  const st=PT.stats()||{},id=st.lastQuestionId;
+  return Q.find(q=>q.id===id)||Q[Q.length-1];
+}
+function highlightResume(id){
+  const card=document.querySelector('#app .card');
+  if(!card)return;
+  if(id)card.dataset.resumeTarget=id;
+  card.classList.add('pt-resume-highlight');
+  card.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>card.classList.remove('pt-resume-highlight'),2000);
+}
+function applyContinue(){
+  if(!PTProgress.takeContinue('physics-12-momentum-collisions-2'))return;
+  const target=resumeQuestion();
+  if(!target)return;
+  flaggedReview=false;retryScope=null;retryCount=0;retryLabel='';shuffle=false;
+  queue=Q.slice();
+  const at=queue.findIndex(q=>q.id===target.id);
+  i=at<0?0:at;
+  show();highlightResume(target.id);
+}
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('pt-auth-gate')||document.getElementById('pt-auth-admin-modal')||document.getElementById('pt-stats-modal')||document.getElementById('pt-updates-modal')||document.getElementById('pt-settings-modal')||document.getElementById('zo'))return;
+  if(!document.getElementById('pt-auth-flag'))return;
+  const active=document.activeElement;
+  if(active&&(/INPUT|TEXTAREA/.test(active.tagName)||active.isContentEditable))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toUpperCase();
+  if(k==='N'||e.key==='ArrowRight'){e.preventDefault();next();return}
+  if(k==='P'||e.key==='ArrowLeft'){e.preventDefault();if(i>0){i--;show()}return}
+  if(k==='F'){e.preventDefault();const fb=document.getElementById('pt-auth-flag');if(fb)fb.click();return}
+  let letter=k;
+  if(/^[1-4]$/.test(e.key))letter='ABCD'[Number(e.key)-1];
+  if(document.querySelector('.choices')&&!answered&&'ABCD'.includes(letter)&&letter.length===1){e.preventDefault();pick(letter);return}
+  if(e.key==='Enter'){const n=document.getElementById('next');if(n)n.click()}
+});
+
+PTAuth.init({
+  onUnlock:function(){PT.restoreLocal();PT.loadCloud().then(function(){home();if(!applyLaunchFilter())applyContinue()})},
+  onLock:function(){if(noteTimer){clearTimeout(noteTimer);noteTimer=null;noteDirtyId=''}answers={};flags={};lastQuestionId='';retryScope=null;retryCount=0;retryLabel='';flaggedReview=false}
+});
+document.addEventListener('pt-progress-reset',function(e){
+  if(!e.detail||e.detail.testId!=='physics-12-momentum-collisions-2')return;
+  if(noteTimer){clearTimeout(noteTimer);noteTimer=null;noteDirtyId=''}
+  answers={};flags={};lastQuestionId='';queue=[];i=0;
+  retryScope=null;retryCount=0;retryLabel='';flaggedReview=false;shuffle=false;
+  home();
+});
+home();
+</script>
+</body>
+</html>

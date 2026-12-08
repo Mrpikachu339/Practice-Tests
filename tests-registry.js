@@ -40,6 +40,16 @@ window.PT_TESTS = [
     totalQuestions: 42
   },
   {
+    id: 'physics-12-momentum-collisions-2',
+    subject: 'Physics 12',
+    badgeIcon: '⚛️',
+    motif: 'physics',
+    title: 'Physics 12 — Momentum & Collisions 2 Practice Test',
+    description: '23 written-response problems from the Momentum Review Package: 14 Momentum & Impulse and 9 Collisions problems with step-by-step worked solutions.',
+    url: 'physics-12-momentum-collisions-2-test.html',
+    totalQuestions: 23
+  },
+  {
     id: 'chem-12-unit1-kinetics',
     subject: 'Chemistry 12',
     badgeIcon: '🧪',
@@ -118,6 +128,16 @@ window.PT_TESTS = [
     description: '0 multiple choice and 13 written questions • Limits, One-Sided Limits, Asymptotes & Continuity. Calculator & drawing pad included.',
     url: 'ap-calculus-limits-continuity-test.html',
     totalQuestions: 13
+  },
+  {
+    id: 'precalc-12-trig-equations',
+    subject: 'Pre-Calculus 12',
+    badgeIcon: '∫',
+    motif: 'math',
+    title: 'Pre-Calculus 12 — Trig Equations Practice Test',
+    description: '26 multiple choice and 5 written questions • Equivalent expressions, solving trig equations, restrictions, approximate & general solutions. Calculator, formula sheet & drawing pad included.',
+    url: 'precalc-12-trig-equations-test.html',
+    totalQuestions: 31
   },
   {
     id: 'cp12-unit1-objects-classes',

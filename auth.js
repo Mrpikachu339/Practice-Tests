@@ -22,6 +22,13 @@ var NOT_FOUND='Username not found. To sign up, contact Big P.';
 
 /* Hand-maintained changelog. Only edit this list when explicitly asked. */
 var PT_UPDATES=[
+  {version:'v1.8',date:'Dec 8, 2026',title:'Pre-Calculus 12 Launch, Momentum & Collisions 2, Exam Diagrams & UI Polish',
+   items:[
+    '📐 Pre-Calculus 12 — Trig Equations (31 Qs) + Formula Sheet: Launched Pre-Calculus 12 with the full Trig Equations exam set (`26` multiple-choice + `5` written-response questions) and embedded the Trig Identities Formula Sheet in `Tools → Formulas` (auto-opening first on Pre-Calc tests).',
+    '🚀 Physics 12 — Momentum & Collisions 2 (23 Qs): Added the full Momentum, Impulse & Collisions practice set (`14` Momentum & Impulse + `9` Collisions problems) with step-by-step worked solutions.',
+    '🖼️ Authentic Exam Diagrams: Upgraded Physics 12 Energy & Momentum figures with crisp, zoomable original exam diagrams.',
+    '🎯 Smarter Floating Controls & Theme Readability: Moved `🎲 Random Q` and `Next Unanswered` to the bottom-left, set `Next Unanswered` to appear only after you answer a question, and boosted button font contrast across all themes.'
+   ]},
   {version:'v1.7',date:'Dec 6, 2026',title:'New Biology 12 & Physics 12 Tests, Enhanced Haptics & Top Bar Polish',
    items:[
     '🧬 Biology 12 — Excretory System (75 Qs): Added the full Provincial Exam practice test (`70` multiple-choice + `5` written-response questions) with worked solutions, data tables, and custom anatomical & graph diagrams.',
@@ -155,6 +162,21 @@ function mixHex(a,b,p){
   return '#'+ch(x.r+(y.r-x.r)*q)+ch(x.g+(y.g-x.g)*q)+ch(x.b+(y.b-x.b)*q);
 }
 function yiqLight(h){var c=hexRGB(h);return (c.r*299+c.g*587+c.b*114)/1000>=150}
+function srgbToLin(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}
+function relLum(hex){var c=hexRGB(hex);return 0.2126*srgbToLin(c.r)+0.7152*srgbToLin(c.g)+0.0722*srgbToLin(c.b)}
+function contrastRatio(a,b){var L1=relLum(a),L2=relLum(b);if(L1<L2){var t=L1;L1=L2;L2=t}return (L1+0.05)/(L2+0.05)}
+function pickAccentFg(bg1,bg2){
+  /* Buttons paint a 135° gradient between the two accent stops, so judge the
+     readable ink against the centre of that gradient. Both candidates are
+     measured with WCAG relative luminance; dark ink wins on warm/bright
+     accents, white wins on deep accents. */
+  var dark='#0b0f17',light='#ffffff';
+  var mid=mixHex(bg1||'#000000',bg2||bg1||'#000000',0.5);
+  var cd=contrastRatio(dark,mid),cl=contrastRatio(light,mid);
+  if(cd>=4.5&&cd>=cl)return dark;
+  if(cl>=4.5)return light;
+  return cd>=cl?dark:light;
+}
 function customThemeDefaults(){return {name:'My Custom Theme',bg:'#0f172a',surface:'#1e293b',accent:'#38bdf8',idea:''}}
 var CUSTOM_THEME_LIST_KEY='pt_custom_themes';
 var DEFAULT_CUSTOM_PATTERN='radial-gradient(circle,rgba(148,163,184,.05) 1px,transparent 1.6px)';
@@ -281,7 +303,7 @@ function deriveCustomTheme(t){
     highlight:mixHex(t.accent,'#facc15',0.38),
     glow1:rgbaHex(t.accent,0.20),glow2:rgbaHex(t.accent,0.14),
     overlay:rgbaHex(t.bg,0.84),shadow:'rgba(0,0,0,.46)',
-    onAccent:accentLight?'#0f172a':'#f8fafc',
+    onAccent:pickAccentFg(t.accent,mixHex(t.accent,'#ffffff',0.18)),
     soft:rgbaHex(t.accent,0.13),accentBorder:rgbaHex(t.accent,0.40),
     input:light?'#ffffff':mixHex(t.bg,'#ffffff',0.05),
     ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52,211,153,.12)',badSoft:'rgba(251,113,133,.12)',
@@ -638,22 +660,28 @@ function themeVarsCSS(){
   var css=':root{--pt-ease:cubic-bezier(.16,1,.3,1);--pt-bg-pattern:none}';
   THEME_ORDER.forEach(function(id){
     var p=THEMES[id]||THEME_FALLBACK[id];
+    /* WCAG-checked ink for text sitting on the accent gradient. Warm/bright
+       accents (orange, gold, lime, pink, cyan) get dark ink; deep accents get
+       white. Both --pt-on-accent and --pt-accent-fg are set so older page CSS
+       and the new button overrides resolve to the same readable colour. */
+    var accentFg=pickAccentFg(p.primary,p.secondary);
     css+='html[data-pt-theme="'+id+'"]{'+
       '--pt-bg:'+p.bg+';--pt-surface:'+p.surface+';--pt-surface-2:'+p.surface2+';--pt-border:'+p.border+';'+
       '--pt-text:'+p.text+';--pt-text-muted:'+p.muted+';--pt-accent-primary:'+p.primary+';'+
       '--pt-accent-secondary:'+p.secondary+';--pt-accent-highlight:'+p.highlight+';'+
       '--pt-glow-1:'+p.glow1+';--pt-glow-2:'+p.glow2+';--pt-overlay:'+p.overlay+';'+
-      '--pt-shadow:'+p.shadow+';--pt-on-accent:'+p.onAccent+';--pt-accent-soft:'+p.soft+';'+
+      '--pt-shadow:'+p.shadow+';--pt-on-accent:'+accentFg+';--pt-accent-fg:'+accentFg+';--pt-accent-soft:'+p.soft+';'+
       '--pt-accent-border:'+p.accentBorder+';--pt-input:'+p.input+';--pt-ok:'+p.ok+';--pt-bad:'+p.bad+';'+
       '--pt-ok-soft:'+p.okSoft+';--pt-bad-soft:'+p.badSoft+';--pt-bg-pattern:'+(THEME_PATTERNS[id]||'none')+';color-scheme:'+p.scheme+'}';
   });
   var c=customTheme();
+  var customFg=pickAccentFg(c.primary,c.secondary);
   css+='html[data-pt-theme="custom"]{'+
     '--pt-bg:'+c.bg+';--pt-surface:'+c.surface+';--pt-surface-2:'+c.surface2+';--pt-border:'+c.border+';'+
     '--pt-text:'+c.text+';--pt-text-muted:'+c.muted+';--pt-accent-primary:'+c.primary+';'+
     '--pt-accent-secondary:'+c.secondary+';--pt-accent-highlight:'+c.highlight+';'+
     '--pt-glow-1:'+c.glow1+';--pt-glow-2:'+c.glow2+';--pt-overlay:'+c.overlay+';'+
-    '--pt-shadow:'+c.shadow+';--pt-on-accent:'+c.onAccent+';--pt-accent-soft:'+c.soft+';'+
+    '--pt-shadow:'+c.shadow+';--pt-on-accent:'+customFg+';--pt-accent-fg:'+customFg+';--pt-accent-soft:'+c.soft+';'+
     '--pt-accent-border:'+c.accentBorder+';--pt-input:'+c.input+';--pt-ok:'+c.ok+';--pt-bad:'+c.bad+';'+
     '--pt-ok-soft:'+c.okSoft+';--pt-bad-soft:'+c.badSoft+';--pt-bg-pattern:'+c.pattern+';color-scheme:'+c.scheme+'}';
   return css;
@@ -1177,6 +1205,10 @@ function injectCSS(){
     'html[data-pt-theme] .streak-badge[data-tier="fire"],html[data-pt-theme] .streak-badge[data-tier="crown"]{background:var(--pt-accent-soft)!important;border-color:var(--pt-accent-primary)!important;color:var(--pt-accent-highlight)!important}',
     'html[data-pt-theme] .pt-toast{background:var(--pt-surface)!important;border-color:var(--pt-accent-border)!important;color:var(--pt-accent-highlight)!important;box-shadow:0 12px 34px var(--pt-shadow)!important}',
     'html[data-pt-theme] #zo .zbar{background:var(--pt-surface-2)!important;border-bottom:1px solid var(--pt-border)!important;color:var(--pt-text)!important;box-shadow:0 2px 12px var(--pt-shadow)!important}',
+    'html[data-pt-theme] button.p,html[data-pt-theme] button.pt-auth-primary,html[data-pt-theme] .pills .pill.on,html[data-pt-theme] .subject-pill.on,html[data-pt-theme] .t button.pt-continue,html[data-pt-theme] button.pt-stats-btn:not(.ghost),html[data-pt-theme] .pt-stats-retry-banner button,html[data-pt-theme] .pt-flag-banner button,html[data-pt-theme] #pt-next-unanswered,html[data-pt-theme] #pt-mix-launch,html[data-pt-theme] #pt-mix-banner button,html[data-pt-theme] #pt-complete-card button:first-child,html[data-pt-theme] .pt-update-version,html[data-pt-theme] .pt-update-latest,html[data-pt-theme] .pt-pattern-badge,html[data-pt-theme] #tb{color:var(--pt-accent-fg,var(--pt-on-accent))!important;font-weight:700!important}',
+    'html[data-pt-theme] #tb,html[data-pt-theme] #pt-mix-banner button,html[data-pt-theme] #pt-complete-card button:first-child,html[data-pt-theme] .pt-update-latest{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary))!important;border-color:transparent!important;color:var(--pt-accent-fg,var(--pt-on-accent))!important;font-weight:700!important}',
+    'html[data-pt-theme] .pt-float-pill,html[data-pt-theme] #pt-top-pill,html[data-pt-theme] .pt-difficulty-options button,html[data-pt-theme] .pt-difficulty-secondary{color:var(--pt-text)!important}',
+    'html[data-pt-theme] #pt-float-pills-left button.pt-float-pill{color:var(--pt-text)!important;font-weight:800!important}',
     'html[data-pt-theme] #zm{background:var(--pt-overlay)!important}',
     '@media (max-width:520px){html body #pt-auth-gate .pt-auth-card{padding:22px}html body #pt-auth-bar{gap:7px;padding:0}html body .pt-topbar-shell{gap:2px;padding-left:4px;padding-right:4px}html body #pt-auth-bar .pt-auth-sync{font-size:.7rem;padding:5px 8px}html body #pt-auth-bar .pt-auth-user-badge{font-size:.74rem;padding:5px 9px}html body #pt-auth-bar button.pt-auth-btn{padding:5px 9px;font-size:.74rem}html body .pt-auth-admin-modal .pt-auth-admin-card{padding:12px}html body .pt-auth-admin-modal table.pt-auth-table{min-width:0;font-size:.7rem}html body .pt-auth-admin-modal table.pt-auth-table th,html body .pt-auth-admin-modal table.pt-auth-table td{padding:6px 4px}html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(1),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(1){width:28%}html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(2),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(2){width:14%}html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(3),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(3){width:24%}html body .pt-auth-admin-modal table.pt-auth-table th:nth-child(4),html body .pt-auth-admin-modal table.pt-auth-table td:nth-child(4){width:34%}html body .pt-auth-admin-modal .pt-auth-actions{flex-direction:column;align-items:flex-start;gap:4px}html body .pt-auth-admin-modal button[data-act]{padding:5px 7px;font-size:.7rem}}',
     '@media (prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}'
@@ -5302,12 +5334,12 @@ var PTProgress={create:createProgress,rows:rows,counts:counts,flagCounts:flagCou
 /* ---------- floating Next Unanswered jump pill ---------- */
 var nextPillStyle=document.createElement('style');nextPillStyle.id='pt-next-pill-style';
 nextPillStyle.textContent=[
- 'html body #pt-next-unanswered{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));right:calc(18px + env(safe-area-inset-right,0px));z-index:8500;display:inline-flex;align-items:center;gap:7px;max-width:calc(100vw - 36px);padding:11px 16px;border:1px solid var(--pt-accent-border);border-radius:999px;background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);font:700 .82rem/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.01em;box-shadow:0 10px 28px var(--pt-shadow),0 0 0 1px rgba(255,255,255,.08) inset;cursor:pointer;white-space:nowrap;transition:transform .3s var(--pt-ease),box-shadow .3s var(--pt-ease),opacity .25s var(--pt-ease)}',
+ 'html body #pt-next-unanswered{position:fixed;bottom:max(14px, env(safe-area-inset-bottom,0px));left:max(14px, env(safe-area-inset-left,0px));right:auto;z-index:8500;display:inline-flex;align-items:center;gap:7px;max-width:min(360px, calc(100vw - 28px));padding:11px 16px;border:1px solid var(--pt-accent-border);border-radius:999px;background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-accent-fg, var(--pt-on-accent));font:700 .82rem/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.01em;box-shadow:0 10px 28px var(--pt-shadow),0 0 0 1px rgba(255,255,255,.08) inset;cursor:pointer;white-space:nowrap;transition:transform .3s var(--pt-ease),box-shadow .3s var(--pt-ease),opacity .25s var(--pt-ease)}',
  'html body #pt-next-unanswered:hover{transform:translateY(-3px);box-shadow:0 16px 34px var(--pt-shadow)}',
  'html body #pt-next-unanswered:active{transform:scale(.97)}',
  'html body #pt-next-unanswered[hidden]{display:none!important}',
  'html body #pt-next-unanswered .pt-next-arrow{font-size:1rem;line-height:1}',
- '@media (max-width:520px){html body #pt-next-unanswered{padding:10px 13px;font-size:.76rem;max-width:calc(100vw - 36px)}}',
+ '@media (max-width:520px){html body #pt-next-unanswered{padding:10px 13px;font-size:.76rem;max-width:calc(100vw - 28px)}}',
  '@media (prefers-reduced-motion:reduce){html body #pt-next-unanswered{transition:none}}'
 ].join('\n');
 document.head.appendChild(nextPillStyle);
@@ -5350,7 +5382,8 @@ function initNextUnanswered(){
   btn.type='button';btn.id='pt-next-unanswered';btn.hidden=true;
   btn.setAttribute('aria-label','Jump to the next unanswered question');
   btn.innerHTML='<span class="pt-next-label">Next Unanswered</span><span class="pt-next-arrow" aria-hidden="true">→</span>';
-  document.body.appendChild(btn);
+  var leftHolder=document.getElementById('pt-float-pills-left');
+  (leftHolder||document.body).appendChild(btn);
   var label=btn.querySelector('.pt-next-label'),current=null;
   function hide(){btn.hidden=true;current=null}
   function refresh(){
@@ -5366,9 +5399,12 @@ function initNextUnanswered(){
       bridge.ids.forEach(function(id){if(byId[id])list.push(byId[id])});
     }else list=all.slice();
     if(!list.length){hide();return}
+    var at=bridge&&typeof bridge.index==='number'?bridge.index:-1;
+    var currentQ=(at>=0&&list[at])?list[at]:null;
+    /* Show Next Unanswered only when viewing an already-answered question. */
+    if(!currentQ||!gradeAnswer(currentQ,answers[currentQ.id])){hide();return}
     var open=list.filter(function(q){return !gradeAnswer(q,answers[q.id])});
     if(!open.length){hide();return}
-    var at=bridge&&typeof bridge.index==='number'?bridge.index:-1;
     var target=null;
     for(var n=0;n<open.length;n++){if(at<0||list.indexOf(open[n])>at){target=open[n];break}}
     if(!target)target=open[0];
@@ -5956,52 +5992,42 @@ function ptRandomQuestion(meta){
   if(!studyGoIndex(at))return false;
   studyFeedback();flashStudyCard();return true;
 }
-/* Keep the floating pill cluster clear of the shared Tools button. The CSS
-   fallback keeps it above the button before tools.js loads; this measures the
-   live button footprint so the 12px gap holds on every viewport. */
-function ptPositionFloatPills(){
-  var holder=document.getElementById('pt-float-pills');
-  if(!holder)return;
-  var tb=document.getElementById('tb');
-  if(!tb||document.body.classList.contains('pt-auth-locked')){if(holder.style.bottom)holder.style.bottom='';return}
-  var r=tb.getBoundingClientRect();
-  if(!r.width||!r.height){if(holder.style.bottom)holder.style.bottom='';return}
-  var vh=document.documentElement.clientHeight||window.innerHeight;
-  var bottom=Math.max(0,vh-r.top+12)+'px';
-  if(holder.style.bottom!==bottom)holder.style.bottom=bottom;
-}
-function ptEnsureFloatPills(meta){
-  var holder=document.getElementById('pt-float-pills');
-  if(!holder){holder=document.createElement('div');holder.id='pt-float-pills';document.body.appendChild(holder)}
-  var next=document.getElementById('pt-next-unanswered');
-  if(next&&next.parentNode!==holder)holder.appendChild(next);
-  if(!holder.querySelector('#pt-random-q')){
-    var r=document.createElement('button');r.type='button';r.id='pt-random-q';r.className='pt-float-pill';
-    r.innerHTML='🎲 Random Q';r.title='Jump to a random unanswered question';holder.appendChild(r);
+  /* Keep floating pills clear of the shared Tools button (bottom-right).
+     Left cluster: Random Q + Next Unanswered only. Right cluster: Top only. */
+  function ptPositionFloatPills(){
+    var right=document.getElementById('pt-float-pills');
+    var tb=document.getElementById('tb');
+    var bottom='';
+    if(tb&&!document.body.classList.contains('pt-auth-locked')){
+      var r=tb.getBoundingClientRect();
+      if(r.width&&r.height){
+        var vh=document.documentElement.clientHeight||window.innerHeight;
+        bottom=Math.max(0,vh-r.top+12)+'px';
+      }
+    }
+    /* The left cluster (Random Q + Next Unanswered) stays pinned to the
+       bottom-left safe area; only the right-side Top pill lifts above Tools. */
+    if(right){ if(bottom){ if(right.style.bottom!==bottom) right.style.bottom=bottom; } else if(right.style.bottom) right.style.bottom=''; }
   }
-  if(!holder.querySelector('#pt-top-pill')){
-    var t=document.createElement('button');t.type='button';t.id='pt-top-pill';t.className='pt-float-pill';
-    t.innerHTML='↑ Top';t.title='Back to the top';t.hidden=true;holder.appendChild(t);
+  function ptEnsureFloatPills(meta){
+    var left=document.getElementById('pt-float-pills-left');
+    if(!left){left=document.createElement('div');left.id='pt-float-pills-left';left.className='pt-float-pills';document.body.appendChild(left)}
+    var holder=document.getElementById('pt-float-pills');
+    if(!holder){holder=document.createElement('div');holder.id='pt-float-pills';holder.className='pt-float-pills';document.body.appendChild(holder)}
+    var next=document.getElementById('pt-next-unanswered');
+    if(next&&next.parentNode!==left)left.appendChild(next);
+    if(!left.querySelector('#pt-random-q')){
+      var rq=document.createElement('button');rq.type='button';rq.id='pt-random-q';rq.className='pt-float-pill';
+      rq.innerHTML='🎲 Random Q';rq.title='Jump to a random unanswered question';left.appendChild(rq);
+    }
+    if(!holder.querySelector('#pt-top-pill')){
+      var tbtn=document.createElement('button');tbtn.type='button';tbtn.id='pt-top-pill';tbtn.className='pt-float-pill';
+      tbtn.innerHTML='↑ Top';tbtn.title='Back to the top';tbtn.hidden=true;holder.appendChild(tbtn);
+    }
+    var strayRight=holder.querySelector('#pt-random-q'); if(strayRight&&strayRight.parentNode===holder) left.appendChild(strayRight);
+    ptPositionFloatPills();
   }
-  ptPositionFloatPills();
-}
-function ptInjectCompletionCard(meta){
-  meta=meta||ptCurrentMeta();
-  if(!meta||document.getElementById('pt-complete-card'))return;
-  var app=document.getElementById('app');if(!app||!app.querySelector('#ptResultsStats'))return;
-  var inst=PTProgress.get?PTProgress.get(meta.id):null,st=inst&&inst.stats&&inst.stats(),ov=st&&st.overall;
-  if(!ov||!ov.total||ov.answered!==ov.total)return;
-  var pct=Math.round(ov.correct/ov.answered*100),card=document.createElement('div');
-  card.id='pt-complete-card';
-  card.innerHTML='<h2>Test Complete! 🎉</h2><p>Final accuracy: <strong>'+pct+'%</strong> · '+ov.correct+' / '+ov.answered+' correct</p>'+
-    '<div class="pt-complete-actions">'+
-      '<button type="button" data-pt-complete-retry'+(ov.incorrect?'':' disabled')+'>Retry Missed ('+ov.incorrect+')</button>'+
-      '<button type="button" data-pt-complete-home>Back to Subject Hub →</button>'+
-    '</div>';
-  var h1=app.querySelector('h1');
-  if(h1&&h1.parentNode)h1.parentNode.insertBefore(card,h1.nextSibling);else app.insertBefore(card,app.firstChild);
-}
-function ptUpdateScrollUI(){
+  function ptUpdateScrollUI(){
   ptPositionFloatPills();
   var y=window.pageYOffset||document.documentElement.scrollTop||0;
   var top=document.getElementById('pt-top-pill');if(top)top.hidden=y<220;
@@ -6506,7 +6532,7 @@ ptStudyExtrasStyle.textContent=[
  'html body .pt-topbar-shell{transition:transform .3s var(--pt-ease)}',
  'html body .pt-topbar-shell.pt-auth-bar-hidden{transform:translateY(-110%)}',
  'html body #pt-auth-bar.pt-auth-bar-hidden{transform:none}',
- 'html body.pt-zen-on #pt-auth-bar,html body.pt-zen-on .pt-topbar-shell,html body.pt-zen-on .pt-intro-row,html body.pt-zen-on #app > .row,html body.pt-zen-on #app > .bar,html body.pt-zen-on .pt-outer-actions,html body.pt-zen-on #pt-note-box,html body.pt-zen-on #pt-float-pills,html body.pt-zen-on #pt-next-unanswered,html body.pt-zen-on #pt-nav-drawer,html body.pt-zen-on #pt-mix-banner,html body.pt-zen-on #pt-difficulty-prompt,html body.pt-zen-on #pt-difficulty-picker{display:none!important}',
+ 'html body.pt-zen-on #pt-auth-bar,html body.pt-zen-on .pt-topbar-shell,html body.pt-zen-on .pt-intro-row,html body.pt-zen-on #app > .row,html body.pt-zen-on #app > .bar,html body.pt-zen-on .pt-outer-actions,html body.pt-zen-on #pt-note-box,html body.pt-zen-on #pt-float-pills,html body.pt-zen-on #pt-float-pills-left,html body.pt-zen-on #pt-next-unanswered,html body.pt-zen-on #pt-nav-drawer,html body.pt-zen-on #pt-mix-banner,html body.pt-zen-on #pt-difficulty-prompt,html body.pt-zen-on #pt-difficulty-picker{display:none!important}',
  'html body #pt-zen-exit{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9600;display:none;padding:9px 14px;border-radius:999px;border:1px solid var(--pt-accent-border);background:var(--pt-surface);color:var(--pt-accent-primary);font:800 .76rem/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 10px 28px var(--pt-shadow);cursor:pointer;opacity:.84}',
  'html body.pt-zen-on #pt-zen-exit{display:inline-flex;align-items:center;gap:6px;animation:ptModalIn .25s var(--pt-ease)}',
  'html body #pt-zen-exit:hover{opacity:1}',
@@ -6526,12 +6552,15 @@ ptStudyExtrasStyle.textContent=[
  'html body .pt-difficulty-options button:hover{border-color:var(--pt-accent-border);box-shadow:0 0 0 1px var(--pt-accent-soft)}',
  'html body .pt-difficulty-secondary{margin-top:9px;width:100%;padding:6px;border-radius:9px;border:1px solid var(--pt-border);background:transparent;color:var(--pt-text-muted);font:700 .68rem/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer}',
  'html body .pt-difficulty-secondary:hover{color:var(--pt-accent-primary);border-color:var(--pt-accent-border)}',
+ 'html body #pt-float-pills-left{position:fixed;left:max(14px, env(safe-area-inset-left,0px));bottom:max(14px, env(safe-area-inset-bottom,0px));right:auto;z-index:8500;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 92px);pointer-events:none}',
+ 'html body #pt-float-pills-left > *{pointer-events:auto}',
+ 'html body #pt-float-pills-left #pt-next-unanswered{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;flex:0 0 auto;max-width:100%}',
  'html body #pt-float-pills{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:8500;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 36px);pointer-events:none}',
  'html body #pt-float-pills > *{pointer-events:auto}',
  'html body #pt-float-pills #pt-next-unanswered{position:static;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;max-width:100%}',
- 'html body #pt-float-pills button.pt-float-pill{padding:10px 13px;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface);color:var(--pt-text);font:800 .76rem/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 10px 28px var(--pt-shadow);cursor:pointer;white-space:nowrap;transition:transform .2s var(--pt-ease)}',
- 'html body #pt-float-pills button.pt-float-pill:hover{transform:translateY(-3px);border-color:var(--pt-accent-border)}',
- 'html body #pt-float-pills button[hidden]{display:none!important}',
+ 'html body #pt-float-pills button.pt-float-pill,html body #pt-float-pills-left button.pt-float-pill{padding:10px 13px;border-radius:999px;border:1px solid var(--pt-border);background:var(--pt-surface);color:var(--pt-text);font:800 .76rem/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 10px 28px var(--pt-shadow);cursor:pointer;white-space:nowrap;transition:transform .2s var(--pt-ease)}',
+ 'html body #pt-float-pills button.pt-float-pill:hover,html body #pt-float-pills-left button.pt-float-pill:hover{transform:translateY(-3px);border-color:var(--pt-accent-border)}',
+ 'html body #pt-float-pills button[hidden],html body #pt-float-pills-left button[hidden]{display:none!important}',
  'html body #pt-shortcut-overlay{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;padding:18px;background:var(--pt-overlay);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
  'html body #pt-shortcut-overlay[hidden]{display:none!important}',
  'html body #pt-shortcut-overlay .pt-shortcut-card{width:min(520px,100%);max-height:80vh;overflow:auto;padding:20px;border-radius:18px;border:1px solid var(--pt-border);background:var(--pt-surface);color:var(--pt-text);box-shadow:0 26px 76px var(--pt-shadow);animation:ptModalIn .25s var(--pt-ease)}',
@@ -6552,7 +6581,7 @@ ptStudyExtrasStyle.textContent=[
  'html[data-pt-theme] body .pt-streak-banner{background:var(--pt-surface);border-color:var(--pt-accent-border);color:var(--pt-accent-highlight);box-shadow:0 16px 42px var(--pt-shadow)}',
  'html body .pt-streak-banner-out{animation:ptToastOut .35s var(--pt-ease) forwards}',
  'html.pt-fx-level-off body .pt-streak-banner{display:none}',
- '@media (max-width:640px){html body #pt-difficulty-prompt{left:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}html body #pt-difficulty-picker{right:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}html body #pt-float-pills{right:10px;bottom:calc(70px + env(safe-area-inset-bottom,0px));gap:6px;max-width:calc(100vw - 20px)}html body #pt-float-pills button.pt-float-pill{padding:6px 10px;font-size:12px}html body #pt-float-pills #pt-next-unanswered{padding:6px 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis}html body .pt-streak-banner{top:70px;font-size:.76rem;max-width:calc(100vw - 24px);white-space:normal;text-align:center}}',
+ '@media (max-width:640px){html body #pt-difficulty-prompt{left:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}html body #pt-difficulty-picker{right:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}html body #pt-float-pills{right:10px;bottom:calc(70px + env(safe-area-inset-bottom,0px));gap:6px;max-width:calc(100vw - 20px)}html body #pt-float-pills-left{left:max(10px, env(safe-area-inset-left,0px));bottom:max(10px, env(safe-area-inset-bottom,0px));gap:6px;max-width:calc(100vw - 156px)}html body #pt-float-pills button.pt-float-pill,html body #pt-float-pills-left button.pt-float-pill{padding:6px 10px;font-size:12px}html body #pt-float-pills #pt-next-unanswered,html body #pt-float-pills-left #pt-next-unanswered{padding:6px 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis}html body .pt-streak-banner{top:70px;font-size:.76rem;max-width:calc(100vw - 24px);white-space:normal;text-align:center}}',
  '@media (max-width:560px){html body #pt-nav-drawer{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;right:10px;width:auto;max-height:70vh}html body #pt-mix-banner{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));border-radius:14px;flex-wrap:wrap;justify-content:center}html body .pt-note-entry{grid-template-columns:minmax(0,1fr)}html body .pt-study-modal-head{padding:14px}}'
 ].join('\n');
 document.head.appendChild(ptStudyExtrasStyle);
@@ -6584,7 +6613,8 @@ ptSafeAreaStyle.textContent=[
  'html body #zo{padding-top:calc(var(--pt-safe-top, env(safe-area-inset-top, 0px)) + 12px)!important;padding-bottom:calc(var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px)!important}',
  'html body #zo .zbar{top:0;z-index:100001!important}',
  'html body #pt-float-pills{bottom:calc(76px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}',
- '@media (max-width:640px){html body #pt-float-pills{bottom:calc(70px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}}',
+ '@media (max-width:640px){html body #pt-float-pills{bottom:calc(70px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}html body #pt-float-pills-left{bottom:max(10px, var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}}',
+ 'html body #pt-float-pills-left{bottom:max(14px, var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important;left:max(14px, var(--pt-safe-left, env(safe-area-inset-left, 0px)))!important}',
  'html body #pt-mix-launch{bottom:calc(18px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}',
  'html body #tb{bottom:calc(14px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important}',
  'html body #tp{bottom:calc(70px + var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)))!important;max-height:calc(100dvh - var(--pt-safe-top, env(safe-area-inset-top, 0px)) - var(--pt-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px)!important}'

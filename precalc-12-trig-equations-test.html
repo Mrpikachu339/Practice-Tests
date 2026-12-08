@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+(function(){
+  var T={
+    ember:{bg:'#09090b',surface:'rgba(20,20,23,.82)',surface2:'rgba(28,28,33,.78)',border:'rgba(39,39,42,.95)',text:'#fafafa',muted:'#a1a1aa',primary:'#ef4444',secondary:'#f97316',highlight:'#eab308',glow1:'rgba(239,68,68,.20)',glow2:'rgba(249,115,22,.14)',overlay:'rgba(9,9,11,.82)',shadow:'rgba(0,0,0,.45)',onAccent:'#ffffff',soft:'rgba(239,68,68,.13)',accentBorder:'rgba(239,68,68,.38)',input:'rgba(9,9,11,.62)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52,211,153,.12)',badSoft:'rgba(251,113,133,.12)',scheme:'dark'},
+    midnight:{bg:'#070b14',surface:'rgba(19,26,42,.78)',surface2:'rgba(15,23,42,.84)',border:'rgba(99,102,241,.24)',text:'#f8fafc',muted:'#94a3b8',primary:'#6366f1',secondary:'#38bdf8',highlight:'#34d399',glow1:'rgba(99,102,241,.22)',glow2:'rgba(16,185,129,.12)',overlay:'rgba(7,11,20,.82)',shadow:'rgba(2,6,23,.48)',onAccent:'#ffffff',soft:'rgba(99,102,241,.14)',accentBorder:'rgba(129,140,248,.40)',input:'rgba(2,6,23,.55)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(16,185,129,.12)',badSoft:'rgba(244,63,94,.12)',scheme:'dark'},
+    light:{bg:'#f8fafc',surface:'rgba(255,255,255,.94)',surface2:'rgba(241,245,249,.96)',border:'#cbd5e1',text:'#0f172a',muted:'#475569',primary:'#2563eb',secondary:'#059669',highlight:'#0f766e',glow1:'rgba(37,99,235,.14)',glow2:'rgba(5,150,105,.12)',overlay:'rgba(15,23,42,.30)',shadow:'rgba(15,23,42,.16)',onAccent:'#ffffff',soft:'rgba(37,99,235,.10)',accentBorder:'rgba(37,99,235,.32)',input:'#ffffff',ok:'#065f46',bad:'#be123c',okSoft:'rgba(5,150,105,.11)',badSoft:'rgba(225,29,72,.10)',scheme:'light'},
+    minimal:{bg:'#0a0a0a',surface:'#121212',surface2:'#171717',border:'#262626',text:'#fafafa',muted:'#a3a3a3',primary:'#fafafa',secondary:'#a3a3a3',highlight:'#d4d4d4',glow1:'rgba(0,0,0,0)',glow2:'rgba(0,0,0,0)',overlay:'rgba(0,0,0,.86)',shadow:'rgba(0,0,0,.50)',onAccent:'#0a0a0a',soft:'rgba(250,250,250,.10)',accentBorder:'rgba(250,250,250,.26)',input:'#0a0a0a',ok:'#d4d4d4',bad:'#a3a3a3',okSoft:'rgba(212,212,212,.10)',badSoft:'rgba(163,163,163,.10)',scheme:'dark'},
+    synthwave:{bg:'#0d0618',surface:'rgba(23,13,41,.86)',surface2:'rgba(35,18,58,.84)',border:'rgba(236,72,153,.28)',text:'#faf5ff',muted:'#c4b5fd',primary:'#ec4899',secondary:'#06b6d4',highlight:'#a855f7',glow1:'rgba(236,72,153,.20)',glow2:'rgba(6,182,212,.16)',overlay:'rgba(13,6,24,.84)',shadow:'rgba(0,0,0,.52)',onAccent:'#0d0618',soft:'rgba(236,72,153,.14)',accentBorder:'rgba(236,72,153,.44)',input:'rgba(13,6,24,.64)',ok:'#2dd4bf',bad:'#fb7185',okSoft:'rgba(45,212,191,.12)',badSoft:'rgba(251,113,133,.12)',scheme:'dark'},
+    forest:{bg:'#06110d',surface:'rgba(15,31,25,.86)',surface2:'rgba(20,42,34,.84)',border:'rgba(16,185,129,.26)',text:'#ecfdf5',muted:'#a7f3d0',primary:'#10b981',secondary:'#f59e0b',highlight:'#34d399',glow1:'rgba(16,185,129,.18)',glow2:'rgba(245,158,11,.12)',overlay:'rgba(6,17,13,.82)',shadow:'rgba(0,0,0,.46)',onAccent:'#06110d',soft:'rgba(16,185,129,.13)',accentBorder:'rgba(16,185,129,.42)',input:'rgba(6,17,13,.62)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52,211,153,.12)',badSoft:'rgba(251,113,133,.12)',scheme:'dark'},
+    bigpoop:{bg:'#120b07',surface:'#1d120c',surface2:'#281911',border:'#3f281c',text:'#fdf8f4',muted:'#c8b2a2',primary:'#b45309',secondary:'#d97706',highlight:'#f59e0b',glow1:'rgba(180, 83, 9, 0.34)',glow2:'rgba(217, 119, 6, 0.24)',overlay:'rgba(18,11,7,.88)',shadow:'rgba(0,0,0,.5)',onAccent:'#fff8ef',soft:'rgba(180,83,9,.16)',accentBorder:'rgba(245,158,11,.46)',input:'rgba(18,11,7,.72)',ok:'#f5b74f',bad:'#ff8a80',okSoft:'rgba(245,183,79,.13)',badSoft:'rgba(255,138,128,.13)',scheme:'dark'},
+    goldenhour:{bg:'#140c18',surface:'#1f1324',surface2:'#2b1a30',border:'#462b47',text:'#fffbeb',muted:'#e2c7c9',primary:'#f59e0b',secondary:'#fb7185',highlight:'#fde047',glow1:'rgba(245, 158, 11, 0.34)',glow2:'rgba(251, 113, 133, 0.26)',overlay:'rgba(20,12,24,.88)',shadow:'rgba(0,0,0,.5)',onAccent:'#1a0f18',soft:'rgba(245,158,11,.15)',accentBorder:'rgba(253,224,71,.48)',input:'rgba(20,12,24,.72)',ok:'#fde047',bad:'#fb7185',okSoft:'rgba(253,224,71,.12)',badSoft:'rgba(251,113,133,.14)',scheme:'dark'},
+    amongus:{bg:'#070913',surface:'#111629',surface2:'#19213c',border:'#2c385e',text:'#f8fafc',muted:'#94a3b8',primary:'#ef4444',secondary:'#38bdf8',highlight:'#facc15',glow1:'rgba(239, 68, 68, 0.32)',glow2:'rgba(56, 189, 248, 0.24)',overlay:'rgba(7, 9, 19, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(239, 68, 68, .15)',accentBorder:'rgba(239, 68, 68, .44)',input:'rgba(7, 9, 19, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    persona5:{bg:'#080507',surface:'#160a0e',surface2:'#220e14',border:'#5c1624',text:'#ffffff',muted:'#e2b8c0',primary:'#e11d48',secondary:'#ff2a55',highlight:'#fbbf24',glow1:'rgba(225, 29, 72, 0.38)',glow2:'rgba(251, 191, 36, 0.22)',overlay:'rgba(8, 5, 7, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(225, 29, 72, .15)',accentBorder:'rgba(225, 29, 72, .44)',input:'rgba(8, 5, 7, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    gta6:{bg:'#110817',surface:'#1d0f26',surface2:'#291636',border:'#4d2663',text:'#fff7ed',muted:'#f5c2d1',primary:'#f43f5e',secondary:'#fb923c',highlight:'#22d3ee',glow1:'rgba(244, 63, 94, 0.36)',glow2:'rgba(251, 146, 60, 0.28)',overlay:'rgba(17, 8, 23, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(244, 63, 94, .15)',accentBorder:'rgba(244, 63, 94, .44)',input:'rgba(17, 8, 23, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    vicecity:{bg:'#0b0716',surface:'#150e29',surface2:'#20153d',border:'#3e276e',text:'#fdf4ff',muted:'#d8b4fe',primary:'#ec4899',secondary:'#06b6d4',highlight:'#fde047',glow1:'rgba(236, 72, 153, 0.34)',glow2:'rgba(6, 182, 212, 0.26)',overlay:'rgba(11, 7, 22, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(236, 72, 153, .15)',accentBorder:'rgba(236, 72, 153, .44)',input:'rgba(11, 7, 22, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    minecraft:{bg:'#0b0e0b',surface:'#151b15',surface2:'#1f281f',border:'#324232',text:'#f8fafc',muted:'#a3b8a3',primary:'#22c55e',secondary:'#38bdf8',highlight:'#facc15',glow1:'rgba(34, 197, 94, 0.30)',glow2:'rgba(56, 189, 248, 0.22)',overlay:'rgba(11, 14, 11, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(34, 197, 94, .15)',accentBorder:'rgba(34, 197, 94, .44)',input:'rgba(11, 14, 11, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    zelda:{bg:'#070f0d',surface:'#0f1d19',surface2:'#162924',border:'#2d4a40',text:'#fefce8',muted:'#b8ccc2',primary:'#2dd4bf',secondary:'#eab308',highlight:'#fde047',glow1:'rgba(45, 212, 191, 0.30)',glow2:'rgba(234, 179, 8, 0.24)',overlay:'rgba(7, 15, 13, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(45, 212, 191, .15)',accentBorder:'rgba(45, 212, 191, .44)',input:'rgba(7, 15, 13, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    spiderverse:{bg:'#080714',surface:'#121026',surface2:'#1b1838',border:'#37306b',text:'#f8fafc',muted:'#b4b2d8',primary:'#f43f5e',secondary:'#06b6d4',highlight:'#a855f7',glow1:'rgba(244, 63, 94, 0.34)',glow2:'rgba(6, 182, 212, 0.26)',overlay:'rgba(8, 7, 20, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(244, 63, 94, .15)',accentBorder:'rgba(244, 63, 94, .44)',input:'rgba(8, 7, 20, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    edgerunner:{bg:'#0b0d10',surface:'#141820',surface2:'#1d232e',border:'#3a3f28',text:'#fefce8',muted:'#cbd5e1',primary:'#eab308',secondary:'#14b8a6',highlight:'#fb7185',glow1:'rgba(234, 179, 8, 0.32)',glow2:'rgba(20, 184, 166, 0.24)',overlay:'rgba(11, 13, 16, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(234, 179, 8, .15)',accentBorder:'rgba(234, 179, 8, .44)',input:'rgba(11, 13, 16, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    demonslayer:{bg:'#080b0d',surface:'#11181c',surface2:'#182329',border:'#263b42',text:'#f8fafc',muted:'#9eb5bd',primary:'#10b981',secondary:'#0ea5e9',highlight:'#f97316',glow1:'rgba(16, 185, 129, 0.32)',glow2:'rgba(14, 165, 233, 0.24)',overlay:'rgba(8, 11, 13, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(16, 185, 129, .15)',accentBorder:'rgba(16, 185, 129, .44)',input:'rgba(8, 11, 13, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    naruto:{bg:'#0c0a09',surface:'#181512',surface2:'#241f1a',border:'#3f362c',text:'#fafaf9',muted:'#c7bdb2',primary:'#f97316',secondary:'#38bdf8',highlight:'#facc15',glow1:'rgba(249, 115, 22, 0.34)',glow2:'rgba(56, 189, 248, 0.22)',overlay:'rgba(12, 10, 9, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(249, 115, 22, .15)',accentBorder:'rgba(249, 115, 22, .44)',input:'rgba(12, 10, 9, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    sith:{bg:'#050506',surface:'#101013',surface2:'#18181d',border:'#2e2e36',text:'#ffffff',muted:'#a1a1aa',primary:'#dc2626',secondary:'#9333ea',highlight:'#f87171',glow1:'rgba(220, 38, 38, 0.38)',glow2:'rgba(147, 51, 234, 0.22)',overlay:'rgba(5, 5, 6, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(220, 38, 38, .15)',accentBorder:'rgba(220, 38, 38, .44)',input:'rgba(5, 5, 6, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    sakura:{bg:'#fff5f7',surface:'#ffffff',surface2:'#ffe4e9',border:'#fbcfe8',text:'#1f1118',muted:'#6b4254',primary:'#db2777',secondary:'#059669',highlight:'#f43f5e',glow1:'rgba(219, 39, 119, 0.14)',glow2:'rgba(5, 150, 105, 0.10)',overlay:'rgba(255, 245, 247, .82)',shadow:'rgba(15, 23, 42, .16)',onAccent:'#1f1118',soft:'rgba(219, 39, 119, .15)',accentBorder:'rgba(219, 39, 119, .44)',input:'#ffffff',ok:'#059669',bad:'#e11d48',okSoft:'rgba(5, 150, 105, .12)',badSoft:'rgba(225, 29, 72, .12)',scheme:'light'},
+    nordic:{bg:'#0b1017',surface:'#131b26',surface2:'#1b2636',border:'#2b3c54',text:'#f8fafc',muted:'#94a3b8',primary:'#38bdf8',secondary:'#2dd4bf',highlight:'#a5f3fc',glow1:'rgba(56, 189, 248, 0.30)',glow2:'rgba(45, 212, 191, 0.22)',overlay:'rgba(11, 16, 23, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(56, 189, 248, .15)',accentBorder:'rgba(56, 189, 248, .44)',input:'rgba(11, 16, 23, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-red':{bg:'#140507',surface:'#22090d',surface2:'#300d13',border:'#591620',text:'#fff1f2',muted:'#fda4af',primary:'#ef4444',secondary:'#f87171',highlight:'#fecdd3',glow1:'rgba(239, 68, 68, 0.36)',glow2:'rgba(220, 38, 38, 0.26)',overlay:'rgba(20, 5, 7, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(239, 68, 68, .15)',accentBorder:'rgba(239, 68, 68, .44)',input:'rgba(20, 5, 7, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-blue':{bg:'#050b18',surface:'#0a162e',surface2:'#102247',border:'#1e3a8a',text:'#eff6ff',muted:'#93c5fd',primary:'#3b82f6',secondary:'#60a5fa',highlight:'#bfdbfe',glow1:'rgba(59, 130, 246, 0.36)',glow2:'rgba(37, 99, 235, 0.26)',overlay:'rgba(5, 11, 24, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(59, 130, 246, .15)',accentBorder:'rgba(59, 130, 246, .44)',input:'rgba(5, 11, 24, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-green':{bg:'#04120a',surface:'#082113',surface2:'#0d331e',border:'#166534',text:'#f0fdf4',muted:'#86efac',primary:'#22c55e',secondary:'#4ade80',highlight:'#bbf7d0',glow1:'rgba(34, 197, 94, 0.36)',glow2:'rgba(22, 163, 74, 0.26)',overlay:'rgba(4, 18, 10, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(34, 197, 94, .15)',accentBorder:'rgba(34, 197, 94, .44)',input:'rgba(4, 18, 10, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-purple':{bg:'#0e0518',surface:'#190a2b',surface2:'#261042',border:'#4c1d95',text:'#faf5ff',muted:'#d8b4fe',primary:'#a855f7',secondary:'#c084fc',highlight:'#e9d5ff',glow1:'rgba(168, 85, 247, 0.36)',glow2:'rgba(147, 51, 234, 0.26)',overlay:'rgba(14, 5, 24, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(168, 85, 247, .15)',accentBorder:'rgba(168, 85, 247, .44)',input:'rgba(14, 5, 24, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-orange':{bg:'#140903',surface:'#241006',surface2:'#361809',border:'#7c2d12',text:'#fff7ed',muted:'#fdba74',primary:'#f97316',secondary:'#fb923c',highlight:'#fed7aa',glow1:'rgba(249, 115, 22, 0.36)',glow2:'rgba(234, 88, 12, 0.26)',overlay:'rgba(20, 9, 3, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(249, 115, 22, .15)',accentBorder:'rgba(249, 115, 22, .44)',input:'rgba(20, 9, 3, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'},
+    'shades-pink':{bg:'#16050f',surface:'#26091a',surface2:'#380e27',border:'#831843',text:'#fdf2f8',muted:'#f9a8d4',primary:'#ec4899',secondary:'#f472b6',highlight:'#fbcfe8',glow1:'rgba(236, 72, 153, 0.36)',glow2:'rgba(219, 39, 119, 0.26)',overlay:'rgba(22, 5, 15, .88)',shadow:'rgba(0, 0, 0, .5)',onAccent:'#ffffff',soft:'rgba(236, 72, 153, .15)',accentBorder:'rgba(236, 72, 153, .44)',input:'rgba(22, 5, 15, .72)',ok:'#34d399',bad:'#fb7185',okSoft:'rgba(52, 211, 153, .12)',badSoft:'rgba(251, 113, 133, .12)',scheme:'dark'}
+  };
+  var k='ember';
+  try{k=(localStorage.getItem('pt_theme')||'ember').trim().toLowerCase()}catch(e){}
+  if(!T[k])k='ember';
+  document.documentElement.setAttribute('data-pt-theme',k);
+  var css=':root{--pt-ease:cubic-bezier(.16,1,.3,1)}';
+  Object.keys(T).forEach(function(id){var p=T[id];css+='html[data-pt-theme="'+id+'"]{'+
+    '--pt-bg:'+p.bg+';--pt-surface:'+p.surface+';--pt-surface-2:'+p.surface2+';--pt-border:'+p.border+';'+
+    '--pt-text:'+p.text+';--pt-text-muted:'+p.muted+';--pt-accent-primary:'+p.primary+';'+
+    '--pt-accent-secondary:'+p.secondary+';--pt-accent-highlight:'+p.highlight+';'+
+    '--pt-glow-1:'+p.glow1+';--pt-glow-2:'+p.glow2+';--pt-overlay:'+p.overlay+';--pt-shadow:'+p.shadow+';'+
+    '--pt-on-accent:'+p.onAccent+';--pt-accent-soft:'+p.soft+';--pt-accent-border:'+p.accentBorder+';'+
+    '--pt-input:'+p.input+';--pt-ok:'+p.ok+';--pt-bad:'+p.bad+';--pt-ok-soft:'+p.okSoft+';'+
+    '--pt-bad-soft:'+p.badSoft+';color-scheme:'+p.scheme+'}';});
+  var s=document.createElement('style');s.id='pt-theme-vars';s.textContent=css;document.head.appendChild(s);
+  window.PT_THEME_PRESETS=T;
+})();
+</script>
+
+<title>Pre-Calculus 12 — Trig Equations Practice Test</title>
+<style>
+:root{--bg:var(--pt-bg);--card:var(--pt-surface);--tx:var(--pt-text);--mut:var(--pt-text-muted);--line:var(--pt-border);--pri:var(--pt-accent-primary);--priTx:var(--pt-on-accent);--ok:var(--pt-ok);--okBg:var(--pt-ok-soft);--bad:var(--pt-bad);--badBg:var(--pt-bad-soft);--ex:var(--pt-surface-2);--cyan:var(--pt-accent-secondary);--ease:var(--pt-ease);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 620px at 4% -12%,var(--pt-glow-1),transparent 62%),radial-gradient(820px 600px at 96% 14%,var(--pt-glow-2),transparent 60%),radial-gradient(640px 480px at 52% 104%,var(--pt-glow-1),transparent 66%),var(--pt-bg);background-attachment:fixed;color:var(--tx);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}html[data-pt-theme="minimal"] body{background:var(--pt-bg)!important}
+main{max-width:820px;margin:0 auto;padding:24px 16px 96px}
+h1{font-size:clamp(1.45rem,4.4vw,1.95rem);line-height:1.2;margin:10px 0 8px;font-weight:800;letter-spacing:-.03em;background:linear-gradient(135deg,var(--pt-text) 0%,var(--pt-accent-primary) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 20px}
+.pt-heading{margin-top:12px}
+.subject-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:.76rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;border:1px solid transparent}
+.subject-badge.math{color:var(--pt-accent-highlight);background:var(--pt-accent-soft);border-color:var(--pt-accent-border);box-shadow:0 0 18px var(--pt-glow-2)}
+.back-link{display:inline-flex;align-items:center;gap:6px;color:var(--pt-accent-secondary);text-decoration:none;font-size:.86rem;font-weight:600;padding:6px 0;transition:color .25s var(--ease),transform .25s var(--ease)}
+.back-link:hover{color:var(--pt-accent-highlight);transform:translateX(-3px)}
+.card,.pt-stats-card{background:var(--card);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px var(--pt-shadow)}
+.card{padding:20px;margin-bottom:14px;animation:fadeSlideUp .45s var(--ease) backwards;min-width:0}
+.modes{display:grid;gap:12px}
+.modes button{background:var(--card);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:16px}
+.modes button:disabled{opacity:.45;cursor:not-allowed}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--pt-surface-2);color:var(--tx);padding:12px 14px;text-align:left;transition:transform .3s var(--ease),border-color .3s var(--ease),box-shadow .3s var(--ease),background .3s var(--ease),filter .3s var(--ease)}
+button:hover{border-color:var(--pt-accent-primary);box-shadow:0 0 0 1px var(--pt-accent-soft),0 8px 24px var(--pt-shadow)}
+button:active{transform:scale(.98)}
+button.p{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);border-color:transparent;text-align:center;font-weight:700;box-shadow:0 6px 20px var(--pt-shadow)}
+button.p:hover{filter:brightness(1.12);box-shadow:0 8px 26px var(--pt-glow-2)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:.9rem;margin-bottom:10px}
+.bar{height:8px;background:var(--pt-border);border-radius:99px;overflow:hidden;margin-bottom:16px;box-shadow:inset 0 1px 3px var(--pt-shadow)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pt-accent-primary),var(--pt-accent-secondary));border-radius:99px;box-shadow:0 0 12px var(--pt-glow-2);transition:width .6s var(--ease)}
+.qimg{background:rgba(255,255,255,.96);border-radius:12px;border:1px solid var(--line);padding:8px;text-align:center;overflow:hidden}
+.qimg img{max-width:100%;height:auto;display:block;margin:0 auto;cursor:zoom-in}
+.choices{display:grid;gap:9px;margin-top:16px}
+.choices button{display:flex;align-items:flex-start;gap:10px;text-align:left;font-size:.95rem;line-height:1.45;padding:12px 14px;min-width:0}
+.choices button>b{flex:0 0 auto;color:var(--pt-accent-secondary);font-size:1rem}
+.choices button>span{min-width:0;overflow-wrap:anywhere}
+.choices button.ok{background:var(--okBg);border-color:var(--ok);color:var(--ok)}
+.choices button.bad{background:var(--badBg);border-color:var(--bad);color:var(--bad)}
+.fb{border-radius:12px;padding:14px 16px;margin-top:16px;font-weight:600;animation:fadeSlideUp .4s var(--ease) backwards}
+.fb.ok{background:var(--okBg);color:var(--ok);border:1px solid var(--ok)}
+.fb.bad{background:var(--badBg);color:var(--bad);border:1px solid var(--bad)}
+.ex{background:var(--ex);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:400;color:var(--tx);min-width:0}
+.ex b{display:block;margin-bottom:2px;color:var(--pt-accent-secondary)}
+.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.act button{flex:1 1 140px}
+label{display:flex;align-items:center;gap:8px;color:var(--mut);margin-top:12px}
+.big{font-size:2.4rem;font-weight:800;margin:4px 0;background:linear-gradient(135deg,var(--pt-text),var(--pt-accent-primary));-webkit-background-clip:text;background-clip:text;color:transparent}
+ul{padding-left:18px;margin:8px 0}
+.hint{color:var(--mut);font-size:.85rem;margin-top:10px}
+.zrow{display:flex;justify-content:flex-end;margin-bottom:8px}
+.zbtn{padding:7px 12px;font-size:.82rem;font-weight:700;color:var(--pt-accent-secondary);border-color:var(--pt-accent-border);background:var(--pt-accent-soft)}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:600px){main{padding:20px 12px 90px}.choices{gap:8px}.choices button{padding:11px 12px;font-size:.92rem}}
+@media (max-width:420px){.choices{gap:6px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+#zo{position:fixed;inset:0;z-index:100000!important;display:flex!important;flex-direction:column!important;padding-top:16px!important;padding-bottom:env(safe-area-inset-bottom,0px)}
+#zo .zbar{position:sticky;top:0;z-index:100001!important;background:var(--pt-surface-2)!important;border-bottom:1px solid var(--pt-border)!important;box-shadow:0 2px 12px var(--pt-shadow)!important;color:var(--pt-text)!important}
+/* Topic filters and question text */
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.pills .pill{background:var(--pt-surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--pt-border);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:600;color:var(--pt-text);transition:transform .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+.pills .pill:hover{transform:translateY(-2px);border-color:var(--pt-accent-primary)}
+.pills .pill.on{background:linear-gradient(135deg,var(--pt-accent-primary),var(--pt-accent-secondary));color:var(--pt-on-accent);border-color:transparent;box-shadow:0 6px 20px var(--pt-shadow)}
+.qtext{font-size:1.03rem;line-height:1.6;overflow-wrap:anywhere;min-width:0}
+.qtext p{margin:0 0 10px}.qtext p:last-child{margin-bottom:0}
+.qtopic{display:inline-block;font-size:.75rem;font-weight:700;color:var(--pt-accent-secondary);background:var(--pt-accent-soft);border:1px solid var(--pt-accent-border);border-radius:999px;padding:3px 10px;margin-bottom:10px}
+/* Clean typography for limits, fractions, radicals and exponents */
+.math{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:1.04rem;line-height:1.9;overflow-x:auto;white-space:nowrap;max-width:100%;padding:6px 2px;-webkit-overflow-scrolling:touch}
+.math-inline,.ansline,.steps{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
+.math-inline{white-space:normal}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .16em;font-size:.94em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .22em .09em}
+.frac>span:last-child{padding:.09em .22em 0}
+.lim{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.02;margin-right:.2em}
+.limop{font-style:italic;font-size:.96em}.limunder{font-size:.7em;font-style:italic;letter-spacing:.01em}
+.rad{display:inline-flex;align-items:center;white-space:nowrap}
+.ridx{font-size:.58em;margin-right:-.28em;transform:translateY(.45em)}
+.radicand{border-top:1px solid currentColor;padding:.05em .12em 0;margin-left:.03em}
+.ansline{font-size:1.12rem;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
+.steps{margin:8px 0 0;padding-left:22px;font-size:1rem;line-height:1.6}
+.steps li{margin:7px 0;overflow-wrap:anywhere}
+.keyref{margin-top:12px;font-size:.78rem;color:var(--mut);border-top:1px dashed var(--line);padding-top:8px;font-family:inherit}
+.knotes{font-size:.9rem;color:var(--mut);font-family:inherit}
+/* Table from question 5 */
+.ptable-wrap{overflow-x:auto;max-width:100%;margin:12px 0;-webkit-overflow-scrolling:touch;border-radius:10px}
+.ptable{border-collapse:collapse;width:100%;min-width:530px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.ptable th,.ptable td{border:1px solid var(--line);padding:7px 6px;text-align:center}
+.ptable th{background:var(--pt-surface-2);color:var(--pt-accent-secondary);font-weight:700}
+.ptable td:first-child,.ptable th:first-child{font-weight:700;color:var(--pt-accent-highlight)}
+/* Reflection chart from question 8 */
+.reflection-figure{margin:12px 0}
+.reflection-figure img{width:100%;height:auto;display:block;border-radius:10px;background:#fff;cursor:zoom-in}
+.refl-caption{font-size:.78rem;color:var(--mut);margin-top:6px}
+details.refl{border:1px solid var(--line);border-radius:12px;background:var(--ex);padding:10px 12px;margin-top:10px}
+details.refl summary{cursor:pointer;font-weight:700;color:var(--pt-accent-secondary)}
+.refl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.refl-col{border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0;background:var(--pt-surface)}
+.refl-col h4{margin:0 0 6px;font-size:.88rem;color:var(--pt-accent-highlight)}
+.refl-col ol{margin:0;padding-left:20px;font-size:.82rem;line-height:1.5}
+.refl-col li{margin-bottom:5px;overflow-wrap:anywhere}
+@media (max-width:600px){.math{font-size:.98rem}.steps{font-size:.95rem}.qtext{font-size:.98rem}.ansline{font-size:1.04rem}.pills .pill{font-size:.82rem;padding:7px 11px}.refl-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="tools.js"></script>
+<script src="tests-registry.js"></script>
+<script src="auth.js"></script>
+<script>
+/* Pre-Calculus 12 — Trig Equations question bank (26 MC + 5 written).
+   Every MCQ answer matches the official page-3 key. */
+const F=(n,d)=>'<span class="frac"><span>'+n+'</span><span>'+d+'</span></span>';
+const MI=s=>'<span class="math-inline">'+s+'</span>';
+const MD=s=>'<div class="math">'+s+'</div>';
+
+const Q=[
+{id:'P1',label:'1',t:'mc',topic:'identities',keyRef:'Official key: D',
+ qhtml:`<p>Determine an equivalent expression for ${MI('sin 3x cos x + cos 3x sin x')}.</p>`,
+ opts:[
+  {l:'A',h:'4 sin x'},
+  {l:'B',h:'2 sin x cos x'},
+  {l:'C',h:'4 sin x cos x'},
+  {l:'D',h:'2 sin 2x cos 2x'}
+ ],
+ a:'D',
+ e:`<ol class="steps"><li>The expression has the form ${MI('sinAcosB + cosAsinB')}, the sum identity for sine.</li><li>With ${MI('A=3x')} and ${MI('B=x')}: ${MI('sin3xcosx + cos3xsinx = sin(3x+x) = sin4x')}.</li><li>Apply the double-angle identity ${MI('sin2θ = 2sinθcosθ')} with ${MI('θ=2x')}: ${MI('sin4x = 2sin2xcos2x')}.</li></ol>`},
+
+{id:'P2',label:'2',t:'mc',topic:'solving',keyRef:'Official key: B',
+ qhtml:`<p>Solve: ${MI('4cos<sup>2</sup>x = 3')}, ${MI('0 ≤ x ≤ 2π')}.</p>`,
+ opts:[
+  {l:'A',h:F('π','6')+', '+F('11π','6')},
+  {l:'B',h:F('π','6')+', '+F('5π','6')+', '+F('7π','6')+', '+F('11π','6')},
+  {l:'C',h:F('π','3')+', '+F('5π','3')},
+  {l:'D',h:F('π','3')+', '+F('2π','3')+', '+F('4π','3')+', '+F('5π','3')}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>Divide by 4: ${MI('cos<sup>2</sup>x = '+F('3','4'))}, so ${MI('cosx = ±'+F('√3','2'))}.</li><li>${MI('cosx = '+F('√3','2'))} gives ${MI('x = '+F('π','6')+', '+F('11π','6'))}.</li><li>${MI('cosx = −'+F('√3','2'))} gives ${MI('x = '+F('5π','6')+', '+F('7π','6'))}.</li><li>All four values satisfy ${MI('0 ≤ x ≤ 2π')}.</li></ol>`},
+
+{id:'P3',label:'3',t:'mc',topic:'solving',keyRef:'Official key: B',
+ qhtml:`<p>Solve: ${MI('5sin<sup>2</sup>x = cos x')}, ${MI('0 ≤ x ≤ 2π')}.</p>`,
+ opts:[
+  {l:'A',h:'0.43, 1.78'},
+  {l:'B',h:'0.44, 5.84'},
+  {l:'C',h:'0.82, 1.73'},
+  {l:'D',h:'2.87, 3.58'}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>Use ${MI('sin<sup>2</sup>x = 1 − cos<sup>2</sup>x')}: ${MI('5(1 − cos<sup>2</sup>x) = cosx')}.</li><li>Rearrange: ${MI('5cos<sup>2</sup>x + cosx − 5 = 0')}.</li><li>Quadratic formula: ${MI('cosx = '+F('−1 ± √(1+100)','10')+' = '+F('−1 ± √101','10'))}.</li><li>${MI('√101 ≈ 10.0499')}, so ${MI('cosx ≈ 0.9050')} or ${MI('cosx ≈ −1.1050')}. The second value is outside ${MI('[−1,1]')}.</li><li>${MI('cosx ≈ 0.9050')} gives ${MI('x ≈ 0.4386')} and ${MI('x ≈ 2π − 0.4386 ≈ 5.8446')}, i.e. 0.44 and 5.84.</li></ol>`},
+
+{id:'P4',label:'4',t:'mc',topic:'restrictions',keyRef:'Official key: C',
+ qhtml:`<p>Determine the restriction(s) for the expression ${MD('sec x / (2sin x + 1)')}</p>`,
+ opts:[
+  {l:'A',h:MI('sinx ≠ ±'+F('1','2'))},
+  {l:'B',h:MI('sinx ≠ 0, sinx ≠ −'+F('1','2'))},
+  {l:'C',h:MI('cosx ≠ 0, sinx ≠ −'+F('1','2'))},
+  {l:'D',h:MI('sinx ≠ 0, cosx ≠ 0, sinx ≠ −'+F('1','2'))}
+ ],
+ a:'C',
+ e:`<ol class="steps"><li>${MI('secx = '+F('1','cosx'))}, so ${MI('cosx ≠ 0')}.</li><li>The denominator cannot be zero: ${MI('2sinx + 1 ≠ 0')}, so ${MI('sinx ≠ −'+F('1','2'))}.</li><li>There are no other restrictions on the numerator, so the answer is C.</li></ol>`},
+
+{id:'P5',label:'5',t:'mc',topic:'identities',keyRef:'Official key: D',
+ qhtml:`<p>Which expression is equivalent to ${MI('sin(π + 2x)')}?</p>`,
+ opts:[
+  {l:'A',h:MI('2cos<sup>2</sup>x − 1')},
+  {l:'B',h:MI('1 − 2cos<sup>2</sup>x')},
+  {l:'C',h:MI('2sinxcosx')},
+  {l:'D',h:MI('−2sinxcosx')}
+ ],
+ a:'D',
+ e:`<ol class="steps"><li>Use the identity ${MI('sin(π + θ) = −sinθ')}: ${MI('sin(π + 2x) = −sin2x')}.</li><li>Apply the double-angle identity: ${MI('sin2x = 2sinxcosx')}.</li><li>Therefore ${MI('sin(π + 2x) = −2sinxcosx')}.</li></ol>`},
+
+{id:'P6',label:'6',t:'mc',topic:'solving',keyRef:'Official key: B',
+ qhtml:`<p>Solve: ${MI('√3 cosx tanx + cosx = 0')}, ${MI('0 ≤ x ≤ 2π')}.</p>`,
+ opts:[
+  {l:'A',h:F('π','6')+', '+F('7π','6')},
+  {l:'B',h:F('5π','6')+', '+F('11π','6')},
+  {l:'C',h:F('π','6')+', '+F('7π','6')+', '+F('π','2')+', '+F('3π','2')},
+  {l:'D',h:F('5π','6')+', '+F('11π','6')+', '+F('π','2')+', '+F('3π','2')}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>Factor: ${MI('cosx(√3 tanx + 1) = 0')}.</li><li>Since ${MI('tanx = '+F('sinx','cosx'))} is undefined when ${MI('cosx = 0')}, the factor ${MI('cosx = 0')} gives no valid solutions in the original equation.</li><li>Solve ${MI('√3 tanx + 1 = 0')}: ${MI('tanx = −'+F('1','√3'))}.</li><li>Tangent is negative in quadrants II and IV, so ${MI('x = '+F('5π','6'))} and ${MI('x = '+F('11π','6'))}.</li></ol>`},
+
+{id:'P7',label:'7',t:'mc',topic:'solving',keyRef:'Official key: A',
+ qhtml:`<p>Solve ${MI('cos2x − 3sinx = 2')}, where ${MI('0 ≤ x ≤ 2π')}.</p>`,
+ opts:[
+  {l:'A',h:F('7π','6')+', '+F('3π','2')+', '+F('11π','6')},
+  {l:'B',h:F('4π','3')+', '+F('5π','3')+', '+F('3π','2')},
+  {l:'C',h:F('π','6')+', '+F('5π','6')+', '+F('3π','2')},
+  {l:'D',h:F('π','3')+', '+F('2π','3')+', '+F('π','2')}
+ ],
+ a:'A',
+ e:`<ol class="steps"><li>Replace ${MI('cos2x')} with ${MI('1 − 2sin<sup>2</sup>x')}: ${MI('1 − 2sin<sup>2</sup>x − 3sinx = 2')}.</li><li>Rearrange: ${MI('2sin<sup>2</sup>x + 3sinx + 1 = 0')}.</li><li>Factor: ${MI('(2sinx + 1)(sinx + 1) = 0')}.</li><li>${MI('sinx = −'+F('1','2'))} gives ${MI('x = '+F('7π','6')+', '+F('11π','6'))}; ${MI('sinx = −1')} gives ${MI('x = '+F('3π','2'))}.</li></ol>`},
+
+{id:'P8',label:'8',t:'mc',topic:'restrictions',keyRef:'Official key: C',
+ qhtml:`<p>Determine the restrictions for ${MD('(3 + 2cscθ) / (2secθ − 3)')}</p>`,
+ opts:[
+  {l:'A',h:MI('sinθ ≠ 0, cosθ ≠ 0')},
+  {l:'B',h:MI('cosθ ≠ '+F('2','3')+', cosθ ≠ 0')},
+  {l:'C',h:MI('cosθ ≠ '+F('2','3')+', sinθ ≠ 0, cosθ ≠ 0')},
+  {l:'D',h:MI('cosθ ≠ '+F('2','3')+', sinθ ≠ 0, cosθ = 0')}
+ ],
+ a:'C',
+ e:`<ol class="steps"><li>${MI('cscθ = '+F('1','sinθ'))}, so ${MI('sinθ ≠ 0')}.</li><li>${MI('secθ = '+F('1','cosθ'))}, so ${MI('cosθ ≠ 0')}.</li><li>The denominator requires ${MI('2secθ − 3 ≠ 0')}, so ${MI('secθ ≠ '+F('3','2'))} and therefore ${MI('cosθ ≠ '+F('2','3'))}.</li><li>Combining all three restrictions gives C.</li></ol>`},
+
+{id:'P9',label:'9',t:'mc',topic:'identities',keyRef:'Official key: B',
+ qhtml:`<p>Determine an equivalent expression to ${MI('sin(2x − π)')}.</p>`,
+ opts:[
+  {l:'A',h:MI('2sinxcosx')},
+  {l:'B',h:MI('−2sinxcosx')},
+  {l:'C',h:MI('cos<sup>2</sup>x − sin<sup>2</sup>x')},
+  {l:'D',h:MI('sin<sup>2</sup>x − cos<sup>2</sup>x')}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>Use ${MI('sin(A − B) = sinAcosB − cosAsinB')} with ${MI('A=2x')} and ${MI('B=π')}.</li><li>${MI('sinπ = 0')} and ${MI('cosπ = −1')}, so ${MI('sin(2x−π) = sin2x(−1) − cos2x(0) = −sin2x')}.</li><li>Since ${MI('sin2x = 2sinxcosx')}, the expression equals ${MI('−2sinxcosx')}.</li></ol>`},
+
+{id:'P10',label:'10',t:'mc',topic:'solving',keyRef:'Official key: A',
+ qhtml:`<p>Determine the number of solutions for ${MI('(a sinx − b)(a cosx − a)(b sinx + a) = 0')} where ${MI('0 ≤ x < 2π')} and ${MI('0 < a < b')}.</p>`,
+ opts:[
+  {l:'A',h:'3'},
+  {l:'B',h:'4'},
+  {l:'C',h:'5'},
+  {l:'D',h:'6'}
+ ],
+ a:'A',
+ e:`<ol class="steps"><li>${MI('asinx − b = 0')} gives ${MI('sinx = '+F('b','a')+' > 1')} because ${MI('b > a')}; there are no solutions.</li><li>${MI('acosx − a = 0')} gives ${MI('cosx = 1')}, so ${MI('x = 0')}: one solution.</li><li>${MI('bsinx + a = 0')} gives ${MI('sinx = −'+F('a','b'))}, and ${MI('0 < '+F('a','b')+' < 1')}; sine is negative in quadrants III and IV: two solutions.</li><li>Total: ${MI('0 + 1 + 2 = 3')} solutions.</li></ol>`},
+
+{id:'P11',label:'11',t:'mc',topic:'identities',keyRef:'Official key: A',
+ qhtml:`<p>Simplify: ${MI('cos2x cosx + sin2x sinx')}.</p>`,
+ opts:[
+  {l:'A',h:MI('cosx')},
+  {l:'B',h:MI('sinx')},
+  {l:'C',h:MI('cos3x')},
+  {l:'D',h:MI('sin3x')}
+ ],
+ a:'A',
+ e:`<ol class="steps"><li>Use the difference identity ${MI('cos(A − B) = cosAcosB + sinAsinB')}.</li><li>With ${MI('A=2x')} and ${MI('B=x')}: ${MI('cos2xcosx + sin2xsinx = cos(2x − x)')}.</li><li>Therefore the expression simplifies to ${MI('cosx')}.</li></ol>`},
+
+{id:'P12',label:'12',t:'mc',topic:'restrictions',keyRef:'Official key: D',
+ qhtml:`<p>Determine the restriction(s) for the expression ${MD('tanθ / (2cosθ − 1)')}</p>`,
+ opts:[
+  {l:'A',h:MI('cosθ ≠ '+F('1','2'))},
+  {l:'B',h:MI('sinθ ≠ 0')},
+  {l:'C',h:MI('sinθ ≠ 0, cosθ ≠ '+F('1','2'))},
+  {l:'D',h:MI('cosθ ≠ 0, cosθ ≠ '+F('1','2'))}
+ ],
+ a:'D',
+ e:`<ol class="steps"><li>${MI('tanθ = '+F('sinθ','cosθ'))}, so ${MI('cosθ ≠ 0')}.</li><li>The denominator cannot be zero: ${MI('2cosθ − 1 ≠ 0')}, so ${MI('cosθ ≠ '+F('1','2'))}.</li><li>Therefore both restrictions are needed: D.</li></ol>`},
+
+{id:'P13',label:'13',t:'mc',topic:'approximate',keyRef:'Official key: B',
+ qhtml:`<p>Solve: ${MI('sin<sup>2</sup>x = 3 − x')}.</p>`,
+ opts:[
+  {l:'A',h:'2.18'},
+  {l:'B',h:'2.97'},
+  {l:'C',h:'3.02'},
+  {l:'D',h:'3.09'}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>Solve graphically by finding where ${MI('y = sin<sup>2</sup>x')} meets ${MI('y = 3 − x')}.</li><li>Near ${MI('x ≈ 3')}, test ${MI('x = 2.97')}: ${MI('sin<sup>2</sup>2.97 ≈ (0.1707)<sup>2</sup> ≈ 0.0291')}, while ${MI('3 − 2.97 = 0.03')}.</li><li>The two sides agree to two decimal places, so ${MI('x ≈ 2.97')}.</li><li>The other listed values do not satisfy the equation.</li></ol>`},
+
+{id:'P14',label:'14',t:'mc',topic:'solving',keyRef:'Official key: B',
+ qhtml:`<p>Solve: ${MI('cscx + 2 = 0')}, ${MI('0 ≤ x ≤ 2π')}.</p>`,
+ opts:[
+  {l:'A',h:F('π','6')+', '+F('5π','6')},
+  {l:'B',h:F('7π','6')+', '+F('11π','6')},
+  {l:'C',h:F('π','3')+', '+F('5π','3')},
+  {l:'D',h:F('2π','3')+', '+F('4π','3')}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>${MI('cscx = −2')} means ${MI('sinx = −'+F('1','2'))}.</li><li>The reference angle is ${MI(F('π','6'))}; sine is negative in quadrants III and IV.</li><li>${MI('x = π + '+F('π','6')+' = '+F('7π','6'))} and ${MI('x = 2π − '+F('π','6')+' = '+F('11π','6'))}.</li></ol>`},
+
+{id:'P15',label:'15',t:'mc',topic:'identities',keyRef:'Official key: A',
+ qhtml:`<p>If ${MI('A = B + 90°')}, simplify ${MI('cosAcosB + sinAsinB')}.</p>`,
+ opts:[
+  {l:'A',h:'0'},
+  {l:'B',h:'1'},
+  {l:'C',h:MI('cos2B')},
+  {l:'D',h:MI('cos(2B + 90°)')}
+ ],
+ a:'A',
+ e:`<ol class="steps"><li>${MI('cosAcosB + sinAsinB = cos(A − B)')}.</li><li>Since ${MI('A − B = 90°')}, the expression becomes ${MI('cos90°')}.</li><li>${MI('cos90° = 0')}.</li></ol>`},
+
+{id:'P16',label:'16',t:'mc',topic:'solving',keyRef:'Official key: B',
+ qhtml:`<p>Determine the general solution for ${MI('sin2x = 1')}.</p>`,
+ opts:[
+  {l:'A',h:MI('x = '+F('π','2')+' + nπ, n ∈ I')},
+  {l:'B',h:MI('x = '+F('π','4')+' + nπ, n ∈ I')},
+  {l:'C',h:MI('x = '+F('π','6')+' + 2nπ  or  x = '+F('5π','6')+' + 2nπ, n ∈ I')},
+  {l:'D',h:MI('x = '+F('π','3')+' + 2nπ  or  x = '+F('2π','3')+' + 2nπ, n ∈ I')}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>${MI('sinθ = 1')} when ${MI('θ = '+F('π','2')+' + 2nπ')}.</li><li>Let ${MI('θ = 2x')}: ${MI('2x = '+F('π','2')+' + 2nπ')}.</li><li>Divide by 2: ${MI('x = '+F('π','4')+' + nπ, n ∈ I')}.</li></ol>`},
+
+{id:'P17',label:'17',t:'mc',topic:'approximate',keyRef:'Official key: B',
+ qhtml:`<p>Solve: ${MI('7tanx = −3')}, ${MI('0 ≤ x ≤ 2π')}.</p>`,
+ opts:[
+  {l:'A',h:'2.74, 3.55'},
+  {l:'B',h:'2.74, 5.88'},
+  {l:'C',h:'0.40, 3.55'},
+  {l:'D',h:'0.40, 5.88'}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>${MI('tanx = −'+F('3','7')+' ≈ −0.4286')}.</li><li>The reference angle is ${MI('arctan(3/7) ≈ 0.405')} rad.</li><li>Tangent is negative in quadrants II and IV: ${MI('x = π − 0.405 ≈ 2.74')} and ${MI('x = 2π − 0.405 ≈ 5.88')}.</li></ol>`},
+
+{id:'P18',label:'18',t:'mc',topic:'identities',keyRef:'Official key: D',
+ qhtml:`<p>Determine an expression equivalent to ${MI('tan<sup>2</sup>θ cscθ + '+F('1','sinθ'))}.</p>`,
+ opts:[
+  {l:'A',h:MI('sec<sup>3</sup>θ')},
+  {l:'B',h:MI('csc<sup>3</sup>θ')},
+  {l:'C',h:MI('csc<sup>2</sup>θ secθ')},
+  {l:'D',h:MI('sec<sup>2</sup>θ cscθ')}
+ ],
+ a:'D',
+ e:`<ol class="steps"><li>${MI('tan<sup>2</sup>θ cscθ = '+F('sin<sup>2</sup>θ','cos<sup>2</sup>θ')+' · '+F('1','sinθ')+' = '+F('sinθ','cos<sup>2</sup>θ'))}.</li><li>Write both terms over ${MI('cos<sup>2</sup>θ sinθ')}: ${MI(F('sin<sup>2</sup>θ','cos<sup>2</sup>θ sinθ')+' + '+F('cos<sup>2</sup>θ','cos<sup>2</sup>θ sinθ'))}.</li><li>The numerator becomes ${MI('sin<sup>2</sup>θ + cos<sup>2</sup>θ = 1')}, so the expression is ${MI(F('1','cos<sup>2</sup>θ sinθ'))}.</li><li>That equals ${MI('sec<sup>2</sup>θ cscθ')}.</li></ol>`},
+
+{id:'P19',label:'19',t:'mc',topic:'general',keyRef:'Official key: D',
+ qhtml:`<p>Solve over the set of real numbers: ${MI('2sin<sup>2</sup>x − 5sinx − 3 = 0')}.</p>`,
+ opts:[
+  {l:'A',h:MI('x = '+F('π','6')+' + nπ,  x = '+F('5π','6')+' + nπ, n ∈ I')},
+  {l:'B',h:MI('x = '+F('11π','6')+' + nπ, n ∈ I')},
+  {l:'C',h:MI('x = '+F('π','6')+' + 2nπ,  x = '+F('5π','6')+' + 2nπ, n ∈ I')},
+  {l:'D',h:MI('x = '+F('7π','6')+' + 2nπ,  x = '+F('11π','6')+' + 2nπ, n ∈ I')}
+ ],
+ a:'D',
+ e:`<ol class="steps"><li>Factor: ${MI('(2sinx + 1)(sinx − 3) = 0')}.</li><li>${MI('sinx = 3')} is impossible, so ${MI('sinx = −'+F('1','2'))}.</li><li>The reference angle is ${MI(F('π','6'))}; sine is negative in quadrants III and IV.</li><li>General solution: ${MI('x = '+F('7π','6')+' + 2nπ')} and ${MI('x = '+F('11π','6')+' + 2nπ, n ∈ I')}.</li></ol>`},
+
+{id:'P20',label:'20',t:'mc',topic:'identities',keyRef:'Official key: A',
+ qhtml:`<p>Determine an expression equivalent to ${MI('cos(π + 2A)')}.</p>`,
+ opts:[
+  {l:'A',h:MI('−cos2A')},
+  {l:'B',h:MI('cos2A')},
+  {l:'C',h:MI('−sin2A')},
+  {l:'D',h:MI('sin2A')}
+ ],
+ a:'A',
+ e:`<ol class="steps"><li>Use ${MI('cos(π + θ) = −cosθ')}.</li><li>With ${MI('θ = 2A')}: ${MI('cos(π + 2A) = −cos2A')}.</li></ol>`},
+
+{id:'P21',label:'21',t:'mc',topic:'solving',keyRef:'Official key: B',
+ qhtml:`<p>Solve: ${MI('2cos<sup>2</sup>x − cosx − 1 = 0')}, ${MI('0 ≤ x ≤ 2π')}.</p>`,
+ opts:[
+  {l:'A',h:MI('x = 0, '+F('5π','6')+', '+F('7π','6'))},
+  {l:'B',h:MI('x = 0, '+F('2π','3')+', '+F('4π','3'))},
+  {l:'C',h:MI('x = '+F('π','6')+', π, '+F('11π','6'))},
+  {l:'D',h:MI('x = '+F('π','3')+', π, '+F('5π','3'))}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>Factor: ${MI('(2cosx + 1)(cosx − 1) = 0')}.</li><li>${MI('cosx = 1')} gives ${MI('x = 0')}.</li><li>${MI('cosx = −'+F('1','2'))} gives ${MI('x = '+F('2π','3')+' and x = '+F('4π','3'))}.</li><li>All three values lie in ${MI('0 ≤ x ≤ 2π')}.</li></ol>`},
+
+{id:'P22',label:'22',t:'mc',topic:'restrictions',keyRef:'Official key: A',
+ qhtml:`<p>Determine all restrictions for the expression ${MD('sin x / [cos x(2cos x − 1)]')}</p>`,
+ opts:[
+  {l:'A',h:MI('cosx ≠ 0, cosx ≠ '+F('1','2'))},
+  {l:'B',h:MI('cosx ≠ 0, cosx ≠ −'+F('1','2'))},
+  {l:'C',h:MI('sinx ≠ 0, cosx ≠ 0, cosx ≠ '+F('1','2'))},
+  {l:'D',h:MI('sinx ≠ 0, cosx ≠ 0, cosx ≠ −'+F('1','2'))}
+ ],
+ a:'A',
+ e:`<ol class="steps"><li>The denominator cannot be zero: ${MI('cosx ≠ 0')} and ${MI('2cosx − 1 ≠ 0')}.</li><li>${MI('2cosx − 1 ≠ 0')} gives ${MI('cosx ≠ '+F('1','2'))}.</li><li>The numerator ${MI('sinx')} may equal zero as long as the denominator is nonzero, so no further restriction is needed.</li></ol>`},
+
+{id:'P23',label:'23',t:'mc',topic:'identities',keyRef:'Official key: B',
+ qhtml:`<p>Simplify: ${MI('sin(π + x) − sin(π − x)')}.</p>`,
+ opts:[
+  {l:'A',h:MI('−2cosx')},
+  {l:'B',h:MI('−2sinx')},
+  {l:'C',h:MI('2cosx')},
+  {l:'D',h:MI('2sinx')}
+ ],
+ a:'B',
+ e:`<ol class="steps"><li>${MI('sin(π + x) = −sinx')}.</li><li>${MI('sin(π − x) = sinx')}.</li><li>Subtract: ${MI('−sinx − sinx = −2sinx')}.</li></ol>`},
+
+{id:'P24',label:'24',t:'mc',topic:'approximate',keyRef:'Official key: A',
+ qhtml:`<p>Solve: ${MI('2sinx = cos3x')}, where ${MI('0 ≤ x ≤ 2π')}.</p>`,
+ opts:[
+  {l:'A',h:'0.31, 3.45'},
+  {l:'B',h:'2.83, 5.98'},
+  {l:'C',h:'0.39, 2.75, 4.03, 5.30'},
+  {l:'D',h:'0.98, 2.16, 3.55, 5.89'}
+ ],
+ a:'A',
+ e:`<ol class="steps"><li>Solve graphically by finding intersections of ${MI('y = 2sinx')} and ${MI('y = cos3x')} on ${MI('0 ≤ x ≤ 2π')}.</li><li>Near ${MI('x ≈ 0.31')}: ${MI('2sin0.31 ≈ 0.610')} and ${MI('cos0.93 ≈ 0.598')}, which agree to two decimal places.</li><li>Near ${MI('x ≈ 3.45')}: ${MI('2sin3.45 ≈ −0.606')} and ${MI('cos10.35 ≈ −0.605')}, which also agree.</li><li>These are the only intersections in the interval, so ${MI('x ≈ 0.31, 3.45')}.</li></ol>`},
+
+{id:'P25',label:'25',t:'mc',topic:'identities',keyRef:'Official key: C',
+ qhtml:`<p>Simplify: ${MI('4cos<sup>2</sup>6x − 2')}.</p>`,
+ opts:[
+  {l:'A',h:MI('2cos3x')},
+  {l:'B',h:MI('4cos3x')},
+  {l:'C',h:MI('2cos12x')},
+  {l:'D',h:MI('4cos12x')}
+ ],
+ a:'C',
+ e:`<ol class="steps"><li>Factor out 2: ${MI('4cos<sup>2</sup>6x − 2 = 2(2cos<sup>2</sup>6x − 1)')}.</li><li>Use ${MI('cos2A = 2cos<sup>2</sup>A − 1')} with ${MI('A = 6x')}.</li><li>Then ${MI('2(2cos<sup>2</sup>6x − 1) = 2cos12x')}.</li></ol>`},
+
+{id:'P26',label:'26',t:'mc',topic:'general',keyRef:'Official key: C',
+ qhtml:`<p>The smallest positive solution of ${MI('tan(bx) = 2')} is ${MI('x = 0.3')}. Determine the general solution of ${MI('tan(bx) = 2')}.</p>`,
+ opts:[
+  {l:'A',h:MI('0.3 + 2nπ, n ∈ I')},
+  {l:'B',h:MI('0.3 + 2bnπ, n ∈ I')},
+  {l:'C',h:MI('0.3 + '+F('nπ','b')+', n ∈ I')},
+  {l:'D',h:MI('0.3 + '+F('2nπ','b')+', n ∈ I')}
+ ],
+ a:'C',
+ e:`<ol class="steps"><li>Tangent has period ${MI('π')}, so ${MI('tan(bx) = 2')} when ${MI('bx = arctan2 + nπ')}.</li><li>Since ${MI('x = 0.3')} is the smallest positive solution, ${MI('b(0.3) = arctan2')}; equivalently ${MI('arctan2 = 0.3b')}.</li><li>Substitute: ${MI('bx = 0.3b + nπ')}.</li><li>Divide by ${MI('b')}: ${MI('x = 0.3 + '+F('nπ','b')+', n ∈ I')}.</li></ol>`},
+
+{id:'P27',label:'27',t:'w',topic:'written',keyRef:'Official written key: x = 0, π, 4π/3, 5π/3',
+ qhtml:`<p>Solve algebraically, giving exact values for ${MI('x')}, where ${MI('0 ≤ x < 2π')}. (3 marks)</p>${MD('2sin<sup>2</sup>x + √3 sinx = 0')}`,
+ a:'x = 0, π, '+F('4π','3')+', '+F('5π','3'),
+ e:`<ol class="steps"><li>Factor out ${MI('sinx')}: ${MI('sinx(2sinx + √3) = 0')}.</li><li>${MI('sinx = 0')} gives ${MI('x = 0, π')} in ${MI('0 ≤ x < 2π')}.</li><li>${MI('2sinx + √3 = 0')} gives ${MI('sinx = −'+F('√3','2'))}.</li><li>The reference angle is ${MI(F('π','3'))}; sine is negative in quadrants III and IV, so ${MI('x = π + '+F('π','3')+' = '+F('4π','3'))} and ${MI('x = 2π − '+F('π','3')+' = '+F('5π','3'))}.</li><li>Solution set: ${MI('x = 0, π, '+F('4π','3')+', '+F('5π','3'))}.</li></ol>`},
+
+{id:'P28',label:'28',t:'w',topic:'written',keyRef:'Official written key: x = 0.18 + nπ/3, n ∈ I',
+ qhtml:`<p>The smallest positive solution of ${MI('tan3x = 0.6')} is ${MI('x = 0.18')}. Determine the general solution for ${MI('tan3x = 0.6')}. (1 mark)</p>`,
+ a:'x = 0.18 + '+F('nπ','3')+', n ∈ I',
+ e:`<ol class="steps"><li>Tangent has period ${MI('π')}, so ${MI('3x = arctan(0.6) + nπ')}.</li><li>Because ${MI('3(0.18) = 0.54 = arctan(0.6)')}, write ${MI('3x = 0.54 + nπ')}.</li><li>Divide by 3: ${MI('x = 0.18 + '+F('nπ','3')+', n ∈ I')}.</li></ol>`},
+
+{id:'P29',label:'29',t:'w',topic:'written',keyRef:'Official written key: x = 0.841 + 2nπ, 5.442 + 2nπ',
+ qhtml:`<p>Determine the general solution algebraically. Answer accurate to at least 2 decimal places. (Solve over the set of real numbers.) (4 marks)</p>${MD('3cos<sup>2</sup>x − 8cosx + 4 = 0')}`,
+ a:'x = 0.841 + 2nπ, 5.442 + 2nπ, n ∈ I',
+ e:`<ol class="steps"><li>Let ${MI('u = cosx')}: ${MI('3u<sup>2</sup> − 8u + 4 = 0')}.</li><li>Factor: ${MI('(3u − 2)(u − 2) = 0')}, so ${MI('u = '+F('2','3'))} or ${MI('u = 2')}.</li><li>${MI('cosx = 2')} is impossible. Solve ${MI('cosx = '+F('2','3'))}.</li><li>${MI('x = arccos('+F('2','3')+') + 2nπ ≈ 0.8411 + 2nπ')} and ${MI('x = −arccos('+F('2','3')+') + 2nπ ≈ 5.4421 + 2nπ')}, ${MI('n ∈ I')}.</li></ol>`},
+
+{id:'P30',label:'30',t:'w',topic:'written',keyRef:'Official written key: general x = π + 2nπ, 2π/3 + 2nπ, 4π/3 + 2nπ; interval x = π, 2π/3, 4π/3',
+ qhtml:`<p>Solve the equation algebraically, giving exact values for ${MI('x')}, where ${MI('0 ≤ x < 2π')}. (4 marks)</p>${MD('2cos<sup>2</sup>x + 3cosx + 1 = 0')}<p>(a) Give the general solution over the real numbers, using exact values. (1 mark)<br>(b) Hence give the solutions where ${MI('0 ≤ x < 2π')}.</p>`,
+ a:'(a) x = π + 2nπ, '+F('2π','3')+' + 2nπ, '+F('4π','3')+' + 2nπ, n ∈ I<br>(b) x = π, '+F('2π','3')+', '+F('4π','3'),
+ e:`<ol class="steps"><li>Factor: ${MI('(2cosx + 1)(cosx + 1) = 0')}.</li><li>${MI('cosx = −1')} gives ${MI('x = π + 2nπ')}.</li><li>${MI('cosx = −'+F('1','2'))} gives ${MI('x = '+F('2π','3')+' + 2nπ')} and ${MI('x = '+F('4π','3')+' + 2nπ')}.</li><li>In ${MI('0 ≤ x < 2π')}, the solutions are ${MI('x = π, '+F('2π','3')+', '+F('4π','3'))}.</li></ol>`},
+
+{id:'P31',label:'31',t:'w',topic:'written',keyRef:'Official written key: x = 0, π, π/6, 5π/6',
+ qhtml:`<p>Solve algebraically, giving exact values, where ${MI('0 ≤ x ≤ 2π')}. (4 marks)</p>${MD('2tanx sinx − tanx = 0')}`,
+ a:'x = 0, π, '+F('π','6')+', '+F('5π','6'),
+ e:`<ol class="steps"><li>Factor out ${MI('tanx')}: ${MI('tanx(2sinx − 1) = 0')}.</li><li>${MI('tanx = 0')} gives ${MI('x = 0, π')} (and ${MI('2π')}, which is coterminal with 0).</li><li>${MI('2sinx − 1 = 0')} gives ${MI('sinx = '+F('1','2'))}, so ${MI('x = '+F('π','6')+', '+F('5π','6'))}.</li><li>Exclude ${MI('x = '+F('π','2')+', '+F('3π','2'))} because ${MI('tanx')} is undefined there.</li><li>The keyed solution set is ${MI('x = 0, π, '+F('π','6')+', '+F('5π','6'))}.</li></ol>`}
+];
+
+
+const ML=`<p><a class="back-link" href="index.html">← All tests</a></p>`;
+const app=document.getElementById('app');
+let queue=[],i=0,answered=false,picked=null,shuffle=false,revealed=false,modeType='all',sec='all',retryScope=null,retryLabel='',retryCount=0,flaggedReview=false;
+/* Per-user answers and flags; cloud-backed with a local offline copy. */
+let answers={},flags={},lastQuestionId='';
+let noteTimer=null,noteDirtyId='';
+const FORMATS=[{id:'mcq',label:'Multiple Choice'},{id:'written',label:'Written Response'}];
+const TOPICS=[
+  {id:'identities',label:'Equivalent Expressions & Identities'},
+  {id:'solving',label:'Solving Trig Equations'},
+  {id:'restrictions',label:'Restrictions & Non-Permissible Values'},
+  {id:'approximate',label:'Approximate Solutions (Graphing)'},
+  {id:'general',label:'General Solutions'},
+  {id:'written',label:'Written Response'}
+];
+const CATS=TOPICS;
+const CATALOG={
+  categories:CATS,formats:FORMATS,topics:TOPICS,
+  questions:Q.map(q=>({
+    id:q.id,cats:[q.topic],formats:[q.t==='mc'?'mcq':'written'],topics:[q.topic],
+    correct:q.t==='mc'?q.a:null,written:q.t!=='mc'
+  }))
+};
+const QA={};CATALOG.questions.forEach(x=>QA[x.id]=x);
+/* auth.js exposes PTProgress.create(); init() is the shared setup spelling used here. */
+if(typeof PTProgress.init!=='function')PTProgress.init=PTProgress.create;
+const PT=PTProgress.init({testId:'precalc-12-trig-equations',total:Q.length,catalog:CATALOG,
+  get:()=>({answers,flags,lastQuestionId}),
+  set:s=>{answers=s.answers||{};flags=s.flags||{};lastQuestionId=s.lastQuestionId||''}
+});
+function hasAnswer(id){return Object.prototype.hasOwnProperty.call(answers,id)}
+function noteMap(){if(!answers.__notes||typeof answers.__notes!=='object'||Array.isArray(answers.__notes))answers.__notes={};return answers.__notes}
+function noteFor(id){return (answers.__notes&&answers.__notes[id])||''}
+function saveNote(id,val){const notes=noteMap();if(val){if(notes[id]!==val){notes[id]=val;PT.changed();if(window.PTSound)PTSound.pop();if(window.PTHaptics)PTHaptics.tap()}}else if(notes[id]){delete notes[id];PT.changed();if(window.PTSound)PTSound.pop();if(window.PTHaptics)PTHaptics.tap()}}
+function flushNote(){
+  if(noteTimer){clearTimeout(noteTimer);noteTimer=null}
+  if(noteDirtyId){const ta=document.getElementById('pt-note-text');if(ta)saveNote(noteDirtyId,ta.value);noteDirtyId=''}
+}
+function inScope(q,scope){return PTProgress.scopeMatches(QA[q.id],scope)}
+function labelFor(scope){
+  if(scope==='all')return 'Overall';
+  if(scope.indexOf('format:')===0)return (FORMATS.find(c=>c.id===scope.slice(7))||{}).label||scope;
+  if(scope.indexOf('topic:')===0){
+    const parts=scope.split(':');
+    const topic=(TOPICS.find(c=>c.id===parts[1])||{}).label||parts[1];
+    if(!parts[2])return topic;
+    const format=(FORMATS.find(c=>c.id===parts[2])||{}).label||parts[2];
+    return topic+' — '+format;
+  }
+  return (TOPICS.find(c=>c.id===scope)||{}).label||scope;
+}
+function gradeOf(q){
+  const v=answers[q.id];
+  if(q.t==='mc')return !hasAnswer(q.id)?null:(v===q.a?'correct':'incorrect');
+  if(v==='CORRECT'||v==='gotit')return 'correct';
+  if(v==='INCORRECT'||v==='missit')return 'incorrect';
+  return null;
+}
+function rightCount(list){return list.filter(q=>gradeOf(q)==='correct').length}
+/* Consecutive correct answers immediately before the current question. */
+function streakBefore(){let n=0;for(let k=i-1;k>=0;k--){if(gradeOf(queue[k])==='correct')n++;else break}return n}
+function renderStreak(n,pop){
+  const el=document.getElementById('streakBadge');if(!el)return;
+  if(n>=2){
+    const tier=n>=10?'crown':(n>=5?'fire':'warm');
+    el.textContent=n>=10?('👑 '+n+' Unstoppable!'):(n>=5?('🔥 '+n+' On Fire!'):('✨ '+n+' Streak'));
+    el.dataset.tier=tier;el.classList.add('on');
+    if(pop){
+      el.classList.remove('pt-streak-pop');void el.offsetWidth;el.classList.add('pt-streak-pop');
+      if(n%5===0){
+        if(window.PTSound)PTSound.streak();
+        if(window.PTHaptics)PTHaptics.streak();
+        if(window.PTCelebrate&&PTCelebrate.streakMilestone)PTCelebrate.streakMilestone(n);
+      }
+    }
+  }else{el.textContent='';delete el.dataset.tier;el.classList.remove('on','pt-streak-pop')}
+}
+function celebratePick(el,kind){
+  if(window.PTSound){if(kind==='correct')PTSound.correct();else if(kind==='wrong')PTSound.wrong()}
+  if(window.PTHaptics){if(kind==='correct')PTHaptics.correct();else if(kind==='wrong')PTHaptics.wrong()}
+  if(!el)return;
+  if(kind==='correct'){
+    el.classList.add('pt-correct-pop');
+    if(window.PTCelebrate){
+      PTCelebrate.burst(el,{count:20+Math.floor(Math.random()*9)});
+      PTCelebrate.ripple(el);
+    }
+  }else{
+    el.classList.add('pt-wrong-shake');
+    setTimeout(()=>el.classList.remove('pt-wrong-shake'),320);
+  }
+}
+function missedIds(scope){return Q.filter(q=>inScope(q,scope)&&gradeOf(q)==='incorrect').map(q=>q.id)}
+function wireStats(root){root.querySelectorAll('button[data-scope]').forEach(b=>b.onclick=()=>startRetry(b.dataset.scope))}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+/* All math HTML below is authored in this file, so it is rendered as-is. */
+function raw(s){return String(s==null?'':s)}
+function introRow(){
+  const n=Object.keys(flags).length;
+  return '<div class="pt-intro-row">'+
+    (n?'<button type="button" class="pt-review-flag-btn" data-flag-review>⚑ Review Flagged ('+n+')</button>':'')+
+    '<button type="button" class="pt-score-link" data-score>Score Summary</button></div>';
+}
+function wireScore(root){
+  root.querySelectorAll('[data-score]').forEach(function(b){b.onclick=function(){
+    PTProgress.openStatsModal(PT.stats(),startRetry,'Pre-Calculus 12 — Score Summary',
+      {flagCount:Object.keys(flags).length,onFlagged:startFlaggedReview});
+  }});
+  root.querySelectorAll('[data-flag-review]').forEach(function(b){b.onclick=startFlaggedReview});
+}
+function rm(){const s=document.getElementById('skip');if(s)s.remove()}
+function skip(){const q=queue.splice(i,1)[0];queue.push(q);show()}
+function counts(s){const list=Q.filter(q=>!s||s==='all'||q.topic===s);return{mc:list.filter(q=>q.t==='mc').length,w:list.filter(q=>q.t==='w').length}}
+function home(){
+  const c=counts(sec);
+  const secList=[['all','All Combined','All '+Q.length+' questions']].concat(TOPICS.map(t=>[t.id,t.label,counts(t.id).mc+' MC · '+counts(t.id).w+' written']));
+  app.innerHTML=`${ML}<div class="pt-heading"><span class="subject-badge math">∫ Pre-Calculus 12</span></div><h1>Pre-Calculus 12 — Trig Equations Practice Test</h1><p class="sub">Trig Equations assignment · 26 multiple choice + 5 written questions. Calculator, formula sheet &amp; drawing pad included.</p>
+  ${introRow()}
+  <div class="pills" id="secTabs">${secList.map(([s,label,sub])=>`<button type="button" data-sec="${s}" class="pill${s===sec?' on':''}"><b>${esc(label)}</b><br><span class="sub" style="margin:0">${esc(sub)}</span></button>`).join('')}</div>
+  <div class="modes">
+    <button type="button" data-m="mc" ${c.mc?'':'disabled'}><b>Multiple choice</b><br><span class="sub" style="margin:0" id="cntMC">${c.mc} questions, instant feedback &amp; worked solutions</span></button>
+    <button type="button" data-m="w" ${c.w?'':'disabled'}><b>Written response</b><br><span class="sub" style="margin:0" id="cntW">${c.w} questions, reveal the worked solution and self-check</span></button>
+    <button type="button" data-m="all"><b>Everything</b><br><span class="sub" style="margin:0" id="cntAll">${c.mc+c.w} questions</span></button>
+  </div>
+  <label><input type="checkbox" id="sh" ${shuffle?'checked':''}> Shuffle order</label>
+  <p class="hint">Keyboard: A–D or 1–4 to answer (MCQ), F to flag, N/P (or ←/→) to move, Enter for next. Open <b>Tools → Formulas</b> for the Pre-Calculus 12 formula sheet.</p>
+  <div class="pt-stats-card" id="ptHomeStats"><p class="pt-stats-title">Score &amp; Subcategory Breakdown</p>${PTProgress.statsHTML(PT.stats())}</div>`;
+  app.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{sec=b.dataset.sec;home()});
+  app.querySelectorAll('[data-m]:not([disabled])').forEach(b=>b.onclick=()=>{
+    shuffle=document.getElementById('sh').checked;
+    modeType=b.dataset.m;
+    const list=Q.filter(q=>(sec==='all'||q.topic===sec)&&(modeType==='all'||q.t===modeType));
+    begin(list);
+  });
+  wireScore(app);
+  wireStats(document.getElementById('ptHomeStats'));
+  window.scrollTo(0,0);
+}
+function begin(list){
+  queue=list.slice();
+  if(!queue.length){queue=Q.slice();sec='all'}
+  if(shuffle){for(let k=queue.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[queue[k],queue[j]]=[queue[j],queue[k]]}}
+  i=0;show();
+}
+function show(){
+  flushNote();
+  answered=false;picked=null;revealed=false;
+  const q=queue[i],hasImg=!!q.img;
+  const pct=Math.round(i/queue.length*100);
+  const retryBanner=retryScope?`<div class="pt-stats-retry-banner"><span>Retry Mode: Practicing <strong>${retryCount}</strong> missed questions (${esc(retryLabel)})</span><button type="button" id="ptShowAll">Show All Questions</button></div>`:'';
+  const flagBanner=flaggedReview?`<div class="pt-stats-retry-banner pt-flag-banner"><span>Flagged Review: Viewing <strong>${queue.length}</strong> flagged questions</span><button type="button" id="ptShowAll">Show All Questions</button></div>`:'';
+  const banner=retryBanner+flagBanner;
+  const cardCls=(flags[q.id]?' pt-card-flagged':'')+(hasAnswer(q.id)?' pt-card-answered':'')+(noteFor(q.id)?' pt-card-noted':'');
+  let h=`${banner}${introRow()}<div class="row"><span>Question ${i+1} of ${queue.length} (${raw(q.label)})</span><span id="streakBadge" class="streak-badge"></span><span id="liveScore">Score: ${rightCount(queue)}</span></div>
+  <div class="bar"><i style="width:${pct}%"></i></div>
+  <div class="card${cardCls}"><div class="zrow"><button class="zbtn" id="zoom" style="${hasImg?'':'display:none'}">🔍 Zoom</button></div><span class="qtopic">${esc(labelFor('topic:'+q.topic))}</span><div class="qtext">${raw(q.qhtml)}</div>
+  ${hasImg?`<div class="qimg" id="qimg"><img id="qi" alt="Question ${raw(q.label)}" src="${q.img}"></div>${q.imgCaption?'<div class="refl-caption">'+esc(q.imgCaption)+'</div>':''}`:''}
+  <div class="pt-note-box" id="pt-note-box" hidden><label for="pt-note-text">📝 Personal note</label><textarea id="pt-note-text" rows="3" placeholder="Jot a memory trick or reminder..." spellcheck="true"></textarea><small>Auto-saved to your progress and synced to the cloud.</small></div>`;
+  if(q.t==='mc'){
+    h+=`<div class="choices">${q.opts.map(o=>`<button data-l="${o.l}"><b>${o.l}.</b> <span>${raw(o.h)}</span></button>`).join('')}</div><div id="out"></div>`;
+  }else{
+    h+=`<div id="out"><div class="act"><button class="p" id="rev">Show answer</button></div></div>`;
+  }
+  h+=`</div><div class="act pt-auth-act">${i<queue.length-1?'<button id="skip">Skip, send to end</button>':''}<button id="quit">Quit to menu</button><button type="button" id="pt-auth-flag" class="pt-auth-flag ${flags[q.id]?'pt-auth-on':''}">${flags[q.id]?'⚑ Flagged':'⚐ Flag'}</button><button type="button" id="pt-note" class="pt-auth-flag pt-note-btn${noteFor(q.id)?' has-note':''}">${noteFor(q.id)?'📝 <span class="pt-note-badge">📝</span> Note':'+ Note'}</button></div>`;
+  app.innerHTML=h;
+  wireScore(app);
+  renderStreak(streakBefore(),false);
+  window.scrollTo(0,0);
+  document.getElementById('quit').onclick=home;
+  const sa=document.getElementById('ptShowAll');if(sa)sa.onclick=showAll;
+  (()=>{
+    const zb=document.getElementById('zoom'),qimg=document.getElementById('qimg'),im=document.getElementById('qi');
+    if(!hasImg){
+      if(im){im.removeAttribute('src');im.style.display='none'}
+      if(qimg)qimg.style.display='none';
+      if(zb)zb.style.display='none';
+      return;
+    }
+    const src=q.img;
+    if(im){im.removeAttribute('src');im.setAttribute('src',src);im.style.display=''}
+    if(qimg)qimg.style.display='';
+    if(zb){zb.style.display='inline';zb.onclick=()=>zoomImg(src)}
+    if(im)im.onclick=()=>zoomImg(src);
+  })();
+  const sk=document.getElementById('skip');if(sk)sk.onclick=skip;
+  const fb=document.getElementById('pt-auth-flag');
+  if(fb)fb.onclick=function(){
+    if(window.PTSound)PTSound.flag();
+    if(window.PTHaptics)PTHaptics.tap();
+    if(flags[q.id])delete flags[q.id];else flags[q.id]=true;
+    const on=!!flags[q.id];
+    fb.classList.toggle('pt-auth-on',on);fb.textContent=on?'⚑ Flagged':'⚐ Flag';
+    PT.changed();
+  };
+  const nb=document.getElementById('pt-note'),noteBox=document.getElementById('pt-note-box'),nta=document.getElementById('pt-note-text');
+  if(nta)nta.value=noteFor(q.id);
+  if(nb&&noteBox&&nta){
+    nb.onclick=function(){const open=noteBox.hidden;noteBox.hidden=!open;if(open)nta.focus()};
+    nta.oninput=function(){
+      noteDirtyId=q.id;
+      if(noteTimer)clearTimeout(noteTimer);
+      noteTimer=setTimeout(function(){
+        const ta=document.getElementById('pt-note-text');
+        if(ta&&noteDirtyId===q.id)saveNote(q.id,ta.value);
+        noteDirtyId='';noteTimer=null;
+        if(nb.isConnected){
+          const has=!!noteFor(q.id);
+          nb.classList.toggle('has-note',has);
+          nb.innerHTML=has?'📝 <span class="pt-note-badge">📝</span> Note':'+ Note';
+        }
+      },350);
+    };
+    nta.onblur=function(){if(noteDirtyId===q.id)flushNote()};
+  }
+  if(q.t==='mc'){
+    app.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>pick(b.dataset.l));
+    if(hasAnswer(q.id))pick(answers[q.id],true);
+  }else{
+    document.getElementById('rev').onclick=reveal;
+    if(hasAnswer(q.id))document.getElementById('rev').textContent='Review answer';
+  }
+}
+function pick(l,restored){
+  if(answered&&!restored)return;
+  answered=true;picked=l;rm();
+  const q=queue[i],right=l===q.a;
+  if(!restored){answers[q.id]=l;lastQuestionId=q.id;PT.changed()}
+  app.querySelectorAll('.choices button').forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.l===q.a)b.classList.add('ok');
+    else if(b.dataset.l===l)b.classList.add('bad');
+  });
+  if(!restored){
+    const chosen=Array.from(app.querySelectorAll('.choices button')).find(b=>b.dataset.l===l);
+    if(right){celebratePick(chosen,'correct');renderStreak(streakBefore()+1,true)}
+    else{celebratePick(chosen,'wrong');renderStreak(0,false)}
+  }else renderStreak(streakBefore()+(right?1:0),false);
+  document.getElementById('out').innerHTML=
+   `<div class="fb ${right?'ok':'bad'}">${right?'You got it right!':'Not quite. You picked '+l+', the answer is '+q.a+'.'}
+    <div class="ex"><b>${right?'Why it works':'Here’s where it went wrong'}</b>${raw(q.e)}</div>${q.keyRef?'<div class="keyref">'+esc(q.keyRef)+'</div>':''}</div>
+    <div class="act"><button class="p" id="next">${i+1<queue.length?'Next question':'See results'}</button></div>`;
+  document.getElementById('next').onclick=next;
+  const ls=document.getElementById('liveScore');if(ls)ls.textContent='Score: '+rightCount(queue);
+}
+function reveal(){
+  if(revealed)return;revealed=true;rm();
+  const q=queue[i],v=answers[q.id];
+  const g=(v==='CORRECT'||v==='gotit')?'correct':((v==='INCORRECT'||v==='missit')?'incorrect':null);
+  document.getElementById('out').innerHTML=
+   `<div class="fb ok" style="background:var(--ex);color:var(--tx)"><b>Answer</b><div class="ansline" style="margin-top:4px">${raw(q.a)}</div>
+    <div class="ex" style="background:var(--card);border:1px solid var(--line)"><b>Worked solution</b>${raw(q.e)}${q.keyRef?'<div class="keyref">Verified: '+esc(q.keyRef)+'</div>':''}</div></div>
+    <p class="hint">How did you do?</p>
+    <div class="act pt-auth-act">
+      <button type="button" class="pt-stats-grade correct${g==='correct'?' on':''}" data-grade="CORRECT">Mark Correct ✓</button>
+      <button type="button" class="pt-stats-grade incorrect${g==='incorrect'?' on':''}" data-grade="INCORRECT">Mark Incorrect ✗</button>
+    </div>
+    <div class="act" id="gradeNext" style="${g?'':'display:none'}"><button class="p" id="next">${i+1<queue.length?'Next question':'See results'}</button></div>`;
+  const wrap=document.getElementById('gradeNext');
+  if(g)document.getElementById('next').onclick=next;
+  document.querySelectorAll('[data-grade]').forEach(b=>b.onclick=()=>{
+    const val=b.dataset.grade;
+    if(answers[q.id]!==val){
+      answers[q.id]=val;lastQuestionId=q.id;PT.changed();
+      if(val==='CORRECT'){celebratePick(b,'correct');renderStreak(streakBefore()+1,true)}
+      else{celebratePick(b,'wrong');renderStreak(0,false)}
+    }
+    document.querySelectorAll('[data-grade]').forEach(x=>x.classList.toggle('on',x===b));
+    const ls=document.getElementById('liveScore');if(ls)ls.textContent='Score: '+rightCount(queue);
+    if(wrap.style.display==='none'){wrap.style.display='';document.getElementById('next').onclick=next}
+  });
+}
+function next(){
+  i++;
+  if(i<queue.length)show();else results();
+}
+function results(){
+  const n=queue.length,right=rightCount(queue),wrong=queue.filter(q=>gradeOf(q)==='incorrect');
+  const pct=n?Math.round(right/n*100):0;
+  app.innerHTML=`<div class="pt-heading"><span class="subject-badge math">∫ Pre-Calculus 12</span></div><h1>Done!</h1><div class="card"><div class="big">${right} / ${n}</div><div class="sub" style="margin:0">${pct}% correct</div></div>
+  ${wrong.length?`<div class="card"><b>Review these:</b><ul>${wrong.map(q=>`<li>${raw(q.label)} — ${esc(labelFor('topic:'+q.topic))}</li>`).join('')}</ul></div>`:''}
+  <div class="act"><button class="p" id="home">Menu</button>${wrong.length?'<button type="button" id="retry">Retry missed ('+wrong.length+')</button>':''}${Object.keys(flags).length?'<button type="button" class="pt-review-flag-btn" data-flag-review>⚑ Review Flagged ('+Object.keys(flags).length+')</button>':''}</div>
+  <div class="pt-stats-card" id="ptResultsStats"><p class="pt-stats-title">Score &amp; Subcategory Breakdown</p>${PTProgress.statsHTML(PT.stats())}</div>`;
+  document.getElementById('home').onclick=home;
+  const r=document.getElementById('retry');if(r)r.onclick=()=>startRetry('all');
+  const rf=app.querySelector('[data-flag-review]');if(rf)rf.onclick=startFlaggedReview;
+  wireStats(document.getElementById('ptResultsStats'));
+  window.scrollTo(0,0);
+  if(pct>=80&&n>0&&window.PTCelebrate)PTCelebrate.shower();
+}
+function startRetry(scope){
+  const ids=missedIds(scope);
+  if(!ids.length)return;
+  flushNote();
+  flaggedReview=false;
+  retryCount=ids.length;retryScope=scope;retryLabel=labelFor(scope);
+  PT.clearIncorrect(scope);
+  const keep={};ids.forEach(id=>keep[id]=true);
+  queue=Q.filter(q=>keep[q.id]);
+  if(shuffle){for(let k=queue.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[queue[k],queue[j]]=[queue[j],queue[k]]}}
+  i=0;show();
+}
+function startFlaggedReview(){
+  const ids=Q.filter(q=>flags[q.id]).map(q=>q.id);
+  if(!ids.length)return;
+  flushNote();
+  flaggedReview=true;retryScope=null;retryCount=0;retryLabel='';
+  const keep={};ids.forEach(id=>keep[id]=true);
+  queue=Q.filter(q=>keep[q.id]);
+  i=0;show();
+}
+function showAll(){
+  flaggedReview=false;retryScope=null;retryCount=0;retryLabel='';
+  begin(Q.slice());
+}
+function applyLaunchFilter(){
+  const f=PTProgress.takeLaunchFilter('precalc-12-trig-equations');
+  if(f&&f.mode==='flagged'){startFlaggedReview();return true}
+  if(f&&f.mode==='incorrect'){startRetry(f.scope||f.subcategoryId||'all');return true}
+  return false;
+}
+function resumeQuestion(){
+  const next=Q.find(q=>gradeOf(q)==null);
+  if(next)return next;
+  const st=PT.stats()||{},id=st.lastQuestionId;
+  return Q.find(q=>q.id===id)||Q[Q.length-1];
+}
+function highlightResume(id){
+  const card=document.querySelector('#app .card');
+  if(!card)return;
+  if(id)card.dataset.resumeTarget=id;
+  card.classList.add('pt-resume-highlight');
+  card.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>card.classList.remove('pt-resume-highlight'),2000);
+}
+function applyContinue(){
+  if(!PTProgress.takeContinue('precalc-12-trig-equations'))return;
+  const target=resumeQuestion();
+  if(!target)return;
+  flaggedReview=false;retryScope=null;retryCount=0;retryLabel='';shuffle=false;
+  queue=Q.slice();
+  const at=queue.findIndex(q=>q.id===target.id);
+  i=at<0?0:at;
+  show();highlightResume(target.id);
+}
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('pt-auth-gate')||document.getElementById('pt-auth-admin-modal')||document.getElementById('pt-stats-modal')||document.getElementById('pt-updates-modal')||document.getElementById('pt-settings-modal')||document.getElementById('zo'))return;
+  if(!document.getElementById('pt-auth-flag'))return;
+  const active=document.activeElement;
+  if(active&&(/INPUT|TEXTAREA/.test(active.tagName)||active.isContentEditable))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toUpperCase();
+  if(k==='N'||e.key==='ArrowRight'){e.preventDefault();next();return}
+  if(k==='P'||e.key==='ArrowLeft'){e.preventDefault();if(i>0){i--;show()}return}
+  if(k==='F'){e.preventDefault();const fb=document.getElementById('pt-auth-flag');if(fb)fb.click();return}
+  let letter=k;
+  if(/^[1-4]$/.test(e.key))letter='ABCD'[Number(e.key)-1];
+  if(document.querySelector('.choices')&&!answered&&'ABCD'.includes(letter)&&letter.length===1){e.preventDefault();pick(letter);return}
+  if(e.key==='Enter'){const n=document.getElementById('next');if(n)n.click()}
+});
+
+PTAuth.init({
+  onUnlock:function(){PT.restoreLocal();PT.loadCloud().then(function(){home();if(!applyLaunchFilter())applyContinue()})},
+  onLock:function(){if(noteTimer){clearTimeout(noteTimer);noteTimer=null;noteDirtyId=''}answers={};flags={};lastQuestionId='';retryScope=null;retryCount=0;retryLabel='';flaggedReview=false}
+});
+document.addEventListener('pt-progress-reset',function(e){
+  if(!e.detail||e.detail.testId!=='precalc-12-trig-equations')return;
+  if(noteTimer){clearTimeout(noteTimer);noteTimer=null;noteDirtyId=''}
+  answers={};flags={};lastQuestionId='';queue=[];i=0;
+  retryScope=null;retryCount=0;retryLabel='';flaggedReview=false;shuffle=false;
+  home();
+});
+home();
+</script>
+</body>
+</html>

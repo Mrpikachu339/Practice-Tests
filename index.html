@@ -4,7 +4,7 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="pt-app-version" content="v1.7">
+<meta name="pt-app-version" content="v1.8">
 <script>
 (function(){
   var T={
@@ -411,7 +411,7 @@ html.pt-fx-off .t::before{display:none}
 </div>
 <label class="pt-search-bar" for="ptSearchInput">
 <span class="pt-search-icon" aria-hidden="true">🔍</span>
-<input class="pt-search-input" id="ptSearchInput" type="search" autocomplete="off" placeholder="Search all 10 tests by subject, unit, or topic..." aria-label="Search all tests">
+<input class="pt-search-input" id="ptSearchInput" type="search" autocomplete="off" placeholder="Search all 14 tests by subject, unit, or topic..." aria-label="Search all tests">
 <span class="pt-search-scope" id="ptSearchScope" hidden>Searching all subjects</span>
 <button type="button" class="pt-search-clear" id="ptSearchClear" aria-label="Clear search" hidden>✕</button>
 </label>
@@ -527,6 +527,7 @@ function lastPracticedLabel(iso){
 const TOPIC_NAMES={
   'physics-equilibrium':['Translational Equilibrium (Forces)','Rotational Equilibrium & Torque','Center of Gravity & Beams/Ladders','Mixed / Multi-Concept Problems'],
   'physics-12-energy-momentum':['Momentum & Impulse / Collisions','Work, Energy & Power'],
+  'physics-12-momentum-collisions-2':['Momentum & Impulse','Collisions'],
   'chem-12-unit1-kinetics':['Measuring Reaction Rates & Factors','Collision Theory & Enthalpy (ΔH)','Kinetic Energy & Activation Energy','Reaction Mechanisms & Catalysts'],
   'chem-12-unit2-equilibrium':['Dynamic Equilibrium & Spontaneity',"Le Chatelier's Principle",'Equilibrium Constant (Keq) & Calculations'],
   'chem-12-unit3-solubility':['Solubility & Net Ionic Equations','Qualitative Analysis & Separation','Solubility Product (Ksp) & Precipitates','Common Ion Effect & Titrations'],
@@ -535,6 +536,7 @@ const TOPIC_NAMES={
   'biology-12-digestion-circulation-respiration':['Digestive System','Circulatory System','Respiratory System'],
   'biology-12-excretory-system':['Excretory System','Kidney, Nephron & Urine Formation'],
   'ap-calculus-limits-continuity':['Evaluating Limits (Algebraic & Graphical)','One-Sided Limits & Piecewise Functions','Limits at Infinity & Asymptotes','Squeeze Theorem & Special Limits','Continuity & Intermediate Value Theorem','Reflection & Communication'],
+  'precalc-12-trig-equations':['Equivalent Expressions & Identities','Solving Trig Equations','Restrictions & Non-Permissible Values','Approximate Solutions (Graphing)','General Solutions','Written Response'],
   'cp12-unit1-objects-classes':['Part A: OOP Concepts & Encapsulation','Part B: Java Code Output & Tracing','Part C: Short Answer & Model Explanations'],
   'cp12-unit2-oop-thinking':['Part A: Abstraction, UML & Wrapper Classes','Part B: String & StringBuilder Code Tracing','Part C: Short Answer & Model Explanations']
 };
