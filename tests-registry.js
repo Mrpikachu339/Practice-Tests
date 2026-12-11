@@ -120,6 +120,16 @@ window.PT_TESTS = [
     totalQuestions: 75
   },
   {
+    id: 'biology-12-nervous-system',
+    subject: 'Biology 12',
+    badgeIcon: '\uD83E\uDDE0',
+    motif: 'biology',
+    title: 'Biology 12 \u2014 Nervous System Practice Test',
+    description: 'Nervous System (Neurons, Synapses, Brain & Reflex Arcs) \u2014 94 Questions (90 MC + 4 Written)',
+    url: 'biology-12-nervous-system-test.html',
+    totalQuestions: 94
+  },
+  {
     id: 'ap-calculus-limits-continuity',
     subject: 'AP Calculus',
     badgeIcon: '∫',
